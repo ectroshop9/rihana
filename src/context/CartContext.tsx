@@ -2,12 +2,14 @@
 
 import React, { createContext, useContext, useState, useEffect, useMemo, ReactNode } from "react";
 import { Product, CartItem, Order } from "@/types";
-import { PRODUCTS } from "@/data/products";
+import { supabase } from "@/lib/supabase";
 
 interface CartContextType {
   cart: CartItem[];
   wishlist: string[];
   orders: Order[];
+  products: Product[];
+  productsLoading: boolean;
   addToCart: (id: string, qty?: number) => void;
   updateQty: (id: string, delta: number) => void;
   removeFromCart: (id: string) => void;
@@ -17,17 +19,74 @@ interface CartContextType {
   cartSubtotal: number;
   cartCount: number;
   getProduct: (id: string) => Product | undefined;
+  refreshProducts: () => Promise<void>;
 }
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
+
+const getCategoryName = (id: number | null): string => {
+  const map: Record<number, string> = {
+    1: "skincare",
+    2: "haircare",
+    3: "bodyoils",
+    4: "makeup",
+    5: "perfumes",
+  };
+  return map[id || 1] || "skincare";
+};
+
+const getCategoryLabel = (id: number | null): string => {
+  const map: Record<number, string> = {
+    1: "Skin Care",
+    2: "العناية بالشعر",
+    3: "Body Oils",
+    4: "مكياج",
+    5: "Perfumes",
+  };
+  return map[id || 1] || "Skin Care";
+};
 
 export function CartProvider({ children }: { children: ReactNode }) {
   const [cart, setCart] = useState<CartItem[]>([]);
   const [wishlist, setWishlist] = useState<string[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [productsLoading, setProductsLoading] = useState(true);
   const [isLoaded, setIsLoaded] = useState(false);
 
-  // تحميل من localStorage
+  const refreshProducts = async () => {
+    setProductsLoading(true);
+    const { data, error } = await supabase
+      .from("products")
+      .select("*")
+      .eq("is_active", true)
+      .order("created_at", { ascending: false });
+
+    if (error) {
+      console.error("Error fetching products:", error);
+      setProductsLoading(false);
+      return;
+    }
+
+    if (data) {
+      const mappedProducts: Product[] = data.map((p) => ({
+        id: p.id,
+        name: p.name,
+        arName: p.ar_name,
+        category: getCategoryName(p.category_id),
+        categoryLabel: getCategoryLabel(p.category_id),
+        price: p.price,
+        badge: p.badge || "",
+        bestSeller: p.best_seller || false,
+        size: p.size || "",
+        image: p.image_url || "",
+        description: p.description || "",
+      }));
+      setProducts(mappedProducts);
+    }
+    setProductsLoading(false);
+  };
+
   useEffect(() => {
     try {
       const saved = localStorage.getItem("rihana_store_v1");
@@ -39,9 +98,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
       }
     } catch (e) {}
     setIsLoaded(true);
+    refreshProducts();
   }, []);
 
-  // حفظ في localStorage
   useEffect(() => {
     if (isLoaded) {
       localStorage.setItem("rihana_store_v1", JSON.stringify({ cart, wishlist, orders }));
@@ -86,14 +145,14 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const clearCart = () => setCart([]);
 
-  const getProduct = (id: string) => PRODUCTS.find((p) => p.id === id);
+  const getProduct = (id: string) => products.find((p) => p.id === id);
 
   const cartSubtotal = useMemo(() => {
     return cart.reduce((sum, item) => {
       const p = getProduct(item.id);
       return sum + (p ? p.price * item.qty : 0);
     }, 0);
-  }, [cart]);
+  }, [cart, products]);
 
   const cartCount = useMemo(() => {
     return cart.reduce((sum, item) => sum + item.qty, 0);
@@ -101,9 +160,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   return (
     <CartContext.Provider value={{
-      cart, wishlist, orders,
+      cart, wishlist, orders, products, productsLoading,
       addToCart, updateQty, removeFromCart, toggleWishlist, addOrder, clearCart,
-      cartSubtotal, cartCount, getProduct
+      cartSubtotal, cartCount, getProduct, refreshProducts
     }}>
       {children}
     </CartContext.Provider>

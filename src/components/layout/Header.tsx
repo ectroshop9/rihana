@@ -1,16 +1,23 @@
 "use client";
 
+import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useCart } from "@/context/CartContext";
 import { useUI } from "@/context/UIContext";
+import { getCurrentUser, AuthUser } from "@/lib/auth";
 
 export default function Header() {
   const { cartCount, wishlist } = useCart();
-  const { openCart, openModal, showToast } = useUI();
+  const { openCart, showToast } = useUI();
+  const [user, setUser] = useState<AuthUser | null>(null);
+
+  useEffect(() => {
+    getCurrentUser().then(setUser);
+  }, []);
 
   const handleSearch = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const input = e.currentTarget.querySelector("input") as HTMLInputElement;
-    // سيتم تمرير قيمة البحث لاحقاً عبر context أو URL
     document.getElementById("catalog")?.scrollIntoView({ behavior: "smooth" });
     if (input.value) showToast(`جاري البحث عن: ${input.value}`);
   };
@@ -45,13 +52,13 @@ export default function Header() {
           </form>
 
           <div className="header-actions">
-            <button type="button" className="header-action-btn" onClick={() => openModal("حسابي وطلباتي", <div>قريباً...</div>)}>
+            <Link href={user ? "/account" : "/login"} className="header-action-btn" style={{ textDecoration: "none" }}>
               <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9">
                 <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
                 <circle cx="12" cy="7" r="4"></circle>
               </svg>
-              <span>حسابي</span>
-            </button>
+              <span>{user ? user.username : "دخول"}</span>
+            </Link>
 
             <button type="button" className="header-action-btn">
               <span className="badge-count">{wishlist.length}</span>

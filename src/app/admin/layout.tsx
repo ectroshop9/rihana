@@ -1,0 +1,87 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+
+const menuItems = [
+  { href: "/admin", label: "الرئيسية", icon: "📊" },
+  { href: "/admin/orders", label: "الطلبات", icon: "📦" },
+  { href: "/admin/products", label: "المنتجات", icon: "🛍️" },
+  { href: "/admin/categories", label: "التصنيفات", icon: "📂" },
+  { href: "/admin/shipping", label: "التوصيل", icon: "🚚" },
+  { href: "/admin/bot", label: "البوت", icon: "🤖" },
+  { href: "/admin/rewards", label: "المكافآت", icon: "🎁" },
+];
+
+export default function AdminLayout({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  if (pathname === "/admin/login") return <>{children}</>;
+
+  const handleLogout = async () => {
+    await fetch("/api/admin/logout", { method: "POST" });
+    router.push("/admin/login");
+  };
+
+  return (
+    <div style={{ display: "flex", minHeight: "100vh", background: "#f5eadd" }} dir="rtl">
+      <aside style={{
+        width: "240px",
+        background: "linear-gradient(180deg, #2f101e, #4a1c2e)",
+        color: "#fffaf3",
+        padding: "20px 0",
+        display: "flex",
+        flexDirection: "column",
+        position: "fixed",
+        top: 0,
+        right: 0,
+        height: "100vh",
+        zIndex: 50,
+        transition: "transform 0.3s ease",
+        transform: sidebarOpen ? "translateX(0)" : "translateX(100%)",
+        boxShadow: sidebarOpen ? "-4px 0 20px rgba(0,0,0,0.2)" : "none",
+      }}>
+        <div style={{ textAlign: "center", padding: "0 20px 20px", borderBottom: "1px solid rgba(244,211,184,0.2)" }}>
+          <h1 style={{ fontSize: "1.5rem", fontWeight: 800, color: "#f4d3b8" }}>Rihana</h1>
+          <p style={{ fontSize: "0.75rem", color: "#d9a07b" }}>لوحة التحكم</p>
+        </div>
+
+        <nav style={{ flex: 1, padding: "20px 0", overflowY: "auto" }}>
+          {menuItems.map((item) => {
+            const isActive = pathname === item.href;
+            return (
+              <Link key={item.href} href={item.href} onClick={() => setSidebarOpen(false)} style={{
+                display: "flex", alignItems: "center", gap: "10px", padding: "12px 20px",
+                color: isActive ? "#2f101e" : "#f4d3b8", background: isActive ? "#f4d3b8" : "transparent",
+                textDecoration: "none", fontWeight: isActive ? 800 : 600, fontSize: "0.9rem", transition: "all 0.2s",
+              }}>
+                <span>{item.icon}</span>
+                <span>{item.label}</span>
+              </Link>
+            );
+          })}
+        </nav>
+
+        <div style={{ padding: "20px", borderTop: "1px solid rgba(244,211,184,0.2)" }}>
+          <button onClick={handleLogout} style={{ width: "100%", background: "transparent", color: "#f4d3b8", border: "1px solid #d9a07b", padding: "10px", borderRadius: "8px", fontWeight: 700, cursor: "pointer", fontSize: "0.85rem" }}>🚪 تسجيل الخروج</button>
+        </div>
+      </aside>
+
+      {sidebarOpen && <div onClick={() => setSidebarOpen(false)} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.5)", zIndex: 40 }} />}
+
+      <div style={{ flex: 1, minHeight: "100vh" }}>
+        <div style={{ background: "#fffaf3", padding: "16px 24px", borderBottom: "1px solid #e8cba6", display: "flex", justifyContent: "space-between", alignItems: "center", position: "sticky", top: 0, zIndex: 30 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+            <button onClick={() => setSidebarOpen(true)} style={{ background: "#4a1c2e", color: "#fffaf3", border: "none", borderRadius: "8px", width: "40px", height: "40px", fontSize: "1.3rem", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }} aria-label="فتح القائمة">☰</button>
+            <h2 style={{ fontSize: "1.1rem", fontWeight: 800, color: "#2f101e" }}>{menuItems.find((i) => i.href === pathname)?.label || "لوحة التحكم"}</h2>
+          </div>
+          <span style={{ fontSize: "0.8rem", color: "#6c4654" }}>مرحباً، المشرف</span>
+        </div>
+        <div style={{ padding: "24px" }}>{children}</div>
+      </div>
+    </div>
+  );
+}

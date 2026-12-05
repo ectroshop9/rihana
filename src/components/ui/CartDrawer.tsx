@@ -2,6 +2,7 @@
 
 import { useCart } from "@/context/CartContext";
 import { useUI } from "@/context/UIContext";
+import CheckoutForm from "./CheckoutForm";
 
 export default function CartDrawer() {
   const { cart, updateQty, removeFromCart, cartSubtotal, getProduct } = useCart();
@@ -16,7 +17,7 @@ export default function CartDrawer() {
       return;
     }
     closeCart();
-    openModal("تأكيد الطلب - الدفع عند الاستلام", <CheckoutFormPlaceholder />);
+    openModal("تأكيد الطلب - الدفع عند الاستلام", <CheckoutForm />);
   };
 
   return (
@@ -72,8 +73,4 @@ export default function CartDrawer() {
       </aside>
     </>
   );
-}
-
-function CheckoutFormPlaceholder() {
-  return <div>جاري تحميل نموذج الطلب...</div>;
 }

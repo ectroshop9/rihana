@@ -10,6 +10,7 @@ import CartDrawer from "@/components/ui/CartDrawer";
 import AppModal from "@/components/ui/AppModal";
 import Toast from "@/components/ui/Toast";
 import BackToTop from "@/components/ui/BackToTop";
+import ChatWidget from "@/components/ui/ChatWidget";
 
 export default function Home() {
   return (
@@ -28,6 +29,7 @@ export default function Home() {
       <AppModal />
       <Toast />
       <BackToTop />
+      <ChatWidget />
     </>
   );
 }

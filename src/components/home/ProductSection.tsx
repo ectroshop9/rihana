@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useMemo, useEffect } from "react";
-import { PRODUCTS } from "@/data/products";
 import { useCart } from "@/context/CartContext";
 import ProductCard from "@/components/ui/ProductCard";
 
@@ -15,12 +14,11 @@ const FILTERS = [
 ];
 
 export default function ProductSection() {
-  const { wishlist } = useCart();
+  const { products, productsLoading, wishlist } = useCart();
   const [category, setCategory] = useState("all");
   const [wishlistOnly, setWishlistOnly] = useState(false);
   const [search, setSearch] = useState("");
 
-  // الاستماع لحدث اختيار الفئة من CategoryGrid
   useEffect(() => {
     const handler = (e: Event) => {
       const customEvent = e as CustomEvent<string>;
@@ -33,7 +31,7 @@ export default function ProductSection() {
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return PRODUCTS.filter((p) => {
+    return products.filter((p) => {
       if (category !== "all" && p.category !== category) return false;
       if (wishlistOnly && !wishlist.includes(p.id)) return false;
       if (q) {
@@ -42,7 +40,19 @@ export default function ProductSection() {
       }
       return true;
     });
-  }, [category, wishlistOnly, search, wishlist]);
+  }, [products, category, wishlistOnly, search, wishlist]);
+
+  if (productsLoading) {
+    return (
+      <section className="catalog-section" id="catalog">
+        <div className="container">
+          <div style={{ textAlign: "center", padding: "40px" }}>
+            <p style={{ fontSize: "1.1rem", fontWeight: 700, color: "#522037" }}>جاري تحميل المنتجات...</p>
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section className="catalog-section" id="catalog">

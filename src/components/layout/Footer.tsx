@@ -36,10 +36,33 @@ export default function Footer() {
           <div>
             <h3 className="footer-heading">روابط مهمة</h3>
             <ul className="footer-links-list">
-              <li><button type="button" onClick={() => openModal("من نحن", <div>قريباً...</div>)}>من نحن</button></li>
-              <li><button type="button" onClick={() => openModal("سياسة الاسترجاع", <div>قريباً...</div>)}>سياسة الاسترجاع والاستبدال</button></li>
-              <li><button type="button" onClick={() => openModal("شروط الاستخدام", <div>قريباً...</div>)}>شروط الاستخدام</button></li>
-              <li><button type="button" onClick={() => openModal("الدفع عند الاستلام", <div>قريباً...</div>)}>الدفع عند الاستلام</button></li>
+              <li><button type="button" onClick={() => openModal(
+                "من نحن - ريحانة للصحة والجمال",
+                <div style={{ fontSize: "0.95rem", lineHeight: 1.8, color: "#3d1628" }}>
+                  <p style={{ marginBottom: "10px" }}><strong>Rihana Santé &amp; Beauté</strong> هو متجر جزائري متخصص في منتجات العناية بالبشرة والشعر والجسم، المكياج والعطور الفاخرة.</p>
+                  <p>نحرص على اختيار منتجات أصلية ومضمونة 100% بأسعار تنافسية مع خدمة توصيل سريعة إلى 58 ولاية وإمكانية الدفع عند الاستلام.</p>
+                </div>
+              )}>من نحن</button></li>
+              <li><button type="button" onClick={() => openModal(
+                "سياسة الاسترجاع والاستبدال",
+                <div style={{ fontSize: "0.95rem", lineHeight: 1.8, color: "#3d1628" }}>
+                  <p style={{ marginBottom: "10px" }}>نضمن لكِ حق استبدال أو استرجاع أي منتج خلال <strong>7 أيام</strong> من تاريخ الاستلام في حال وجود أي خلل مصنعي أو عدم تطابق مع الطلب.</p>
+                  <p>يشترط أن يكون المنتج في عبوته الأصلية غير مفتوح، وسيتكفل فريق خدمة العملاء بترتيب عملية الاستبدال مجاناً.</p>
+                </div>
+              )}>سياسة الاسترجاع والاستبدال</button></li>
+              <li><button type="button" onClick={() => openModal(
+                "شروط الاستخدام",
+                <div style={{ fontSize: "0.95rem", lineHeight: 1.8, color: "#3d1628" }}>
+                  <p style={{ marginBottom: "10px" }}>جميع الأسعار المعروضة بالدينار الجزائري (دج) وتشمل الضمان على أصالة المنتجات.</p>
+                  <p>يتم تأكيد الطلبات عبر الهاتف قبل الشحن لضمان دقة العنوان وموعد التسليم. التوصيل مجاني للطلبات التي تتجاوز 10,000 دج.</p>
+                </div>
+              )}>شروط الاستخدام</button></li>
+              <li><button type="button" onClick={() => openModal(
+                "الدفع عند الاستلام",
+                <div style={{ fontSize: "0.95rem", lineHeight: 1.8, color: "#3d1628" }}>
+                  <p>تسوقي بكل أمان وراحة: لا حاجة لبطاقة بنكية! ادفعي نقداً لمندوب التوصيل عند استلام طلبيتك ومعاينتها. متوفر في جميع الولايات الـ 58.</p>
+                </div>
+              )}>الدفع عند الاستلام</button></li>
             </ul>
           </div>
         </div>

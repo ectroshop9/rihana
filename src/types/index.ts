@@ -13,8 +13,19 @@ export interface Product {
 }
 
 export interface Wilaya {
+  id: number;
   name: string;
+  is_active: boolean;
+}
+
+export interface ShippingMethod {
+  id: number;
+  wilaya_id: number;
+  company: string;
+  delivery_type: "home" | "office";
   fee: number;
+  estimated_days: string;
+  is_active: boolean;
 }
 
 export interface CartItem {
