@@ -17,10 +17,21 @@ export default function Navbar() {
           </a>
           <button type="button" className="nav-link" onClick={() => openModal(
             "من نحن - ريحانة للصحة والجمال",
-            <div style={{ fontSize: "0.95rem", lineHeight: 1.8, color: "#3d1628" }}>
-              <p style={{ marginBottom: "10px" }}><strong>Rihana Santé &amp; Beauté</strong> هو متجر جزائري متخصص في منتجات العناية بالبشرة والشعر والجسم، المكياج والعطور الفاخرة.</p>
-              <p style={{ marginBottom: "10px" }}>نحرص على اختيار منتجات أصلية ومضمونة 100% بأسعار تنافسية مع خدمة توصيل سريعة إلى 58 ولاية وإمكانية الدفع عند الاستلام.</p>
-              <p>رؤيتنا: أن نكون وجهتك الأولى للجمال في الجزائر، من خلال تقديم منتجات عالمية الجودة وخدمة عملاء استثنائية.</p>
+            <div style={{ fontSize: "0.95rem", lineHeight: 1.9, color: "#3d1628" }}>
+              <p style={{ marginBottom: "12px" }}>
+                <strong>Rihana Santé &amp; Beauté</strong> هو متجر جزائري متخصص في منتجات العناية بالبشرة والشعر والجسم، المكياج والعطور الفاخرة.
+              </p>
+              <p style={{ marginBottom: "12px" }}>
+                نحن <strong>موزع معتمد</strong> لشركة <strong>Ultimate Health &amp; Beauty</strong>، أول شركة جزائرية متخصصة في البيع المباشر للمكملات الغذائية ومستحضرات التجميل عالية الجودة. هذا يعني أن جميع منتجاتنا:
+              </p>
+              <ul style={{ paddingRight: "20px", marginBottom: "12px", listStyleType: "disc" }}>
+                <li style={{ marginBottom: "6px" }}><strong>أصلية 100%</strong> ومضمونة من المصدر.</li>
+                <li style={{ marginBottom: "6px" }}><strong>مصنوعة من مكونات طبيعية</strong> وخاضعة لرقابة صارمة على الجودة.</li>
+                <li style={{ marginBottom: "6px" }}><strong>بأسعار مناسبة</strong> تنافس السوق، مع توصيل سريع لجميع الولايات.</li>
+              </ul>
+              <p>
+                رؤيتنا: أن نكون وجهتك الأولى للجمال والصحة في الجزائر، من خلال تقديم منتجات عالمية الجودة وخدمة عملاء استثنائية.
+              </p>
             </div>
           )}>من نحن</button>
 
@@ -29,7 +40,7 @@ export default function Navbar() {
             <div style={{ fontSize: "0.95rem", lineHeight: 1.8, color: "#3d1628" }}>
               <p style={{ marginBottom: "10px" }}>نضمن لكِ حق استبدال أو استرجاع أي منتج خلال <strong>7 أيام</strong> من تاريخ الاستلام في حال وجود أي خلل مصنعي أو عدم تطابق مع الطلب.</p>
               <p style={{ marginBottom: "10px" }}>يشترط أن يكون المنتج في عبوته الأصلية غير مفتوح، وسيتكفل فريق خدمة العملاء بترتيب عملية الاستبدال مجاناً.</p>
-              <p>للاسترجاع، يرجى التواصل معنا عبر صفحة "حسابي" أو عبر الهاتف، وسنقوم بترتيب كل شيء.</p>
+              <p>نلتزم بسياسة استرجاع عادلة وشفافة، لأن رضاك هو أساس تعاملنا.</p>
             </div>
           )}>سياسة الاسترجاع والاستبدال</button>
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { uploadProductImage } from "@/app/actions/upload";
 
 interface Category {
   id: number;
@@ -25,6 +26,8 @@ export default function AdminCategoriesPage() {
   const [showModal, setShowModal] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [form, setForm] = useState(emptyForm);
+  const [uploading, setUploading] = useState(false);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
 
   const fetchCategories = async () => {
     const res = await fetch("/api/admin/categories");
@@ -40,6 +43,7 @@ export default function AdminCategoriesPage() {
   const openAddModal = () => {
     setEditingId(null);
     setForm(emptyForm);
+    setPreviewUrl(null);
     setShowModal(true);
   };
 
@@ -52,7 +56,29 @@ export default function AdminCategoriesPage() {
       sort_order: cat.sort_order,
       is_active: cat.is_active,
     });
+    setPreviewUrl(cat.image_url);
     setShowModal(true);
+  };
+
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setUploading(true);
+    const formData = new FormData();
+    formData.append("file", file);
+
+    const result = await uploadProductImage(formData);
+
+    if (result.error) {
+      alert(result.error);
+      setUploading(false);
+      return;
+    }
+
+    setForm((prev) => ({ ...prev, image_url: result.url! }));
+    setPreviewUrl(result.url!);
+    setUploading(false);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -106,6 +132,7 @@ export default function AdminCategoriesPage() {
           <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.85rem", color: "#2f101e" }}>
             <thead>
               <tr style={{ background: "#4a1c2e", color: "#fffaf3" }}>
+                <th style={{ padding: "12px", textAlign: "right" }}>الصورة</th>
                 <th style={{ padding: "12px", textAlign: "right" }}>الاسم بالعربية</th>
                 <th style={{ padding: "12px", textAlign: "right" }}>الاسم بالإنجليزية</th>
                 <th style={{ padding: "12px", textAlign: "right" }}>الترتيب</th>
@@ -116,6 +143,13 @@ export default function AdminCategoriesPage() {
             <tbody>
               {categories.map((cat) => (
                 <tr key={cat.id} style={{ borderBottom: "1px solid #e8cba6" }}>
+                  <td style={{ padding: "12px" }}>
+                    {cat.image_url ? (
+                      <img src={cat.image_url} alt={cat.label} style={{ width: "40px", height: "40px", objectFit: "cover", borderRadius: "8px" }} />
+                    ) : (
+                      <div style={{ width: "40px", height: "40px", background: "#f9eedf", borderRadius: "8px", display: "flex", alignItems: "center", justifyContent: "center" }}>🧴</div>
+                    )}
+                  </td>
                   <td style={{ padding: "12px", fontWeight: 700 }}>{cat.label}</td>
                   <td style={{ padding: "12px" }}>{cat.name}</td>
                   <td style={{ padding: "12px" }}>{cat.sort_order}</td>
@@ -164,10 +198,30 @@ export default function AdminCategoriesPage() {
                 <label>الاسم بالإنجليزية (للكود) *</label>
                 <input type="text" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="مثال: nailcare" />
               </div>
+
+              {/* رفع الصورة */}
               <div className="form-group">
-                <label>رابط الصورة (اختياري)</label>
-                <input type="text" value={form.image_url} onChange={(e) => setForm({ ...form, image_url: e.target.value })} placeholder="/assets/images/..." />
+                <label>صورة التصنيف</label>
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={handleImageUpload}
+                  disabled={uploading}
+                  style={{ display: "block", width: "100%", padding: "8px", border: "1px solid #ddd", borderRadius: "8px" }}
+                />
+                {uploading && <p style={{ fontSize: "0.8rem", color: "#d49873", marginTop: "4px" }}>جاري رفع الصورة...</p>}
+                {previewUrl && (
+                  <div style={{ marginTop: "12px" }}>
+                    <img src={previewUrl} alt="Preview" style={{ width: "80px", height: "80px", objectFit: "cover", borderRadius: "8px", border: "1px solid #ddd" }} />
+                  </div>
+                )}
+                {!previewUrl && form.image_url && (
+                  <div style={{ marginTop: "12px" }}>
+                    <img src={form.image_url} alt="Preview" style={{ width: "80px", height: "80px", objectFit: "cover", borderRadius: "8px", border: "1px solid #ddd" }} />
+                  </div>
+                )}
               </div>
+
               <div className="form-group">
                 <label>ترتيب الظهور</label>
                 <input type="number" value={form.sort_order} onChange={(e) => setForm({ ...form, sort_order: Number(e.target.value) })} />

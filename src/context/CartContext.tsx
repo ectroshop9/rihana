@@ -24,28 +24,6 @@ interface CartContextType {
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
-const getCategoryName = (id: number | null): string => {
-  const map: Record<number, string> = {
-    1: "skincare",
-    2: "haircare",
-    3: "bodyoils",
-    4: "makeup",
-    5: "perfumes",
-  };
-  return map[id || 1] || "skincare";
-};
-
-const getCategoryLabel = (id: number | null): string => {
-  const map: Record<number, string> = {
-    1: "Skin Care",
-    2: "العناية بالشعر",
-    3: "Body Oils",
-    4: "مكياج",
-    5: "Perfumes",
-  };
-  return map[id || 1] || "Skin Care";
-};
-
 export function CartProvider({ children }: { children: ReactNode }) {
   const [cart, setCart] = useState<CartItem[]>([]);
   const [wishlist, setWishlist] = useState<string[]>([]);
@@ -58,7 +36,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     setProductsLoading(true);
     const { data, error } = await supabase
       .from("products")
-      .select("*")
+      .select("*, categories(label)")
       .eq("is_active", true)
       .order("created_at", { ascending: false });
 
@@ -69,12 +47,12 @@ export function CartProvider({ children }: { children: ReactNode }) {
     }
 
     if (data) {
-      const mappedProducts: Product[] = data.map((p) => ({
+      const mappedProducts: Product[] = data.map((p: any) => ({
         id: p.id,
         name: p.name,
         arName: p.ar_name,
-        category: getCategoryName(p.category_id),
-        categoryLabel: getCategoryLabel(p.category_id),
+        category: p.category_id?.toString() || "",
+        categoryLabel: p.categories?.label || "غير مصنف",
         price: p.price,
         badge: p.badge || "",
         bestSeller: p.best_seller || false,

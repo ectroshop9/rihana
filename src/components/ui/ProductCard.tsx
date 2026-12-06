@@ -1,13 +1,14 @@
 "use client";
 
+import Image from "next/image";
+import Link from "next/link";
 import { Product } from "@/types";
 import { useCart } from "@/context/CartContext";
 import { useUI } from "@/context/UIContext";
-import Link from "next/link";
 
 export default function ProductCard({ product }: { product: Product }) {
   const { wishlist, toggleWishlist, addToCart } = useCart();
-  const { openCart, showToast } = useUI();
+  const { showToast } = useUI();
   const isFav = wishlist.includes(product.id);
 
   const handleAddToCart = () => {
@@ -37,7 +38,18 @@ export default function ProductCard({ product }: { product: Product }) {
           </button>
         </div>
         <Link href={`/product/${product.id}`} className="product-img-box">
-          <img src={product.image} alt={product.arName} loading="lazy" />
+          {product.image ? (
+            <Image
+              src={product.image}
+              alt={product.arName}
+              width={300}
+              height={300}
+              sizes="(max-width: 768px) 50vw, 25vw"
+              style={{ width: "100%", height: "100%", objectFit: "cover" }}
+            />
+          ) : (
+            <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "3rem" }}>🧴</div>
+          )}
         </Link>
         <div className="product-cat-tag">{product.categoryLabel}</div>
         <Link href={`/product/${product.id}`} style={{ textDecoration: "none" }}>

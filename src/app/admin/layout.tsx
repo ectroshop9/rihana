@@ -7,11 +7,13 @@ import { usePathname, useRouter } from "next/navigation";
 const menuItems = [
   { href: "/admin", label: "الرئيسية", icon: "📊" },
   { href: "/admin/orders", label: "الطلبات", icon: "📦" },
+  { href: "/admin/customers", label: "العملاء", icon: "👥" },
   { href: "/admin/products", label: "المنتجات", icon: "🛍️" },
   { href: "/admin/categories", label: "التصنيفات", icon: "📂" },
   { href: "/admin/shipping", label: "التوصيل", icon: "🚚" },
   { href: "/admin/bot", label: "البوت", icon: "🤖" },
   { href: "/admin/rewards", label: "المكافآت", icon: "🎁" },
+  { href: "/admin/settings", label: "الإعدادات", icon: "⚙️" },
 ];
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
