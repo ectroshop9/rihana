@@ -20,6 +20,7 @@ const cormorant = Cormorant_Garamond({
 export const metadata: Metadata = {
   title: "ريحانة للصحة والجمال | Rihana Santé & Beauté",
   description: "متجر ريحانة للصحة والجمال - منتجات أصلية، توصيل سريع، الدفع عند الاستلام",
+  manifest: "/manifest.json", // <--- هذا هو السطر الجديد الذي يربط الـ PWA
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
