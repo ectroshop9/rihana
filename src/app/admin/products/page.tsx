@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { uploadProductImage } from "@/app/actions/upload";
 
 interface Product {
   id: string;
@@ -44,6 +45,8 @@ export default function AdminProductsPage() {
   const [showModal, setShowModal] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState(emptyForm);
+  const [uploading, setUploading] = useState(false);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
 
   const fetchData = async () => {
     const [prodRes, catRes] = await Promise.all([
@@ -64,6 +67,7 @@ export default function AdminProductsPage() {
   const openAddModal = () => {
     setEditingId(null);
     setForm(emptyForm);
+    setPreviewUrl(null);
     setShowModal(true);
   };
 
@@ -82,7 +86,29 @@ export default function AdminProductsPage() {
       stock: product.stock,
       is_active: product.is_active,
     });
+    setPreviewUrl(product.image_url);
     setShowModal(true);
+  };
+
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setUploading(true);
+    const formData = new FormData();
+    formData.append("file", file);
+
+    const result = await uploadProductImage(formData);
+
+    if (result.error) {
+      alert(result.error);
+      setUploading(false);
+      return;
+    }
+
+    setForm((prev) => ({ ...prev, image_url: result.url! }));
+    setPreviewUrl(result.url!);
+    setUploading(false);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -131,10 +157,7 @@ export default function AdminProductsPage() {
     <div>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px", flexWrap: "wrap", gap: "12px" }}>
         <h1 style={{ fontSize: "1.3rem", fontWeight: 800, color: "#2f101e" }}>المنتجات ({products.length})</h1>
-        <button
-          onClick={openAddModal}
-          style={{ background: "#4a1c2e", color: "#fff", padding: "10px 20px", borderRadius: "8px", fontWeight: 700, cursor: "pointer", fontSize: "0.9rem" }}
-        >
+        <button onClick={openAddModal} style={{ background: "#4a1c2e", color: "#fff", padding: "10px 20px", borderRadius: "8px", fontWeight: 700, cursor: "pointer", fontSize: "0.9rem" }}>
           + إضافة منتج
         </button>
       </div>
@@ -224,10 +247,30 @@ export default function AdminProductsPage() {
                 <label>الشارة (مثل: الأكثر مبيعاً)</label>
                 <input type="text" value={form.badge} onChange={(e) => setForm({ ...form, badge: e.target.value })} />
               </div>
+
+              {/* رفع الصورة */}
               <div className="form-group">
-                <label>رابط الصورة</label>
-                <input type="text" value={form.image_url} onChange={(e) => setForm({ ...form, image_url: e.target.value })} placeholder="/assets/images/..." />
+                <label>صورة المنتج</label>
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={handleImageUpload}
+                  disabled={uploading}
+                  style={{ display: "block", width: "100%", padding: "8px", border: "1px solid #ddd", borderRadius: "8px" }}
+                />
+                {uploading && <p style={{ fontSize: "0.8rem", color: "#d49873", marginTop: "4px" }}>جاري رفع الصورة...</p>}
+                {previewUrl && (
+                  <div style={{ marginTop: "12px" }}>
+                    <img src={previewUrl} alt="Preview" style={{ width: "100px", height: "100px", objectFit: "cover", borderRadius: "8px", border: "1px solid #ddd" }} />
+                  </div>
+                )}
+                {!previewUrl && form.image_url && (
+                  <div style={{ marginTop: "12px" }}>
+                    <img src={form.image_url} alt="Preview" style={{ width: "100px", height: "100px", objectFit: "cover", borderRadius: "8px", border: "1px solid #ddd" }} />
+                  </div>
+                )}
               </div>
+
               <div className="form-group">
                 <label>الوصف</label>
                 <textarea rows={3} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
