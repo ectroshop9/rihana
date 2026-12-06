@@ -61,6 +61,21 @@ export default function ChatWidget() {
     sendMessage(input);
   };
 
+  const resetChat = () => {
+    setMessages([
+      {
+        role: "bot",
+        text: "مرحباً! أنا مساعد ريحانة. كيف يمكنني مساعدتك؟",
+        options: [
+          { label: "أسعار المنتجات", value: "أسعار المنتجات" },
+          { label: "التوصيل والولايات", value: "التوصيل" },
+          { label: "سياسة الاسترجاع", value: "سياسة الاسترجاع" },
+          { label: "الدفع عند الاستلام", value: "الدفع عند الاستلام" },
+        ],
+      },
+    ]);
+  };
+
   return (
     <>
       <button
@@ -92,8 +107,8 @@ export default function ChatWidget() {
             position: "fixed",
             bottom: "96px",
             left: "24px",
-            width: "360px",
-            maxHeight: "520px",
+            width: "340px",
+            maxHeight: "500px",
             background: "#fffaf3",
             borderRadius: "16px",
             boxShadow: "0 10px 40px rgba(0,0,0,0.3)",
@@ -104,10 +119,11 @@ export default function ChatWidget() {
             border: "1px solid #d9a07b",
           }}
         >
-          <div style={{ background: "#2f101e", color: "#f4d3b8", padding: "12px 16px", fontWeight: 800 }}>
-            مساعد ريحانة
+          <div style={{ background: "#2f101e", color: "#f4d3b8", padding: "12px 16px", fontWeight: 800, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <span>مساعد ريحانة</span>
+            <button type="button" onClick={resetChat} style={{ background: "transparent", color: "#f4d3b8", fontSize: "0.8rem", cursor: "pointer" }} title="محادثة جديدة">🔄</button>
           </div>
-          <div style={{ flex: 1, overflowY: "auto", padding: "12px", display: "flex", flexDirection: "column", gap: "8px", maxHeight: "380px" }}>
+          <div style={{ flex: 1, overflowY: "auto", padding: "12px", display: "flex", flexDirection: "column", gap: "8px", maxHeight: "350px" }}>
             {messages.map((m, i) => (
               <div key={i}>
                 <div

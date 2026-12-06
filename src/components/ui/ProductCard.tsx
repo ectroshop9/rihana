@@ -3,10 +3,11 @@
 import { Product } from "@/types";
 import { useCart } from "@/context/CartContext";
 import { useUI } from "@/context/UIContext";
+import Link from "next/link";
 
 export default function ProductCard({ product }: { product: Product }) {
   const { wishlist, toggleWishlist, addToCart } = useCart();
-  const { openCart, openModal, showToast } = useUI();
+  const { openCart, showToast } = useUI();
   const isFav = wishlist.includes(product.id);
 
   const handleAddToCart = () => {
@@ -17,33 +18,6 @@ export default function ProductCard({ product }: { product: Product }) {
   const handleWishlist = () => {
     toggleWishlist(product.id);
     showToast(isFav ? "تمت الإزالة من المفضلة" : "تمت الإضافة إلى المفضلة ♥");
-  };
-
-  const handleProductClick = () => {
-    openModal(
-      product.arName,
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(210px,1fr))", gap: "18px", alignItems: "center" }}>
-        <img src={product.image} alt={product.arName} style={{ borderRadius: "16px", width: "100%", aspectRatio: "1/1", objectFit: "cover" }} />
-        <div>
-          <span className="product-badge">{product.badge}</span>
-          <h4 style={{ fontSize: "1.15rem", fontWeight: 800, color: "#2f101e", margin: "8px 0 4px" }}>{product.name}</h4>
-          <div style={{ fontSize: "0.86rem", color: "#6c4654", marginBottom: "10px" }}>الحجم: {product.size}</div>
-          <p style={{ fontSize: "0.92rem", color: "#3d1628", marginBottom: "14px" }}>{product.description}</p>
-          <div style={{ fontSize: "1.35rem", fontWeight: 800, color: "#2f101e", marginBottom: "14px" }}>{product.price.toLocaleString("fr-DZ")} دج</div>
-          <button
-            type="button"
-            className="add-to-cart-btn"
-            onClick={() => {
-              addToCart(product.id);
-              openCart();
-              showToast(`تمت إضافة "${product.arName}" إلى السلة`);
-            }}
-          >
-            <span>أضيفي إلى السلة واطلبي الآن</span>
-          </button>
-        </div>
-      </div>
-    );
   };
 
   return (
@@ -62,11 +36,13 @@ export default function ProductCard({ product }: { product: Product }) {
             </svg>
           </button>
         </div>
-        <div className="product-img-box" onClick={handleProductClick}>
+        <Link href={`/product/${product.id}`} className="product-img-box">
           <img src={product.image} alt={product.arName} loading="lazy" />
-        </div>
+        </Link>
         <div className="product-cat-tag">{product.categoryLabel}</div>
-        <h3 className="product-title" onClick={handleProductClick}>{product.name}</h3>
+        <Link href={`/product/${product.id}`} style={{ textDecoration: "none" }}>
+          <h3 className="product-title">{product.name}</h3>
+        </Link>
         <div style={{ fontSize: "0.8rem", color: "#6c4654", marginBottom: "8px" }}>{product.arName}</div>
       </div>
       <div>

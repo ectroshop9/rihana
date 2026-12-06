@@ -7,6 +7,7 @@ import TrustBar from "@/components/home/TrustBar";
 import ProductSection from "@/components/home/ProductSection";
 import BrandBanner from "@/components/home/BrandBanner";
 import CartDrawer from "@/components/ui/CartDrawer";
+import WishlistDrawer from "@/components/ui/WishlistDrawer";
 import AppModal from "@/components/ui/AppModal";
 import Toast from "@/components/ui/Toast";
 import BackToTop from "@/components/ui/BackToTop";
@@ -26,6 +27,7 @@ export default function Home() {
       </main>
       <Footer />
       <CartDrawer />
+      <WishlistDrawer />
       <AppModal />
       <Toast />
       <BackToTop />

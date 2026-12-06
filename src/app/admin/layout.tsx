@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 
@@ -18,6 +18,14 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const pathname = usePathname();
   const router = useRouter();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
+
+  useEffect(() => {
+    const checkMobile = () => setIsMobile(window.innerWidth < 768);
+    checkMobile();
+    window.addEventListener("resize", checkMobile);
+    return () => window.removeEventListener("resize", checkMobile);
+  }, []);
 
   if (pathname === "/admin/login") return <>{children}</>;
 
@@ -72,15 +80,34 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
       {sidebarOpen && <div onClick={() => setSidebarOpen(false)} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.5)", zIndex: 40 }} />}
 
-      <div style={{ flex: 1, minHeight: "100vh" }}>
-        <div style={{ background: "#fffaf3", padding: "16px 24px", borderBottom: "1px solid #e8cba6", display: "flex", justifyContent: "space-between", alignItems: "center", position: "sticky", top: 0, zIndex: 30 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-            <button onClick={() => setSidebarOpen(true)} style={{ background: "#4a1c2e", color: "#fffaf3", border: "none", borderRadius: "8px", width: "40px", height: "40px", fontSize: "1.3rem", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }} aria-label="فتح القائمة">☰</button>
-            <h2 style={{ fontSize: "1.1rem", fontWeight: 800, color: "#2f101e" }}>{menuItems.find((i) => i.href === pathname)?.label || "لوحة التحكم"}</h2>
+      <div style={{ flex: 1, minHeight: "100vh", width: "100%" }}>
+        <div style={{
+          background: "#fffaf3",
+          padding: isMobile ? "12px 16px" : "16px 24px",
+          borderBottom: "1px solid #e8cba6",
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          position: "sticky",
+          top: 0,
+          zIndex: 30,
+        }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+            <button onClick={() => setSidebarOpen(true)} style={{
+              background: "#4a1c2e", color: "#fffaf3", border: "none", borderRadius: "8px",
+              width: "40px", height: "40px", fontSize: "1.3rem", cursor: "pointer",
+              display: "flex", alignItems: "center", justifyContent: "center",
+            }} aria-label="فتح القائمة">☰</button>
+            <h2 style={{ fontSize: isMobile ? "0.95rem" : "1.1rem", fontWeight: 800, color: "#2f101e" }}>
+              {menuItems.find((i) => i.href === pathname)?.label || "لوحة التحكم"}
+            </h2>
           </div>
-          <span style={{ fontSize: "0.8rem", color: "#6c4654" }}>مرحباً، المشرف</span>
+          <span style={{ fontSize: "0.75rem", color: "#6c4654" }}>مرحباً، المشرف</span>
         </div>
-        <div style={{ padding: "24px" }}>{children}</div>
+
+        <div style={{ padding: isMobile ? "12px" : "24px" }}>
+          {children}
+        </div>
       </div>
     </div>
   );
