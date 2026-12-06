@@ -20,7 +20,7 @@ const cormorant = Cormorant_Garamond({
 export const metadata: Metadata = {
   title: "ريحانة للصحة والجمال | Rihana Santé & Beauté",
   description: "متجر ريحانة للصحة والجمال - منتجات أصلية، توصيل سريع، الدفع عند الاستلام",
-  manifest: "/manifest.json", // <--- هذا هو السطر الجديد الذي يربط الـ PWA
+  manifest: "/manifest.json",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -32,6 +32,19 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             {children}
           </UIProvider>
         </CartProvider>
+        
+        {/* تسجيل Service Worker لتفعيل PWA على أندرويد */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `
+              if ('serviceWorker' in navigator) {
+                window.addEventListener('load', function() {
+                  navigator.serviceWorker.register('/sw.js');
+                });
+              }
+            `,
+          }}
+        />
       </body>
     </html>
   );
