@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { Turnstile } from "nextjs-turnstile";
 import { registerUser, loginUser } from "@/lib/auth";
 
 export default function LoginPage() {
@@ -9,6 +10,7 @@ export default function LoginPage() {
   const [isSignUp, setIsSignUp] = useState(false);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [token, setToken] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -19,8 +21,14 @@ export default function LoginPage() {
     setError("");
     setMessage("");
 
+    if (!token) {
+      setError("يرجى إكمال التحقق الأمني");
+      setLoading(false);
+      return;
+    }
+
     if (isSignUp) {
-      const data = await registerUser(username, password);
+      const data = await registerUser(username, password, token);
       if (data.error) {
         setError(data.error);
         setLoading(false);
@@ -32,7 +40,7 @@ export default function LoginPage() {
       return;
     }
 
-    const { ok, data } = await loginUser(username, password);
+    const { ok, data } = await loginUser(username, password, token);
     if (!ok) {
       setError(data.error || "حدث خطأ");
       setLoading(false);
@@ -67,7 +75,18 @@ export default function LoginPage() {
             <label htmlFor="password">كلمة المرور *</label>
             <input type="password" id="password" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="6 أحرف على الأقل" />
           </div>
-          <button type="submit" className="rose-pill-btn" style={{ width: "100%", padding: "12px", fontSize: "1rem", marginTop: "8px" }} disabled={loading}>
+
+          {/* Turnstile Invisible */}
+          <div style={{ margin: "16px 0" }}>
+            <Turnstile
+              siteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY!}
+              onSuccess={setToken}
+              onError={() => setError("فشل التحقق الأمني، حاولي مرة أخرى")}
+              onExpire={() => setToken(null)}
+            />
+          </div>
+
+          <button type="submit" className="rose-pill-btn" style={{ width: "100%", padding: "12px", fontSize: "1rem", marginTop: "8px" }} disabled={loading || !token}>
             {loading ? "جاري المعالجة..." : isSignUp ? "إنشاء الحساب" : "تسجيل الدخول"}
           </button>
         </form>

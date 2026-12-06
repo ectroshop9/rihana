@@ -1,10 +1,21 @@
 import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
+import { verifyTurnstile, TurnstileError } from "nextjs-turnstile/server";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 
 export async function POST(req: NextRequest) {
   try {
-    const { username, password } = await req.json();
+    const { username, password, turnstileToken } = await req.json();
+
+    // 1. التحقق من Turnstile
+    try {
+      await verifyTurnstile(turnstileToken);
+    } catch (e) {
+      if (e instanceof TurnstileError) {
+        return NextResponse.json({ error: "فشل التحقق الأمني" }, { status: 400 });
+      }
+      throw e;
+    }
 
     if (!username || !password) {
       return NextResponse.json({ error: "اسم المستخدم وكلمة المرور مطلوبان" }, { status: 400 });
