@@ -7,6 +7,7 @@ import { getCurrentUser, logoutUser, AuthUser } from "@/lib/auth";
 
 const menuItems = [
   { href: "/account", label: "الملف الشخصي", icon: "👤" },
+  { href: "/account/catalog", label: "تصفح الكتالوج", icon: "🛍️" },
   { href: "/account/orders", label: "طلباتي", icon: "📦" },
   { href: "/account/rewards", label: "مكافآتي", icon: "🎁" },
   { href: "/account/settings", label: "الإعدادات", icon: "⚙️" },
