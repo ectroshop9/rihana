@@ -35,7 +35,8 @@ const nextConfig: NextConfig = {
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           {
             key: "Content-Security-Policy",
-            value: "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://iylussirkqhvdosmougb.supabase.co https://images.unsplash.com; connect-src 'self' https://iylussirkqhvdosmougb.supabase.co https://challenges.cloudflare.com; frame-src 'self' https://challenges.cloudflare.com;",
+            // أضفنا https://heyzine.com إلى frame-src و script-src
+            value: "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://challenges.cloudflare.com https://heyzine.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://iylussirkqhvdosmougb.supabase.co https://images.unsplash.com https://cdn.heyzine.com; connect-src 'self' https://iylussirkqhvdosmougb.supabase.co https://challenges.cloudflare.com; frame-src 'self' https://challenges.cloudflare.com https://heyzine.com;",
           },
           { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
         ],
