@@ -14,6 +14,7 @@ const menuItems = [
   { href: "/admin/shipping", label: "التوصيل", icon: "🚚" },
   { href: "/admin/bot", label: "البوت", icon: "🤖" },
   { href: "/admin/rewards", label: "المكافآت", icon: "🎁" },
+  { href: "/admin/quiz", label: "الاختبار", icon: "🧪" },
   { href: "/admin/settings", label: "الإعدادات", icon: "⚙️" },
 ];
 
