@@ -1,13 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import {
-  getCategories,
-  getProductsForCategory,
-  linkProduct,
-  unlinkProduct,
-  QuizCategory,
-} from "@/lib/quiz";
+import { supabase } from "@/lib/supabase";
+
+type Category = {
+  id: number;
+  name: string;
+  label: string;
+};
 
 type ProductRow = {
   product: {
@@ -17,6 +17,7 @@ type ProductRow = {
     price: number;
     image_url: string | null;
     is_active: boolean;
+    category_id: number | null;
   };
   link: {
     id: number;
@@ -27,18 +28,24 @@ type ProductRow = {
 };
 
 export default function ProductsPage() {
-  const [categories, setCategories] = useState<QuizCategory[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
   const [selectedCat, setSelectedCat] = useState<number | null>(null);
   const [rows, setRows] = useState<ProductRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [rowsLoading, setRowsLoading] = useState(false);
   const [saving, setSaving] = useState<string | null>(null);
 
   useEffect(() => {
     (async () => {
       try {
-        const cats = await getCategories();
-        setCategories(cats);
-        if (cats.length > 0) setSelectedCat(cats[0].id);
+        const { data, error } = await supabase
+          .from("categories")
+          .select("id, name, label")
+          .eq("is_active", true)
+          .order("id");
+        if (error) throw error;
+        setCategories(data || []);
+        if (data && data.length > 0) setSelectedCat(data[0].id);
       } catch (e) {
         console.error(e);
       } finally {
@@ -47,16 +54,40 @@ export default function ProductsPage() {
     })();
   }, []);
 
+  const loadRows = async (categoryId: number) => {
+    setRowsLoading(true);
+    try {
+      const { data: products, error: pErr } = await supabase
+        .from("products")
+        .select("id, name, ar_name, price, image_url, is_active, category_id")
+        .eq("is_active", true)
+        .eq("category_id", categoryId)
+        .order("name");
+      if (pErr) throw pErr;
+
+      const { data: links, error: lErr } = await supabase
+        .from("quiz_category_products")
+        .select("*")
+        .eq("category_id", categoryId);
+      if (lErr) throw lErr;
+
+      const linkMap = new Map((links || []).map((l: any) => [l.product_id, l]));
+
+      const result: ProductRow[] = (products || []).map((p: any) => ({
+        product: p,
+        link: linkMap.get(p.id) || null,
+      }));
+      setRows(result);
+    } catch (e) {
+      console.error(e);
+      setRows([]);
+    } finally {
+      setRowsLoading(false);
+    }
+  };
+
   useEffect(() => {
-    if (!selectedCat) return;
-    (async () => {
-      try {
-        const data = await getProductsForCategory(selectedCat);
-        setRows(data);
-      } catch (e) {
-        console.error(e);
-      }
-    })();
+    if (selectedCat) loadRows(selectedCat);
   }, [selectedCat]);
 
   const toggleLink = async (productId: string, currentlyLinked: boolean) => {
@@ -64,12 +95,21 @@ export default function ProductsPage() {
     setSaving(productId);
     try {
       if (currentlyLinked) {
-        await unlinkProduct(selectedCat, productId);
+        const res = await fetch("/api/admin/quiz/unlink", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ categoryId: selectedCat, productId }),
+        });
+        if (!res.ok) throw new Error("فشل إلغاء الربط");
       } else {
-        await linkProduct(selectedCat, productId, "", 1);
+        const res = await fetch("/api/admin/quiz/link", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ categoryId: selectedCat, productId, reason: "", priority: 1 }),
+        });
+        if (!res.ok) throw new Error("فشل الربط");
       }
-      const data = await getProductsForCategory(selectedCat);
-      setRows(data);
+      await loadRows(selectedCat);
     } catch (e) {
       console.error(e);
     } finally {
@@ -81,9 +121,13 @@ export default function ProductsPage() {
     if (!selectedCat) return;
     setSaving(productId);
     try {
-      await linkProduct(selectedCat, productId, reason, priority);
-      const data = await getProductsForCategory(selectedCat);
-      setRows(data);
+      const res = await fetch("/api/admin/quiz/link", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ categoryId: selectedCat, productId, reason, priority }),
+      });
+      if (!res.ok) throw new Error("فشل الحفظ");
+      await loadRows(selectedCat);
     } catch (e) {
       console.error(e);
     } finally {
@@ -93,13 +137,15 @@ export default function ProductsPage() {
 
   if (loading) return <div style={{ padding: "24px" }}>جارٍ التحميل...</div>;
 
+  const selectedCategoryLabel = categories.find((c) => c.id === selectedCat)?.label || "";
+
   return (
     <div style={{ padding: "24px" }}>
       <h1 style={{ fontSize: "1.4rem", fontWeight: 800, color: "#2f101e", marginBottom: "8px" }}>
         ربط المنتجات بالفئات
       </h1>
       <p style={{ color: "#6c4654", fontSize: "0.85rem", marginBottom: "20px" }}>
-        اختر فئة، ثم اختر المنتجات التي تريد اقتراحها لها.
+        اختر فئة، ثم اختر المنتجات من نفس تصنيف المتجر التي تريد اقتراحها لها.
       </p>
 
       {/* اختيار الفئة */}
@@ -125,9 +171,19 @@ export default function ProductsPage() {
       </div>
 
       {/* قائمة المنتجات */}
-      {rows.length === 0 ? (
+      {rowsLoading ? (
         <div style={{ background: "#fffaf3", padding: "40px", borderRadius: "16px", textAlign: "center", color: "#6c4654" }}>
-          لا توجد منتجات نشطة في المتجر. أضف منتجات أولاً.
+          جارٍ تحميل المنتجات...
+        </div>
+      ) : rows.length === 0 ? (
+        <div style={{ background: "#fffaf3", padding: "40px", borderRadius: "16px", textAlign: "center", color: "#6c4654" }}>
+          <p style={{ fontSize: "1rem", fontWeight: 700, marginBottom: "8px" }}>
+            لا توجد منتجات في تصنيف "{selectedCategoryLabel}"
+          </p>
+          <p style={{ fontSize: "0.85rem" }}>
+            أضف منتجات لهذا التصنيف من صفحة{" "}
+            <a href="/admin/products" style={{ color: "#ae7159", fontWeight: 700 }}>المنتجات</a>.
+          </p>
         </div>
       ) : (
         <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
@@ -159,7 +215,7 @@ export default function ProductsPage() {
                     <input
                       type="text"
                       defaultValue={link.reason || ""}
-                      placeholder="سبب الاقتراح"
+                      placeholder="سبب الاقتراح (اختياري)"
                       onBlur={(e) => updateReason(product.id, e.target.value, link.priority)}
                       style={{ flex: 1, padding: "6px", borderRadius: "6px", border: "1px solid #e8cba6", fontSize: "0.8rem" }}
                     />

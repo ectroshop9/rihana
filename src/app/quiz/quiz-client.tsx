@@ -5,19 +5,17 @@ import { useState, useEffect } from "react";
 // ============================================
 // الأنواع
 // ============================================
-type Category = "brightening" | "glow" | "hydration" | "anti-aging";
-type Scores = Record<Category, number>;
-
 type Option = {
   id: string;
   text: string;
-  scores: Partial<Scores>;
-  excludes: Category[];
+  scores: Record<string, number>;
+  excludes: string[];
 };
 
 type Question = {
   id: string;
   text: string;
+  categoryId: number;
   options: Option[];
 };
 
@@ -33,10 +31,17 @@ type Pack = {
   priority: number;
 };
 
+type Category = {
+  id: number;
+  name: string;
+  label: string;
+  hasQuestions: boolean;
+};
+
 type QuizData = {
-  questions: Question[];
-  categories: { id: number; slug: Category; label: string }[];
-  packs: Record<string, Pack[]>;
+  categories: Category[];
+  questionsByCategory: Record<string, Question[]>;
+  packsByCategory: Record<string, Pack[]>;
 };
 
 // ============================================
@@ -44,38 +49,6 @@ type QuizData = {
 // ============================================
 const toArabicDigits = (num: number | string) =>
   String(num).replace(/\d/g, (d) => "٠١٢٣٤٥٦٧٨٩"[+d]);
-
-function calculateScores(answers: Record<string, string>, questions: Question[]): Scores {
-  const scores: Scores = { brightening: 0, glow: 0, hydration: 0, "anti-aging": 0 };
-  const excluded = new Set<Category>();
-
-  questions.forEach((q) => {
-    const answerId = answers[q.id];
-    if (!answerId) return;
-    const option = q.options.find((o) => o.id === answerId);
-    if (!option) return;
-
-    Object.entries(option.scores).forEach(([cat, val]) => {
-      scores[cat as Category] += val || 0;
-    });
-
-    option.excludes?.forEach((cat) => excluded.add(cat));
-  });
-
-  excluded.forEach((cat) => {
-    scores[cat] = -999;
-  });
-
-  return scores;
-}
-
-function getTopCategories(scores: Scores, count = 2): Category[] {
-  const cats: Category[] = ["brightening", "glow", "hydration", "anti-aging"];
-  return cats
-    .sort((a, b) => scores[b] - scores[a])
-    .filter((cat) => scores[cat] > -999)
-    .slice(0, count);
-}
 
 // ============================================
 // المكون الرئيسي
@@ -85,7 +58,8 @@ export default function QuizClient() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  const [screen, setScreen] = useState<"intro" | "quiz" | "results">("intro");
+  const [screen, setScreen] = useState<"intro" | "category" | "quiz" | "results">("intro");
+  const [selectedCategory, setSelectedCategory] = useState<Category | null>(null);
   const [currentQ, setCurrentQ] = useState(0);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [cart, setCart] = useState<Record<string, number>>({});
@@ -109,7 +83,6 @@ export default function QuizClient() {
     setTimeout(() => setToast(""), 2500);
   };
 
-  // حالة التحميل
   if (loading) {
     return (
       <div className="quiz-root">
@@ -130,21 +103,18 @@ export default function QuizClient() {
     );
   }
 
-  const { questions, categories, packs } = data;
+  const { categories, questionsByCategory, packsByCategory } = data;
 
-  if (questions.length === 0) {
-    return (
-      <div className="quiz-root">
-        <div style={{ color: "#faf5ef", textAlign: "center", padding: "40px" }}>
-          لا توجد أسئلة بعد. أضف أسئلة من لوحة التحكم.
-        </div>
-      </div>
-    );
-  }
-
-  const currentQuestion = questions[currentQ];
+  const currentQuestions = selectedCategory ? questionsByCategory[selectedCategory.name] || [] : [];
+  const currentQuestion = currentQuestions[currentQ];
   const selectedAnswer = currentQuestion ? answers[currentQuestion.id] : undefined;
-  const progress = ((currentQ + 1) / questions.length) * 100;
+  const progress = currentQuestions.length > 0 ? ((currentQ + 1) / currentQuestions.length) * 100 : 0;
+
+  const handleCategorySelect = (cat: Category) => {
+    setSelectedCategory(cat);
+    setScreen("quiz");
+    setCurrentQ(0);
+  };
 
   const handleSelect = (optionId: string) => {
     if (!currentQuestion) return;
@@ -152,7 +122,7 @@ export default function QuizClient() {
   };
 
   const handleNext = () => {
-    if (currentQ < questions.length - 1) {
+    if (currentQ < currentQuestions.length - 1) {
       setCurrentQ(currentQ + 1);
     } else {
       setScreen("results");
@@ -166,13 +136,13 @@ export default function QuizClient() {
   const handleRetake = () => {
     setAnswers({});
     setCurrentQ(0);
+    setSelectedCategory(null);
     setRoutineOpen(false);
     setScreen("intro");
   };
 
-  // منتجات السلة: نحتاج خريطة id → pack
   const allPacks: Record<string, Pack> = {};
-  Object.values(packs).forEach((list) => {
+  Object.values(packsByCategory).forEach((list) => {
     list.forEach((p) => {
       allPacks[p.productId] = p;
     });
@@ -207,13 +177,8 @@ export default function QuizClient() {
     showToast("تم نسخ ملخص الطلب");
   };
 
-  // النتيجة
-  const scores = calculateScores(answers, questions);
-  const topCategories = getTopCategories(scores, 2);
-  const primaryPacks = topCategories[0] ? packs[topCategories[0]] || [] : [];
+  const primaryPacks = selectedCategory ? packsByCategory[selectedCategory.name] || [] : [];
   const primaryPack = primaryPacks[0] || null;
-  const secondaryPacks = topCategories.slice(1).flatMap((cat) => (packs[cat] || []).slice(0, 2));
-  const catLabel = (slug: string) => categories.find((c) => c.slug === slug)?.label || slug;
 
   return (
     <div className="quiz-root">
@@ -232,7 +197,7 @@ export default function QuizClient() {
       <main className="app-frame">
         <section className="app-card">
           <div className="top-bar">
-            <span className="brand-badge">استشارة البشرة</span>
+            <span className="brand-badge">استشارة الجمال</span>
             <button type="button" className="cart-trigger" onClick={() => setCartOpen(true)} aria-label="عرض السلة">
               <span>السلة</span>
               <span className="cart-count">{cartCount}</span>
@@ -243,16 +208,42 @@ export default function QuizClient() {
             <div className="screen active">
               <div className="intro-body">
                 <h1 className="intro-title">اكتشفي روتينك المثالي</h1>
-                <p className="intro-subtitle">اختبار تجميلي لاقتراح المنتجات المناسبة لبشرتك</p>
+                <p className="intro-subtitle">اختبار تجميلي لاقتراح المنتجات المناسبة لك</p>
                 <div className="notice-box">
                   <span className="notice-icon" aria-hidden="true">!</span>
                   <p className="notice-text">
-                    ملاحظة: هذا الاختبار يقترح المنتجات بناءً على إجاباتك ولا يغني عن استشارة <strong>طبيب الجلدية.</strong>
+                    ملاحظة: هذا الاختبار يقترح المنتجات بناءً على إجاباتك ولا يغني عن استشارة <strong>المختص.</strong>
                   </p>
                 </div>
               </div>
-              <button type="button" className="btn-rose" onClick={() => setScreen("quiz")}>
+              <button type="button" className="btn-rose" onClick={() => setScreen("category")}>
                 فهمت، ابدأ الاختبار
+              </button>
+            </div>
+          )}
+
+          {screen === "category" && (
+            <div className="screen active">
+              <div className="intro-body">
+                <h2 className="question-title">ماذا تبحثين عنه؟</h2>
+                <div className="options-list" style={{ width: "100%" }}>
+                  {categories.map((cat) => (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      className="option-btn"
+                      onClick={() => cat.hasQuestions && handleCategorySelect(cat)}
+                      disabled={!cat.hasQuestions}
+                      style={{ opacity: cat.hasQuestions ? 1 : 0.5, cursor: cat.hasQuestions ? "pointer" : "not-allowed" }}
+                    >
+                      {cat.label}
+                      {!cat.hasQuestions && " (قريباً)"}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <button type="button" className="btn-ghost" onClick={() => setScreen("intro")}>
+                رجوع
               </button>
             </div>
           )}
@@ -262,7 +253,7 @@ export default function QuizClient() {
               <div>
                 <div className="quiz-header">
                   <div className="quiz-counter">
-                    السؤال {toArabicDigits(currentQ + 1)} من {toArabicDigits(questions.length)}
+                    {selectedCategory?.label} — السؤال {toArabicDigits(currentQ + 1)} من {toArabicDigits(currentQuestions.length)}
                   </div>
                   <div className="progress-track">
                     <div className="progress-fill" style={{ width: `${progress}%` }}></div>
@@ -289,7 +280,7 @@ export default function QuizClient() {
                   onClick={handleNext}
                   disabled={!selectedAnswer}
                 >
-                  {currentQ === questions.length - 1 ? "عرض النتيجة" : "التالي"}
+                  {currentQ === currentQuestions.length - 1 ? "عرض النتيجة" : "التالي"}
                 </button>
                 <button
                   type="button"
@@ -307,8 +298,8 @@ export default function QuizClient() {
             <div className="screen active">
               {primaryPack ? (
                 <div className="results-scroll">
-                  <div className="results-kicker">روتينك المقترح</div>
-                  <h2 className="results-title">النتيجة: روتينك المثالي!</h2>
+                  <div className="results-kicker">اقتراحنا لك</div>
+                  <h2 className="results-title">النتيجة!</h2>
 
                   <div className="pack-showcase">
                     <img src={primaryPack.img} alt={primaryPack.name} />
@@ -316,51 +307,33 @@ export default function QuizClient() {
                   <div className="pack-name">{primaryPack.nameEn}</div>
                   <div className="pack-price">{primaryPack.price.toLocaleString("ar-DZ")} دج</div>
                   <p className="pack-reason">
-                    {primaryPack.reason || `مناسب لفئة: ${catLabel(topCategories[0])}`}
+                    {primaryPack.reason || `مناسب لاحتياجك في ${selectedCategory?.label}`}
                   </p>
 
                   <div className="routine-toggle">
                     <button type="button" className="routine-toggle-btn" onClick={() => setRoutineOpen(!routineOpen)}>
-                      <span>خطوات الروتين اليومي المقترح</span>
+                      <span>خطوات الاستخدام المقترحة</span>
                       <span>{routineOpen ? "▴" : "▾"}</span>
                     </button>
                     <ol className={`routine-steps ${routineOpen ? "open" : ""}`}>
-                      <li>اغسلي وجهك بغسول لطيف صباحاً ومساءً.</li>
-                      <li>ضعي كمية صغيرة من المنتج على بشرة نظيفة.</li>
-                      <li>دلكي بلطف بحركات دائرية حتى يمتصه الجلد.</li>
-                      <li>استخدمي واقي الشمس صباحاً للحفاظ على النتائج.</li>
+                      <li>اقرئي تعليمات الاستخدام على العبوة.</li>
+                      <li>ضعي كمية صغيرة على منطقة نظيفة.</li>
+                      <li>دلكي بلطف حتى يمتصه الجلد.</li>
+                      <li>استخدمي بانتظام للحصول على أفضل النتائج.</li>
                     </ol>
                   </div>
 
                   <button type="button" className="btn-rose" onClick={() => addToCart(primaryPack.productId)}>
                     أضيفي للسلة
                   </button>
-
-                  {secondaryPacks.length > 0 && (
-                    <div className="also-section">
-                      <div className="also-title">قد يناسبك أيضاً</div>
-                      <div className="also-grid">
-                        {secondaryPacks.map((p) => (
-                          <div key={p.productId} className="mini-card">
-                            <img src={p.img} alt={p.name} />
-                            <div className="mini-info">
-                              <div className="mini-name">{p.nameEn}</div>
-                              <div className="mini-price">{p.price.toLocaleString("ar-DZ")} دج</div>
-                            </div>
-                            <button type="button" className="mini-add" onClick={() => addToCart(p.productId)}>+</button>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
                 </div>
               ) : (
                 <div style={{ textAlign: "center", padding: "40px 20px", color: "#6e4e5b" }}>
                   <p style={{ fontSize: "1.1rem", fontWeight: 700, marginBottom: "10px" }}>
-                    لم نجد منتجاً مناسباً لفئتك بعد.
+                    لم نجد منتجاً مناسباً لهذا التصنيف بعد.
                   </p>
                   <p style={{ fontSize: "0.9rem" }}>
-                    يرجى إضافة منتجات لهذه الفئة من لوحة التحكم.
+                    يرجى إضافة منتجات لهذا التصنيف من لوحة التحكم.
                   </p>
                 </div>
               )}
@@ -369,7 +342,7 @@ export default function QuizClient() {
                 <button type="button" className="retake-link" onClick={handleRetake}>
                   إعادة الاختبار
                 </button>
-                <p className="disclaimer-small">هذه الأداة تجميلية ولا تغني عن استشارة طبيب الجلدية</p>
+                <p className="disclaimer-small">هذه الأداة تجميلية ولا تغني عن استشارة المختص</p>
               </div>
             </div>
           )}

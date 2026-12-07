@@ -3,38 +3,35 @@ import { supabase } from "@/lib/supabase";
 
 export async function GET() {
   try {
-    // 1. الأسئلة + الخيارات
+    const { data: categories, error: cErr } = await supabase
+      .from("categories")
+      .select("id, name, label")
+      .eq("is_active", true)
+      .order("sort_order", { ascending: true });
+    if (cErr) throw cErr;
+
     const { data: questions, error: qErr } = await supabase
       .from("quiz_questions")
       .select("*, quiz_options(*)")
       .eq("is_active", true)
-      .order("sort_order");
+      .order("category_id", { ascending: true })
+      .order("sort_order", { ascending: true });
     if (qErr) throw qErr;
 
-    // 2. الفئات
-    const { data: categories, error: cErr } = await supabase
-      .from("quiz_categories")
-      .select("*")
-      .eq("is_active", true)
-      .order("sort_order");
-    if (cErr) throw cErr;
-
-    // 3. المنتجات المرتبطة بكل فئة (مع بيانات المنتج)
     const { data: links, error: lErr } = await supabase
       .from("quiz_category_products")
-      .select("*, products(id, name, ar_name, price, image_url, is_active)")
+      .select("*, products(id, name, ar_name, price, image_url, is_active, category_id)")
       .eq("is_active", true)
-      .order("priority");
+      .order("priority", { ascending: true });
     if (lErr) throw lErr;
 
-    // 4. تنظيم المنتجات حسب الفئة
     const packsByCategory: Record<string, any[]> = {};
     (links || []).forEach((link: any) => {
       const cat = categories?.find((c: any) => c.id === link.category_id);
       if (!cat) return;
-      if (!packsByCategory[cat.slug]) packsByCategory[cat.slug] = [];
+      if (!packsByCategory[cat.name]) packsByCategory[cat.name] = [];
       if (link.products && link.products.is_active) {
-        packsByCategory[cat.slug].push({
+        packsByCategory[cat.name].push({
           linkId: link.id,
           productId: link.products.id,
           name: link.products.ar_name || link.products.name,
@@ -48,10 +45,15 @@ export async function GET() {
       }
     });
 
-    return NextResponse.json({
-      questions: (questions || []).map((q: any) => ({
+    const questionsByCategory: Record<string, any[]> = {};
+    (questions || []).forEach((q: any) => {
+      const cat = categories?.find((c: any) => c.id === q.category_id);
+      if (!cat) return;
+      if (!questionsByCategory[cat.name]) questionsByCategory[cat.name] = [];
+      questionsByCategory[cat.name].push({
         id: String(q.id),
         text: q.text,
+        categoryId: q.category_id,
         options: (q.quiz_options || [])
           .filter((o: any) => o.is_active)
           .sort((a: any, b: any) => a.sort_order - b.sort_order)
@@ -61,13 +63,18 @@ export async function GET() {
             scores: o.scores || {},
             excludes: o.excludes || [],
           })),
-      })),
+      });
+    });
+
+    return NextResponse.json({
       categories: (categories || []).map((c: any) => ({
         id: c.id,
-        slug: c.slug,
+        name: c.name,
         label: c.label,
+        hasQuestions: (questionsByCategory[c.name] || []).length > 0,
       })),
-      packs: packsByCategory,
+      questionsByCategory,
+      packsByCategory,
     });
   } catch (e: any) {
     return NextResponse.json({ error: e.message }, { status: 500 });

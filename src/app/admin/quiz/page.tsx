@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { getQuestions, getCategories } from "@/lib/quiz";
+import { supabase } from "@/lib/supabase";
 
 export default function QuizAdminPage() {
   const [stats, setStats] = useState({ questions: 0, categories: 0, products: 0 });
@@ -11,11 +11,15 @@ export default function QuizAdminPage() {
   useEffect(() => {
     (async () => {
       try {
-        const [qs, cats] = await Promise.all([getQuestions(), getCategories()]);
+        const [qRes, cRes, pRes] = await Promise.all([
+          supabase.from("quiz_questions").select("*", { count: "exact", head: true }),
+          supabase.from("categories").select("*", { count: "exact", head: true }).eq("is_active", true),
+          supabase.from("quiz_category_products").select("*", { count: "exact", head: true }).eq("is_active", true),
+        ]);
         setStats({
-          questions: qs.length,
-          categories: cats.length,
-          products: 0,
+          questions: qRes.count || 0,
+          categories: cRes.count || 0,
+          products: pRes.count || 0,
         });
       } catch (e) {
         console.error(e);
@@ -28,17 +32,17 @@ export default function QuizAdminPage() {
   const cards = [
     { href: "/admin/quiz/questions", label: "الأسئلة", icon: "❓", value: stats.questions },
     { href: "/admin/quiz/categories", label: "الفئات", icon: "📂", value: stats.categories },
-    { href: "/admin/quiz/products", label: "المنتجات", icon: "🛍️", value: stats.products },
+    { href: "/admin/quiz/products", label: "المنتجات المرتبطة", icon: "🛍️", value: stats.products },
     { href: "/admin/quiz/settings", label: "الإعدادات", icon: "⚙️", value: "—" },
   ];
 
   return (
     <div style={{ padding: "24px" }}>
       <h1 style={{ fontSize: "1.6rem", fontWeight: 800, color: "#2f101e", marginBottom: "8px" }}>
-        🧪 اختبار العناية بالبشرة
+        🧪 اختبار العناية والجمال
       </h1>
       <p style={{ color: "#6c4654", marginBottom: "24px", fontSize: "0.9rem" }}>
-        إدارة الأسئلة والفئات والمنتجات المقترحة.
+        إدارة الأسئلة والتصنيفات والمنتجات المقترحة.
       </p>
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))", gap: "16px" }}>
