@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import { supabase } from "@/lib/supabase";
 
 interface BotOption {
   label: string;
@@ -40,7 +39,7 @@ export default function ChatWidget() {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
-  // Polling: جلب الرسائل الجديدة كل 3 ثواني
+  // Polling: جلب الرسائل الجديدة كل 3 ثواني (بديل عن Realtime)
   useEffect(() => {
     if (mode !== "live" || !conversationId) return;
 
@@ -49,19 +48,15 @@ export default function ChatWidget() {
       const data = await res.json();
       
       if (data.messages) {
-        // تحويل الرسائل من قاعدة البيانات إلى الشكل المطلوب
         const dbMessages: Message[] = data.messages.map((m: any) => ({
           id: m.id,
           role: m.sender_type === "admin" ? "admin" : "user",
           text: m.content
         }));
 
-        // دمج الرسائل الجديدة مع القديمة بدون تكرار
         setMessages((prev) => {
           const existingIds = new Set(prev.filter(m => m.id).map(m => m.id));
           const newMsgs = dbMessages.filter(m => !existingIds.has(m.id));
-          
-          // إذا كانت هناك رسائل جديدة من المشرف، أضفها
           return [...prev, ...newMsgs];
         });
       }
@@ -72,11 +67,7 @@ export default function ChatWidget() {
 
   const sendBotMessage = async (text: string) => {
     if (!text.trim() || loading) return;
-    
-    if (text === "LIVE_CHAT") {
-      setShowForm(true);
-      return;
-    }
+    if (text === "LIVE_CHAT") { setShowForm(true); return; }
 
     setMessages((prev) => [...prev, { role: "user", text }]);
     setInput("");
@@ -128,11 +119,7 @@ export default function ChatWidget() {
     await fetch("/api/chat/send", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        conversation_id: conversationId,
-        sender_type: "customer",
-        content: msgText,
-      }),
+      body: JSON.stringify({ conversation_id: conversationId, sender_type: "customer", content: msgText }),
     });
   };
 
