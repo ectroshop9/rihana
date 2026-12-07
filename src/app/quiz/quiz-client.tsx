@@ -207,6 +207,19 @@ export default function QuizClient() {
           {screen === "intro" && (
             <div className="screen active">
               <div className="intro-body">
+                <img 
+                  src="/assets/images/rihana-logo.jpg" 
+                  alt="Rihana Logo" 
+                  style={{ 
+                    width: "160px", 
+                    height: "160px", 
+                    objectFit: "cover", 
+                    borderRadius: "20px", 
+                    marginBottom: "16px",
+                    boxShadow: "0 10px 25px rgba(59, 26, 40, 0.2)",
+                    border: "2px solid rgba(174, 113, 89, 0.3)"
+                  }} 
+                />
                 <h1 className="intro-title">اكتشفي روتينك المثالي</h1>
                 <p className="intro-subtitle">اختبار تجميلي لاقتراح المنتجات المناسبة لك</p>
                 <div className="notice-box">
