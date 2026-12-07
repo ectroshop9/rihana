@@ -65,6 +65,7 @@ export default function QuizClient() {
   const [cart, setCart] = useState<Record<string, number>>({});
   const [cartOpen, setCartOpen] = useState(false);
   const [routineOpen, setRoutineOpen] = useState(false);
+  const [showAllAlternatives, setShowAllAlternatives] = useState(false);
   const [toast, setToast] = useState("");
 
   useEffect(() => {
@@ -179,6 +180,8 @@ export default function QuizClient() {
 
   const primaryPacks = selectedCategory ? packsByCategory[selectedCategory.name] || [] : [];
   const primaryPack = primaryPacks[0] || null;
+  const alternativePacks = primaryPacks.slice(1); // بقية المنتجات
+  const visibleAlternatives = showAllAlternatives ? alternativePacks : alternativePacks.slice(0, 2);
 
   return (
     <div className="quiz-root">
@@ -323,7 +326,7 @@ export default function QuizClient() {
                     {primaryPack.reason || `مناسب لاحتياجك في ${selectedCategory?.label}`}
                   </p>
 
-                  <div className="routine-toggle">
+                  <div className="routine-toggle" style={{ marginBottom: "20px" }}>
                     <button type="button" className="routine-toggle-btn" onClick={() => setRoutineOpen(!routineOpen)}>
                       <span>خطوات الاستخدام المقترحة</span>
                       <span>{routineOpen ? "▴" : "▾"}</span>
@@ -336,7 +339,7 @@ export default function QuizClient() {
                     </ol>
                   </div>
 
-                  <div style={{ display: "flex", gap: "10px", width: "100%", marginTop: "10px" }}>
+                  <div style={{ display: "flex", gap: "10px", width: "100%", marginBottom: "20px" }}>
                     <button type="button" className="btn-rose" onClick={() => addToCart(primaryPack.productId)} style={{ flex: 1 }}>
                       أضيفي للسلة
                     </button>
@@ -358,6 +361,36 @@ export default function QuizClient() {
                       عرض المنتج
                     </a>
                   </div>
+
+                  {/* قسم المنتجات البديلة */}
+                  {alternativePacks.length > 0 && (
+                    <div className="also-section" style={{ borderTop: "1px solid var(--rose-border)", paddingTop: "15px", width: "100%" }}>
+                      <div className="also-title" style={{ marginBottom: "10px", textAlign: "center" }}>خيارات أخرى قد تناسبك</div>
+                      <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+                        {visibleAlternatives.map((p) => (
+                          <div key={p.productId} className="mini-card" style={{ padding: "10px" }}>
+                            <img src={p.img} alt={p.name} style={{ width: "50px", height: "50px" }} />
+                            <div className="mini-info">
+                              <div className="mini-name">{p.nameEn}</div>
+                              <div className="mini-price">{p.price.toLocaleString("ar-DZ")} دج</div>
+                            </div>
+                            <a href={p.link} style={{ background: "transparent", border: "1px solid var(--rose-deep)", color: "var(--rose-deep)", padding: "4px 10px", borderRadius: "6px", textDecoration: "none", fontSize: "0.75rem", fontWeight: 700 }}>
+                              عرض
+                            </a>
+                          </div>
+                        ))}
+                      </div>
+                      {alternativePacks.length > 2 && !showAllAlternatives && (
+                        <button 
+                          type="button" 
+                          onClick={() => setShowAllAlternatives(true)}
+                          style={{ width: "100%", marginTop: "10px", background: "transparent", border: "none", color: "var(--rose-deep)", fontWeight: 700, fontSize: "0.85rem", cursor: "pointer", textDecoration: "underline" }}
+                        >
+                          عرض كل المنتجات ({alternativePacks.length})
+                        </button>
+                      )}
+                    </div>
+                  )}
                 </div>
               ) : (
                 <div style={{ textAlign: "center", padding: "40px 20px", color: "#6e4e5b" }}>
