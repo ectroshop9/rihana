@@ -2,15 +2,11 @@
 
 import { useState, useRef, useEffect } from "react";
 
-interface BotOption {
-  label: string;
-  value: string;
-}
-
 interface Message {
   id?: string;
   role: "user" | "bot" | "admin";
   text: string;
+  options?: { label: string; value: string }[];
 }
 
 export default function ChatWidget() {
@@ -31,7 +27,6 @@ export default function ChatWidget() {
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [customerName, setCustomerName] = useState("");
-  const [customerPhone, setCustomerPhone] = useState("");
   const [showForm, setShowForm] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
@@ -39,21 +34,18 @@ export default function ChatWidget() {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
-  // Polling: جلب الرسائل الجديدة كل 3 ثواني (بديل عن Realtime)
+  // Polling للرسائل الجديدة
   useEffect(() => {
     if (mode !== "live" || !conversationId) return;
-
     const interval = setInterval(async () => {
       const res = await fetch(`/api/chat?id=${conversationId}`);
       const data = await res.json();
-      
       if (data.messages) {
         const dbMessages: Message[] = data.messages.map((m: any) => ({
           id: m.id,
           role: m.sender_type === "admin" ? "admin" : "user",
           text: m.content
         }));
-
         setMessages((prev) => {
           const existingIds = new Set(prev.filter(m => m.id).map(m => m.id));
           const newMsgs = dbMessages.filter(m => !existingIds.has(m.id));
@@ -61,7 +53,6 @@ export default function ChatWidget() {
         });
       }
     }, 3000);
-
     return () => clearInterval(interval);
   }, [mode, conversationId]);
 
@@ -80,7 +71,7 @@ export default function ChatWidget() {
         body: JSON.stringify({ message: text }),
       });
       const data = await res.json();
-      setMessages((prev) => [...prev, { role: "bot", text: data.reply }]);
+      setMessages((prev) => [...prev, { role: "bot", text: data.reply, options: data.options }]);
     } catch {
       setMessages((prev) => [...prev, { role: "bot", text: "حدث خطأ." }]);
     }
@@ -89,13 +80,13 @@ export default function ChatWidget() {
 
   const startLiveChat = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!customerName || !customerPhone) return;
+    if (!customerName) return;
 
     setLoading(true);
     const res = await fetch("/api/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name: customerName, phone: customerPhone }),
+      body: JSON.stringify({ name: customerName, phone: "غير مسجل" }), // تم تمرير الهاتف كغير مسجل
     });
     const data = await res.json();
     
@@ -134,14 +125,22 @@ export default function ChatWidget() {
           <div style={{ flex: 1, overflowY: "auto", padding: "12px", display: "flex", flexDirection: "column", gap: "8px", maxHeight: "350px" }}>
             {showForm ? (
               <form onSubmit={startLiveChat} style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
-                <p style={{ fontSize: "0.85rem", color: "#6c4654" }}>يرجى إدخال بياناتك للتواصل مع خدمة العملاء:</p>
+                <p style={{ fontSize: "0.85rem", color: "#6c4654" }}>يرجى إدخال اسمك للتواصل مع خدمة العملاء:</p>
                 <input type="text" placeholder="الاسم الكامل" required value={customerName} onChange={(e) => setCustomerName(e.target.value)} style={{ padding: "8px", borderRadius: "8px", border: "1px solid #ddd" }} />
-                <input type="tel" placeholder="رقم الهاتف" required value={customerPhone} onChange={(e) => setCustomerPhone(e.target.value)} style={{ padding: "8px", borderRadius: "8px", border: "1px solid #ddd" }} />
                 <button type="submit" disabled={loading} style={{ background: "#4a1c2e", color: "#fff", padding: "10px", borderRadius: "8px", fontWeight: 700 }}>{loading ? "جاري التحويل..." : "بدء المحادثة"}</button>
               </form>
             ) : (
               messages.map((m, i) => (
-                <div key={i} style={{ alignSelf: m.role === "user" ? "flex-end" : "flex-start", background: m.role === "user" ? "#4a1c2e" : m.role === "admin" ? "#d4f5d4" : "#f3dfc5", color: m.role === "user" ? "#fff" : "#2f101e", padding: "8px 12px", borderRadius: "12px", maxWidth: "85%", fontSize: "0.85rem", whiteSpace: "pre-line", marginLeft: m.role === "user" ? "auto" : 0 }}>{m.text}</div>
+                <div key={i}>
+                  <div style={{ alignSelf: m.role === "user" ? "flex-end" : "flex-start", background: m.role === "user" ? "#4a1c2e" : m.role === "admin" ? "#d4f5d4" : "#f3dfc5", color: m.role === "user" ? "#fff" : "#2f101e", padding: "8px 12px", borderRadius: "12px", maxWidth: "85%", fontSize: "0.85rem", whiteSpace: "pre-line", marginLeft: m.role === "user" ? "auto" : 0 }}>{m.text}</div>
+                  {m.options && (
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginTop: "6px" }}>
+                      {m.options.map((opt, idx) => (
+                        <button key={idx} onClick={() => sendBotMessage(opt.value)} style={{ background: opt.value === "LIVE_CHAT" ? "#25D366" : "#fff", color: opt.value === "LIVE_CHAT" ? "#fff" : "#4a1c2e", border: "1px solid #d9a07b", borderRadius: "20px", padding: "5px 12px", fontSize: "0.78rem", cursor: "pointer", fontWeight: 600 }}>{opt.label}</button>
+                      ))}
+                    </div>
+                  )}
+                </div>
               ))
             )}
             {loading && <div style={{ fontSize: "0.8rem", color: "#6c4654" }}>جاري الكتابة...</div>}
@@ -150,7 +149,7 @@ export default function ChatWidget() {
 
           {!showForm && (
             <form onSubmit={mode === "bot" ? (e) => { e.preventDefault(); sendBotMessage(input); } : sendLiveMessage} style={{ display: "flex", borderTop: "1px solid #ddd", padding: "8px" }}>
-              <input type="text" value={input} onChange={(e) => setInput(e.target.value)} placeholder={mode === "bot" ? "اكتبي سؤالك..." : "اكتبي رسالتك..."} style={{ flex: 1, border: "none", outline: "none", padding: "8px", fontSize: "0.88rem", background: "transparent" }} />
+              <input type="text" value={input} onChange={(e) => setInput(e.target.value)} placeholder="اكتبي رسالتك..." style={{ flex: 1, border: "none", outline: "none", padding: "8px", fontSize: "0.88rem", background: "transparent" }} />
               <button type="submit" disabled={loading} style={{ background: "#4a1c2e", color: "#fff", border: "none", borderRadius: "8px", padding: "8px 12px", cursor: "pointer" }}>إرسال</button>
             </form>
           )}
