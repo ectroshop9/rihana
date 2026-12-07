@@ -45,21 +45,32 @@ export default function ChatWidget() {
   useEffect(() => {
     if (mode !== "live" || !conversationId) return;
 
+    console.log("Setting up Realtime for conversation:", conversationId);
+
     const channel = supabase
-      .channel("chat-room")
+      .channel(`chat-${conversationId}`) // اسم قناة فريد لكل محادثة
       .on(
         "postgres_changes",
-        { event: "INSERT", schema: "public", table: "messages", filter: `conversation_id=eq.${conversationId}` },
+        { 
+          event: "INSERT", 
+          schema: "public", 
+          table: "messages", 
+          filter: `conversation_id=eq.${conversationId}` 
+        },
         (payload) => {
+          console.log("New message received:", payload);
           const newMsg = payload.new;
           if (newMsg.sender_type === "admin") {
             setMessages((prev) => [...prev, { role: "admin", text: newMsg.content }]);
           }
         }
       )
-      .subscribe();
+      .subscribe((status) => {
+        console.log("Realtime subscription status:", status);
+      });
 
     return () => {
+      console.log("Removing Realtime channel for:", conversationId);
       supabase.removeChannel(channel);
     };
   }, [mode, conversationId]);
