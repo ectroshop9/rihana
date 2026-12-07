@@ -36,19 +36,25 @@ export default function ChatWidget() {
   const [customerPhone, setCustomerPhone] = useState("");
   const [showForm, setShowForm] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const channelRef = useRef<any>(null); // لحفظ القناة
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
-  // الاستماع للرسائل الجديدة في وضع المحادثة المباشرة
+  // الاستماع للرسائل الجديدة
   useEffect(() => {
     if (mode !== "live" || !conversationId) return;
 
-    console.log("Setting up Realtime for conversation:", conversationId);
+    console.log("✅ Setting up Realtime for conversation:", conversationId);
+
+    // إذا كانت هناك قناة قديمة، قم بإزالتها
+    if (channelRef.current) {
+      supabase.removeChannel(channelRef.current);
+    }
 
     const channel = supabase
-      .channel(`chat-${conversationId}`) // اسم قناة فريد لكل محادثة
+      .channel(`chat-${conversationId}`)
       .on(
         "postgres_changes",
         { 
@@ -58,7 +64,7 @@ export default function ChatWidget() {
           filter: `conversation_id=eq.${conversationId}` 
         },
         (payload) => {
-          console.log("New message received:", payload);
+          console.log("📩 New message received from Admin:", payload);
           const newMsg = payload.new;
           if (newMsg.sender_type === "admin") {
             setMessages((prev) => [...prev, { role: "admin", text: newMsg.content }]);
@@ -66,12 +72,15 @@ export default function ChatWidget() {
         }
       )
       .subscribe((status) => {
-        console.log("Realtime subscription status:", status);
+        console.log("📡 Realtime subscription status:", status);
       });
 
+    channelRef.current = channel;
+
     return () => {
-      console.log("Removing Realtime channel for:", conversationId);
+      console.log("❌ Removing Realtime channel for:", conversationId);
       supabase.removeChannel(channel);
+      channelRef.current = null;
     };
   }, [mode, conversationId]);
 
