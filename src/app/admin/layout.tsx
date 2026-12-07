@@ -7,6 +7,7 @@ import { usePathname, useRouter } from "next/navigation";
 const menuItems = [
   { href: "/admin", label: "الرئيسية", icon: "📊" },
   { href: "/admin/orders", label: "الطلبات", icon: "📦" },
+  { href: "/admin/chats", label: "المحادثات", icon: "💬" },
   { href: "/admin/customers", label: "العملاء", icon: "👥" },
   { href: "/admin/products", label: "المنتجات", icon: "🛍️" },
   { href: "/admin/categories", label: "التصنيفات", icon: "📂" },
