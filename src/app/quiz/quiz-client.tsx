@@ -336,9 +336,28 @@ export default function QuizClient() {
                     </ol>
                   </div>
 
-                  <button type="button" className="btn-rose" onClick={() => addToCart(primaryPack.productId)}>
-                    أضيفي للسلة
-                  </button>
+                  <div style={{ display: "flex", gap: "10px", width: "100%", marginTop: "10px" }}>
+                    <button type="button" className="btn-rose" onClick={() => addToCart(primaryPack.productId)} style={{ flex: 1 }}>
+                      أضيفي للسلة
+                    </button>
+                    <a 
+                      href={primaryPack.link} 
+                      className="btn-rose" 
+                      style={{ 
+                        flex: 1, 
+                        display: "flex", 
+                        alignItems: "center", 
+                        justifyContent: "center", 
+                        textDecoration: "none",
+                        background: "transparent",
+                        border: "2px solid var(--rose-deep)",
+                        color: "var(--rose-deep)",
+                        boxShadow: "none"
+                      }}
+                    >
+                      عرض المنتج
+                    </a>
+                  </div>
                 </div>
               ) : (
                 <div style={{ textAlign: "center", padding: "40px 20px", color: "#6e4e5b" }}>
