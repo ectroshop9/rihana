@@ -15,11 +15,12 @@ export default function ChatWidget() {
   const [mode, setMode] = useState<"bot" | "live">("bot");
   const [conversationId, setConversationId] = useState<string | null>(null);
   
-  // رسالة الترحيب الاحترافية
+  // رسالة الترحيب الاحترافية مع زر الاختبار
   const initialMessage: Message = {
     role: "bot",
     text: "أهلاً بكِ في متجر ريحانة للصحة والجمال! 🌸\nأنا مساعدك الشخصي. كيف يمكنني خدمتك اليوم؟",
     options: [
+      { label: "✨ اكتشفي روتينك المثالي", value: "QUIZ" }, // <--- الزر الجديد
       { label: "🛍️ تصفح المنتجات", value: "أسعار المنتجات" },
       { label: "📖 كتالوج Ultimate", value: "الكتالوج" },
       { label: "📦 تتبع طلبي", value: "طلباتي" },
@@ -61,15 +62,15 @@ export default function ChatWidget() {
   const handleOptionClick = async (value: string) => {
     if (value === "LIVE_CHAT") { setShowForm(true); return; }
     
-    // التعامل مع الأزرار السريعة
-    if (value === "الكتالوج") {
-      window.location.href = "/account/catalog";
+    // التوجيه لصفحة الاختبار
+    if (value === "QUIZ") {
+      window.location.href = "/quiz";
       return;
     }
-    if (value === "طلباتي") {
-      window.location.href = "/account/orders";
-      return;
-    }
+
+    // التعامل مع الأزرار السريعة الأخرى
+    if (value === "الكتالوج") { window.location.href = "/account/catalog"; return; }
+    if (value === "طلباتي") { window.location.href = "/account/orders"; return; }
 
     // إذا كان سؤالاً نصياً، أرسله للبوت
     sendBotMessage(value);
@@ -142,13 +143,11 @@ export default function ChatWidget() {
 
   return (
     <>
-      {/* زر فتح البوت */}
       <button type="button" onClick={() => setIsOpen((v) => !v)} style={{ position: "fixed", bottom: "24px", left: "24px", width: "60px", height: "60px", borderRadius: "50%", background: "linear-gradient(135deg, #4a1c2e, #2f101e)", color: "#f4d3b8", border: "2px solid #d9a07b", fontSize: "1.5rem", cursor: "pointer", zIndex: 90, boxShadow: "0 6px 20px rgba(0,0,0,0.3)" }}>💬</button>
 
       {isOpen && (
         <div style={{ position: "fixed", bottom: "96px", left: "24px", width: "350px", maxHeight: "550px", background: "#fffaf3", borderRadius: "20px", boxShadow: "0 10px 40px rgba(0,0,0,0.4)", display: "flex", flexDirection: "column", zIndex: 90, overflow: "hidden", border: "1px solid #d9a07b" }}>
           
-          {/* الشريط العلوي */}
           <div style={{ background: "#2f101e", color: "#f4d3b8", padding: "16px", fontWeight: 800, display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "2px solid #d9a07b" }}>
             <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
               <div style={{ width: "35px", height: "35px", borderRadius: "50%", background: "#d9a07b", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "1.2rem" }}>🌸</div>
@@ -165,7 +164,6 @@ export default function ChatWidget() {
             </div>
           </div>
 
-          {/* منطقة الرسائل */}
           <div style={{ flex: 1, overflowY: "auto", padding: "16px", display: "flex", flexDirection: "column", gap: "12px", maxHeight: "400px", background: "#f5eadd" }}>
             {showForm ? (
               <form onSubmit={startLiveChat} style={{ display: "flex", flexDirection: "column", gap: "12px", background: "#fff", padding: "16px", borderRadius: "12px", border: "1px solid #e8cba6" }}>
@@ -194,7 +192,6 @@ export default function ChatWidget() {
             <div ref={messagesEndRef} />
           </div>
 
-          {/* منطقة الإدخال */}
           {!showForm && (
             <form onSubmit={mode === "bot" ? (e) => { e.preventDefault(); sendBotMessage(input); } : sendLiveMessage} style={{ display: "flex", borderTop: "1px solid #e8cba6", padding: "12px", background: "#fff" }}>
               <input type="text" value={input} onChange={(e) => setInput(e.target.value)} placeholder="اكتبي رسالتك هنا..." style={{ flex: 1, border: "1px solid #ddd", outline: "none", padding: "10px 14px", fontSize: "0.9rem", background: "#f5eadd", borderRadius: "20px" }} />
