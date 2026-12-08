@@ -34,7 +34,6 @@ export default function ChatWidget() {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
-  // دالة جلب الرسائل من قاعدة البيانات
   const fetchLiveMessages = async (convId: string) => {
     const res = await fetch(`/api/chat?id=${convId}`);
     const data = await res.json();
@@ -44,20 +43,14 @@ export default function ChatWidget() {
         role: m.sender_type === "admin" ? "admin" : "user",
         text: m.content
       }));
-      setMessages(dbMessages); // استبدال كامل للرسائل وليس إضافة
+      setMessages(dbMessages);
     }
   };
 
-  // Polling: جلب الرسائل الجديدة كل 3 ثواني
   useEffect(() => {
     if (mode !== "live" || !conversationId) return;
-
-    fetchLiveMessages(conversationId); // جلب فوري عند الدخول
-
-    const interval = setInterval(() => {
-      fetchLiveMessages(conversationId);
-    }, 3000);
-
+    fetchLiveMessages(conversationId);
+    const interval = setInterval(() => { fetchLiveMessages(conversationId); }, 3000);
     return () => clearInterval(interval);
   }, [mode, conversationId]);
 
@@ -98,7 +91,7 @@ export default function ChatWidget() {
     if (data.success) {
       setConversationId(data.conversation.id);
       setMode("live");
-      setMessages([]); // تصفير الرسائل، سيتم جلبها من قاعدة البيانات
+      setMessages([]); 
       setShowForm(false);
     }
     setLoading(false);
@@ -110,8 +103,6 @@ export default function ChatWidget() {
 
     const msgText = input;
     setInput("");
-    
-    // إضافة الرسالة محلياً للشعور بالسرعة
     setMessages((prev) => [...prev, { role: "user", text: msgText }]);
 
     await fetch("/api/chat/send", {
@@ -120,8 +111,24 @@ export default function ChatWidget() {
       body: JSON.stringify({ conversation_id: conversationId, sender_type: "customer", content: msgText }),
     });
     
-    // جلب الرسائل فوراً بعد الإرسال لضمان التزامن
     fetchLiveMessages(conversationId);
+  };
+
+  // دالة الرجوع للقائمة السابقة (البوت)
+  const handleBack = () => {
+    setMode("bot");
+    setConversationId(null);
+    setMessages([
+      {
+        role: "bot",
+        text: "مرحباً! أنا مساعد ريحانة. كيف يمكنني مساعدتك؟",
+        options: [
+          { label: "أسعار المنتجات", value: "أسعار المنتجات" },
+          { label: "التوصيل والولايات", value: "التوصيل" },
+          { label: "التحدث مع خدمة العملاء", value: "LIVE_CHAT" },
+        ],
+      },
+    ]);
   };
 
   return (
@@ -130,7 +137,21 @@ export default function ChatWidget() {
 
       {isOpen && (
         <div style={{ position: "fixed", bottom: "96px", left: "24px", width: "340px", maxHeight: "500px", background: "#fffaf3", borderRadius: "16px", boxShadow: "0 10px 40px rgba(0,0,0,0.3)", display: "flex", flexDirection: "column", zIndex: 90, overflow: "hidden", border: "1px solid #d9a07b" }}>
-          <div style={{ background: "#2f101e", color: "#f4d3b8", padding: "12px 16px", fontWeight: 800 }}>{mode === "bot" ? "مساعد ريحانة" : "خدمة العملاء"}</div>
+          
+          {/* Header with Back Button */}
+          <div style={{ background: "#2f101e", color: "#f4d3b8", padding: "12px 16px", fontWeight: 800, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+              {mode === "live" && (
+                <button onClick={handleBack} style={{ background: "transparent", border: "none", color: "#f4d3b8", cursor: "pointer", fontSize: "1.2rem" }}>
+                  ➔
+                </button>
+              )}
+              <span>{mode === "bot" ? "مساعد ريحانة" : "خدمة العملاء"}</span>
+            </div>
+            <button onClick={() => setIsOpen(false)} style={{ background: "transparent", border: "none", color: "#f4d3b8", cursor: "pointer", fontSize: "1.2rem" }}>
+              ✕
+            </button>
+          </div>
 
           <div style={{ flex: 1, overflowY: "auto", padding: "12px", display: "flex", flexDirection: "column", gap: "8px", maxHeight: "350px" }}>
             {showForm ? (
