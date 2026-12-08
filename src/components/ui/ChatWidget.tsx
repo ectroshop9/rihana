@@ -34,25 +34,30 @@ export default function ChatWidget() {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
-  // Polling للرسائل الجديدة
+  // دالة جلب الرسائل من قاعدة البيانات
+  const fetchLiveMessages = async (convId: string) => {
+    const res = await fetch(`/api/chat?id=${convId}`);
+    const data = await res.json();
+    if (data.messages) {
+      const dbMessages: Message[] = data.messages.map((m: any) => ({
+        id: m.id,
+        role: m.sender_type === "admin" ? "admin" : "user",
+        text: m.content
+      }));
+      setMessages(dbMessages); // استبدال كامل للرسائل وليس إضافة
+    }
+  };
+
+  // Polling: جلب الرسائل الجديدة كل 3 ثواني
   useEffect(() => {
     if (mode !== "live" || !conversationId) return;
-    const interval = setInterval(async () => {
-      const res = await fetch(`/api/chat?id=${conversationId}`);
-      const data = await res.json();
-      if (data.messages) {
-        const dbMessages: Message[] = data.messages.map((m: any) => ({
-          id: m.id,
-          role: m.sender_type === "admin" ? "admin" : "user",
-          text: m.content
-        }));
-        setMessages((prev) => {
-          const existingIds = new Set(prev.filter(m => m.id).map(m => m.id));
-          const newMsgs = dbMessages.filter(m => !existingIds.has(m.id));
-          return [...prev, ...newMsgs];
-        });
-      }
+
+    fetchLiveMessages(conversationId); // جلب فوري عند الدخول
+
+    const interval = setInterval(() => {
+      fetchLiveMessages(conversationId);
     }, 3000);
+
     return () => clearInterval(interval);
   }, [mode, conversationId]);
 
@@ -86,14 +91,14 @@ export default function ChatWidget() {
     const res = await fetch("/api/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name: customerName, phone: "غير مسجل" }), // تم تمرير الهاتف كغير مسجل
+      body: JSON.stringify({ name: customerName, phone: "غير مسجل" }),
     });
     const data = await res.json();
     
     if (data.success) {
       setConversationId(data.conversation.id);
       setMode("live");
-      setMessages([{ role: "bot", text: "تم تحويلك إلى خدمة العملاء. كيف يمكننا مساعدتك؟" }]);
+      setMessages([]); // تصفير الرسائل، سيتم جلبها من قاعدة البيانات
       setShowForm(false);
     }
     setLoading(false);
@@ -105,6 +110,8 @@ export default function ChatWidget() {
 
     const msgText = input;
     setInput("");
+    
+    // إضافة الرسالة محلياً للشعور بالسرعة
     setMessages((prev) => [...prev, { role: "user", text: msgText }]);
 
     await fetch("/api/chat/send", {
@@ -112,6 +119,9 @@ export default function ChatWidget() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ conversation_id: conversationId, sender_type: "customer", content: msgText }),
     });
+    
+    // جلب الرسائل فوراً بعد الإرسال لضمان التزامن
+    fetchLiveMessages(conversationId);
   };
 
   return (
