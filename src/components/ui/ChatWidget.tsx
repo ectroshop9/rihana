@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
+import Link from "next/link";
 
 interface Message {
   id?: string;
@@ -13,17 +14,20 @@ export default function ChatWidget() {
   const [isOpen, setIsOpen] = useState(false);
   const [mode, setMode] = useState<"bot" | "live">("bot");
   const [conversationId, setConversationId] = useState<string | null>(null);
-  const [messages, setMessages] = useState<Message[]>([
-    {
-      role: "bot",
-      text: "مرحباً! أنا مساعد ريحانة. كيف يمكنني مساعدتك؟",
-      options: [
-        { label: "أسعار المنتجات", value: "أسعار المنتجات" },
-        { label: "التوصيل والولايات", value: "التوصيل" },
-        { label: "التحدث مع خدمة العملاء", value: "LIVE_CHAT" },
-      ],
-    },
-  ]);
+  
+  // رسالة الترحيب الاحترافية
+  const initialMessage: Message = {
+    role: "bot",
+    text: "أهلاً بكِ في متجر ريحانة للصحة والجمال! 🌸\nأنا مساعدك الشخصي. كيف يمكنني خدمتك اليوم؟",
+    options: [
+      { label: "🛍️ تصفح المنتجات", value: "أسعار المنتجات" },
+      { label: "📖 كتالوج Ultimate", value: "الكتالوج" },
+      { label: "📦 تتبع طلبي", value: "طلباتي" },
+      { label: "💬 التحدث مع الدعم", value: "LIVE_CHAT" },
+    ],
+  };
+
+  const [messages, setMessages] = useState<Message[]>([initialMessage]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [customerName, setCustomerName] = useState("");
@@ -54,9 +58,25 @@ export default function ChatWidget() {
     return () => clearInterval(interval);
   }, [mode, conversationId]);
 
+  const handleOptionClick = async (value: string) => {
+    if (value === "LIVE_CHAT") { setShowForm(true); return; }
+    
+    // التعامل مع الأزرار السريعة
+    if (value === "الكتالوج") {
+      window.location.href = "/account/catalog";
+      return;
+    }
+    if (value === "طلباتي") {
+      window.location.href = "/account/orders";
+      return;
+    }
+
+    // إذا كان سؤالاً نصياً، أرسله للبوت
+    sendBotMessage(value);
+  };
+
   const sendBotMessage = async (text: string) => {
     if (!text.trim() || loading) return;
-    if (text === "LIVE_CHAT") { setShowForm(true); return; }
 
     setMessages((prev) => [...prev, { role: "user", text }]);
     setInput("");
@@ -71,7 +91,7 @@ export default function ChatWidget() {
       const data = await res.json();
       setMessages((prev) => [...prev, { role: "bot", text: data.reply, options: data.options }]);
     } catch {
-      setMessages((prev) => [...prev, { role: "bot", text: "حدث خطأ." }]);
+      setMessages((prev) => [...prev, { role: "bot", text: "حدث خطأ، جربي مرة أخرى." }]);
     }
     setLoading(false);
   };
@@ -114,74 +134,71 @@ export default function ChatWidget() {
     fetchLiveMessages(conversationId);
   };
 
-  // دالة الرجوع للقائمة السابقة (البوت)
   const handleBack = () => {
     setMode("bot");
     setConversationId(null);
-    setMessages([
-      {
-        role: "bot",
-        text: "مرحباً! أنا مساعد ريحانة. كيف يمكنني مساعدتك؟",
-        options: [
-          { label: "أسعار المنتجات", value: "أسعار المنتجات" },
-          { label: "التوصيل والولايات", value: "التوصيل" },
-          { label: "التحدث مع خدمة العملاء", value: "LIVE_CHAT" },
-        ],
-      },
-    ]);
+    setMessages([initialMessage]);
   };
 
   return (
     <>
+      {/* زر فتح البوت */}
       <button type="button" onClick={() => setIsOpen((v) => !v)} style={{ position: "fixed", bottom: "24px", left: "24px", width: "60px", height: "60px", borderRadius: "50%", background: "linear-gradient(135deg, #4a1c2e, #2f101e)", color: "#f4d3b8", border: "2px solid #d9a07b", fontSize: "1.5rem", cursor: "pointer", zIndex: 90, boxShadow: "0 6px 20px rgba(0,0,0,0.3)" }}>💬</button>
 
       {isOpen && (
-        <div style={{ position: "fixed", bottom: "96px", left: "24px", width: "340px", maxHeight: "500px", background: "#fffaf3", borderRadius: "16px", boxShadow: "0 10px 40px rgba(0,0,0,0.3)", display: "flex", flexDirection: "column", zIndex: 90, overflow: "hidden", border: "1px solid #d9a07b" }}>
+        <div style={{ position: "fixed", bottom: "96px", left: "24px", width: "350px", maxHeight: "550px", background: "#fffaf3", borderRadius: "20px", boxShadow: "0 10px 40px rgba(0,0,0,0.4)", display: "flex", flexDirection: "column", zIndex: 90, overflow: "hidden", border: "1px solid #d9a07b" }}>
           
-          {/* Header with Back Button */}
-          <div style={{ background: "#2f101e", color: "#f4d3b8", padding: "12px 16px", fontWeight: 800, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-              {mode === "live" && (
-                <button onClick={handleBack} style={{ background: "transparent", border: "none", color: "#f4d3b8", cursor: "pointer", fontSize: "1.2rem" }}>
-                  ➔
-                </button>
-              )}
-              <span>{mode === "bot" ? "مساعد ريحانة" : "خدمة العملاء"}</span>
+          {/* الشريط العلوي */}
+          <div style={{ background: "#2f101e", color: "#f4d3b8", padding: "16px", fontWeight: 800, display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "2px solid #d9a07b" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+              <div style={{ width: "35px", height: "35px", borderRadius: "50%", background: "#d9a07b", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "1.2rem" }}>🌸</div>
+              <div>
+                <div style={{ fontSize: "0.95rem" }}>مساعد ريحانة</div>
+                <div style={{ fontSize: "0.7rem", color: "#d9a07b" }}>{mode === "live" ? "متصل الآن" : "متاح دائماً"}</div>
+              </div>
             </div>
-            <button onClick={() => setIsOpen(false)} style={{ background: "transparent", border: "none", color: "#f4d3b8", cursor: "pointer", fontSize: "1.2rem" }}>
-              ✕
-            </button>
+            <div style={{ display: "flex", gap: "10px" }}>
+              {mode === "live" && (
+                <button onClick={handleBack} style={{ background: "transparent", border: "none", color: "#f4d3b8", cursor: "pointer", fontSize: "1.2rem" }}>➔</button>
+              )}
+              <button onClick={() => setIsOpen(false)} style={{ background: "transparent", border: "none", color: "#f4d3b8", cursor: "pointer", fontSize: "1.2rem" }}>✕</button>
+            </div>
           </div>
 
-          <div style={{ flex: 1, overflowY: "auto", padding: "12px", display: "flex", flexDirection: "column", gap: "8px", maxHeight: "350px" }}>
+          {/* منطقة الرسائل */}
+          <div style={{ flex: 1, overflowY: "auto", padding: "16px", display: "flex", flexDirection: "column", gap: "12px", maxHeight: "400px", background: "#f5eadd" }}>
             {showForm ? (
-              <form onSubmit={startLiveChat} style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
-                <p style={{ fontSize: "0.85rem", color: "#6c4654" }}>يرجى إدخال اسمك للتواصل مع خدمة العملاء:</p>
-                <input type="text" placeholder="الاسم الكامل" required value={customerName} onChange={(e) => setCustomerName(e.target.value)} style={{ padding: "8px", borderRadius: "8px", border: "1px solid #ddd" }} />
-                <button type="submit" disabled={loading} style={{ background: "#4a1c2e", color: "#fff", padding: "10px", borderRadius: "8px", fontWeight: 700 }}>{loading ? "جاري التحويل..." : "بدء المحادثة"}</button>
+              <form onSubmit={startLiveChat} style={{ display: "flex", flexDirection: "column", gap: "12px", background: "#fff", padding: "16px", borderRadius: "12px", border: "1px solid #e8cba6" }}>
+                <p style={{ fontSize: "0.9rem", color: "#4a1c2e", fontWeight: 700 }}>يرجى إدخال اسمك للتواصل مع الدعم:</p>
+                <input type="text" placeholder="الاسم الكامل" required value={customerName} onChange={(e) => setCustomerName(e.target.value)} style={{ padding: "10px", borderRadius: "8px", border: "1px solid #ddd", outline: "none" }} />
+                <button type="submit" disabled={loading} style={{ background: "#4a1c2e", color: "#fff", padding: "12px", borderRadius: "8px", fontWeight: 700, cursor: "pointer" }}>{loading ? "جاري التحويل..." : "بدء المحادثة"}</button>
               </form>
             ) : (
               messages.map((m, i) => (
                 <div key={i}>
-                  <div style={{ alignSelf: m.role === "user" ? "flex-end" : "flex-start", background: m.role === "user" ? "#4a1c2e" : m.role === "admin" ? "#d4f5d4" : "#f3dfc5", color: m.role === "user" ? "#fff" : "#2f101e", padding: "8px 12px", borderRadius: "12px", maxWidth: "85%", fontSize: "0.85rem", whiteSpace: "pre-line", marginLeft: m.role === "user" ? "auto" : 0 }}>{m.text}</div>
+                  <div style={{ alignSelf: m.role === "user" ? "flex-end" : "flex-start", background: m.role === "user" ? "#4a1c2e" : m.role === "admin" ? "#d4f5d4" : "#fff", color: m.role === "user" ? "#fff" : "#2f101e", padding: "10px 14px", borderRadius: "16px", borderBottomRightRadius: m.role === "user" ? "4px" : "16px", borderBottomLeftRadius: m.role === "bot" ? "4px" : "16px", maxWidth: "85%", fontSize: "0.9rem", whiteSpace: "pre-line", marginLeft: m.role === "user" ? "auto" : 0, boxShadow: "0 2px 5px rgba(0,0,0,0.05)" }}>{m.text}</div>
+                  
                   {m.options && (
-                    <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginTop: "6px" }}>
+                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px", marginTop: "8px" }}>
                       {m.options.map((opt, idx) => (
-                        <button key={idx} onClick={() => sendBotMessage(opt.value)} style={{ background: opt.value === "LIVE_CHAT" ? "#25D366" : "#fff", color: opt.value === "LIVE_CHAT" ? "#fff" : "#4a1c2e", border: "1px solid #d9a07b", borderRadius: "20px", padding: "5px 12px", fontSize: "0.78rem", cursor: "pointer", fontWeight: 600 }}>{opt.label}</button>
+                        <button key={idx} onClick={() => handleOptionClick(opt.value)} style={{ background: "#fff", color: "#4a1c2e", border: "1px solid #d9a07b", borderRadius: "10px", padding: "8px", fontSize: "0.8rem", cursor: "pointer", fontWeight: 700, display: "flex", alignItems: "center", justifyContent: "center", gap: "5px", boxShadow: "0 2px 4px rgba(0,0,0,0.05)" }}>
+                          {opt.label}
+                        </button>
                       ))}
                     </div>
                   )}
                 </div>
               ))
             )}
-            {loading && <div style={{ fontSize: "0.8rem", color: "#6c4654" }}>جاري الكتابة...</div>}
+            {loading && <div style={{ fontSize: "0.8rem", color: "#6c4654", alignSelf: "flex-start" }}>جاري الكتابة...</div>}
             <div ref={messagesEndRef} />
           </div>
 
+          {/* منطقة الإدخال */}
           {!showForm && (
-            <form onSubmit={mode === "bot" ? (e) => { e.preventDefault(); sendBotMessage(input); } : sendLiveMessage} style={{ display: "flex", borderTop: "1px solid #ddd", padding: "8px" }}>
-              <input type="text" value={input} onChange={(e) => setInput(e.target.value)} placeholder="اكتبي رسالتك..." style={{ flex: 1, border: "none", outline: "none", padding: "8px", fontSize: "0.88rem", background: "transparent" }} />
-              <button type="submit" disabled={loading} style={{ background: "#4a1c2e", color: "#fff", border: "none", borderRadius: "8px", padding: "8px 12px", cursor: "pointer" }}>إرسال</button>
+            <form onSubmit={mode === "bot" ? (e) => { e.preventDefault(); sendBotMessage(input); } : sendLiveMessage} style={{ display: "flex", borderTop: "1px solid #e8cba6", padding: "12px", background: "#fff" }}>
+              <input type="text" value={input} onChange={(e) => setInput(e.target.value)} placeholder="اكتبي رسالتك هنا..." style={{ flex: 1, border: "1px solid #ddd", outline: "none", padding: "10px 14px", fontSize: "0.9rem", background: "#f5eadd", borderRadius: "20px" }} />
+              <button type="submit" disabled={loading} style={{ background: "#4a1c2e", color: "#fff", border: "none", borderRadius: "50%", width: "40px", height: "40px", marginRight: "10px", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>➤</button>
             </form>
           )}
         </div>
