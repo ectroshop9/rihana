@@ -8,27 +8,12 @@ import { getCurrentUser, AuthUser } from "@/lib/auth";
 
 interface Wilaya {
   id: number;
-  name: string;
+  name_ar: string;
 }
 
-interface ShippingMethod {
+interface Commune {
   id: number;
-  wilaya_id: number;
-  company: string;
-  delivery_type: "home" | "office";
-  fee: number;
-  estimated_days: string;
-}
-
-interface CustomerReward {
-  id: string;
-  reward_id: number;
-  rewards: {
-    title: string;
-    description: string | null;
-    reward_type: string;
-    reward_value: number;
-  } | null;
+  name_ar: string;
 }
 
 export default function CheckoutForm() {
@@ -40,13 +25,10 @@ export default function CheckoutForm() {
   const [phone, setPhone] = useState("");
   const [wilayas, setWilayas] = useState<Wilaya[]>([]);
   const [selectedWilaya, setSelectedWilaya] = useState<number | null>(null);
-  const [shippingMethods, setShippingMethods] = useState<ShippingMethod[]>([]);
-  const [selectedShipping, setSelectedShipping] = useState<number | null>(null);
-  const [address, setAddress] = useState("");
+  const [communes, setCommunes] = useState<Commune[]>([]);
+  const [selectedCommune, setSelectedCommune] = useState<number | null>(null);
+  const [addressDetails, setAddressDetails] = useState("");
   const [loading, setLoading] = useState(false);
-
-  const [rewards, setRewards] = useState<CustomerReward[]>([]);
-  const [selectedReward, setSelectedReward] = useState<CustomerReward | null>(null);
 
   useEffect(() => {
     getCurrentUser().then((u) => {
@@ -57,60 +39,38 @@ export default function CheckoutForm() {
 
   useEffect(() => {
     const fetchWilayas = async () => {
-      const { data } = await supabase.from("wilayas").select("id, name").eq("is_active", true).order("id");
+      const { data } = await supabase.from("wilayas").select("id, name_ar").order("id");
       if (data) setWilayas(data);
     };
     fetchWilayas();
   }, []);
 
+  // جلب البلديات عند اختيار الولاية
   useEffect(() => {
     if (!selectedWilaya) {
-      setShippingMethods([]);
-      setSelectedShipping(null);
+      setCommunes([]);
+      setSelectedCommune(null);
       return;
     }
-    const fetchShipping = async () => {
-      const { data } = await supabase
-        .from("shipping_methods")
-        .select("id, wilaya_id, company, delivery_type, fee, estimated_days")
-        .eq("wilaya_id", selectedWilaya)
-        .eq("is_active", true);
-      if (data) {
-        setShippingMethods(data);
-        if (data.length > 0) setSelectedShipping(data[0].id);
-      }
+    const fetchCommunes = async () => {
+      const { data } = await supabase.from("communes").select("id, name_ar").eq("wilaya_id", selectedWilaya).order("name_ar");
+      if (data) setCommunes(data);
     };
-    fetchShipping();
+    fetchCommunes();
   }, [selectedWilaya]);
-
-  // جلب مكافآت العميل
-  useEffect(() => {
-    if (!user) return;
-    fetch("/api/account/rewards")
-      .then((res) => res.json())
-      .then((data) => setRewards(data.rewards || []))
-      .catch(() => setRewards([]));
-  }, [user]);
-
-  const selectedMethod = shippingMethods.find((m) => m.id === selectedShipping);
-  const shippingFee = 0;
-
-  const rewardDiscount = selectedReward?.rewards?.reward_type === "discount"
-    ? selectedReward.rewards.reward_value
-    : 0;
-
-  const total = Math.max(0, cartSubtotal + shippingFee - rewardDiscount);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim() || !phone.trim() || !address.trim() || !selectedWilaya || !selectedShipping) {
-      showToast("يرجى ملء جميع الحقول المطلوبة");
+    if (!name.trim() || !phone.trim() || !selectedWilaya || !selectedCommune) {
+      showToast("يرجى ملء جميع الحقول المطلوبة (الاسم، الهاتف، الولاية، البلدية)");
       return;
     }
 
     setLoading(true);
 
     const wilayaObj = wilayas.find((w) => w.id === selectedWilaya);
+    const communeObj = communes.find((c) => c.id === selectedCommune);
+    const fullAddress = `${communeObj?.name_ar} - ${addressDetails}`;
 
     const items = cart.map((item) => {
       const p = getProduct(item.id);
@@ -129,33 +89,27 @@ export default function CheckoutForm() {
         customer_id: user?.id || null,
         customer_name: name.trim(),
         phone: phone.trim(),
-        shipping_method_id: selectedShipping,
-        wilaya_name: wilayaObj?.name || "",
-        company_name: selectedMethod?.company || "",
-        delivery_type: selectedMethod?.delivery_type || "home",
-        address: address.trim(),
+        shipping_method_id: 1, // افتراضي
+        wilaya_name: wilayaObj?.name_ar || "",
+        company_name: "Yalidine", 
+        delivery_type: "home",
+        address: fullAddress,
         subtotal: cartSubtotal,
-        shipping_fee: shippingFee,
-        discount: rewardDiscount,
-        total: total,
+        shipping_fee: 0,
+        discount: 0,
+        total: cartSubtotal,
         items,
       }),
     });
 
     const data = await res.json();
     if (!res.ok) {
-      console.error("Order error:", data);
       showToast(data.error || "حدث خطأ أثناء إرسال الطلب");
       setLoading(false);
       return;
     }
 
     const orderNumber = data.order.order_number;
-
-    // إذا استخدم العميل مكافأة، سجلها كمستخدمة
-    if (selectedReward) {
-      await fetch(`/api/account/rewards/${selectedReward.id}/use`, { method: "POST" });
-    }
 
     clearCart();
     closeAllOverlays();
@@ -167,10 +121,10 @@ export default function CheckoutForm() {
         <div style={{ width: 58, height: 58, margin: "0 auto 12px", borderRadius: "50%", background: "#3d1628", color: "#f4d3b8", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "1.6rem" }}>✓</div>
         <h4 style={{ fontSize: "1.25rem", fontWeight: 800, color: "#2f101e", marginBottom: "6px" }}>شكراً لكِ، {name}!</h4>
         <p style={{ fontSize: "0.94rem", color: "#522037", marginBottom: "14px" }}>
-          تم تسجيل طلبك رقم <strong>#{orderNumber}</strong> بنجاح. سيتصل بك فريقنا لتأكيد التوصيل إلى <strong>{wilayaObj?.name}</strong>.
+          تم تسجيل طلبك رقم <strong>#{orderNumber}</strong> بنجاح. سيتصل بك فريقنا لتأكيد التوصيل إلى <strong>{wilayaObj?.name_ar}</strong>.
         </p>
         <div style={{ background: "#f9eedf", padding: "12px", borderRadius: "12px", marginBottom: "16px", fontWeight: 700 }}>
-          المبلغ المطلوب عند الاستلام: {total.toLocaleString("fr-DZ")} دج
+          المبلغ المطلوب عند الاستلام: {cartSubtotal.toLocaleString("fr-DZ")} دج
         </div>
         <button type="button" className="rose-pill-btn" style={{ padding: "10px 26px" }} onClick={closeAllOverlays}>مواصلة التسوق</button>
       </div>
@@ -179,82 +133,50 @@ export default function CheckoutForm() {
     showToast(`تم تسجيل طلبك #${orderNumber} بنجاح`);
   };
 
-  const homeOption = shippingMethods.find((m) => m.delivery_type === "home");
-  const officeOption = shippingMethods.find((m) => m.delivery_type === "office");
-
   return (
     <form onSubmit={handleSubmit}>
       <div className="form-group">
         <label htmlFor="custName">الاسم الكامل *</label>
-        <input type="text" id="custName" required placeholder="مثال: سارة بن علي" value={name} onChange={(e) => setName(e.target.value)} />
+        <input type="text" id="custName" required value={name} onChange={(e) => setName(e.target.value)} />
       </div>
       <div className="form-group">
         <label htmlFor="custPhone">رقم الهاتف *</label>
-        <input type="tel" id="custPhone" required placeholder="05XX XX XX XX" value={phone} onChange={(e) => setPhone(e.target.value)} />
+        <input type="tel" id="custPhone" required value={phone} onChange={(e) => setPhone(e.target.value)} />
       </div>
+
+      {/* اختيار الولاية */}
       <div className="form-group">
         <label htmlFor="custWilaya">الولاية *</label>
         <select id="custWilaya" value={selectedWilaya || ""} onChange={(e) => setSelectedWilaya(Number(e.target.value))} required>
           <option value="">-- اختاري الولاية --</option>
           {wilayas.map((w) => (
-            <option key={w.id} value={w.id}>{w.name}</option>
+            <option key={w.id} value={w.id}>{w.name_ar}</option>
           ))}
         </select>
       </div>
 
-      {selectedWilaya && shippingMethods.length > 0 && (
+      {/* اختيار البلدية */}
+      {selectedWilaya && (
         <div className="form-group">
-          <label>نوع التوصيل *</label>
-          {homeOption && (
-            <label style={{ display: "flex", alignItems: "center", gap: "8px", padding: "8px", border: "1px solid #ddd", borderRadius: "8px", marginBottom: "6px", cursor: "pointer", background: selectedShipping === homeOption.id ? "#f9eedf" : "transparent" }}>
-              <input type="radio" name="shipping" value={homeOption.id} checked={selectedShipping === homeOption.id} onChange={() => setSelectedShipping(homeOption.id)} />
-              <span>🏠 توصيل للمنزل — {shippingFee === 0 ? "مجاني" : `${shippingFee} دج`}</span>
-            </label>
-          )}
-          {officeOption && (
-            <label style={{ display: "flex", alignItems: "center", gap: "8px", padding: "8px", border: "1px solid #ddd", borderRadius: "8px", marginBottom: "6px", cursor: "pointer", background: selectedShipping === officeOption.id ? "#f9eedf" : "transparent" }}>
-              <input type="radio" name="shipping" value={officeOption.id} checked={selectedShipping === officeOption.id} onChange={() => setSelectedShipping(officeOption.id)} />
-              <span>🏢 توصيل للمكتب — {shippingFee === 0 ? "مجاني" : `${shippingFee} دج`}</span>
-            </label>
-          )}
+          <label htmlFor="custCommune">البلدية *</label>
+          <select id="custCommune" value={selectedCommune || ""} onChange={(e) => setSelectedCommune(Number(e.target.value))} required>
+            <option value="">-- اختاري البلدية --</option>
+            {communes.map((c) => (
+              <option key={c.id} value={c.id}>{c.name_ar}</option>
+            ))}
+          </select>
         </div>
       )}
 
       <div className="form-group">
-        <label htmlFor="custAddress">البلدية / العنوان بالتفصيل *</label>
-        <input type="text" id="custAddress" required placeholder="الحي، الشارع أو نقطة الاستلام" value={address} onChange={(e) => setAddress(e.target.value)} />
+        <label htmlFor="custAddress">تفاصيل العنوان (الحي، الشارع) *</label>
+        <input type="text" id="custAddress" required value={addressDetails} onChange={(e) => setAddressDetails(e.target.value)} placeholder="مثال: حي 5 جويلية، عمارة 3" />
       </div>
-
-      {/* قائمة المكافآت */}
-      {rewards.length > 0 && (
-        <div className="form-group">
-          <label>مكافآتك المتاحة (اختياري)</label>
-          <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-            <label style={{ display: "flex", alignItems: "center", gap: "8px", padding: "8px", border: "1px solid #ddd", borderRadius: "8px", cursor: "pointer", background: !selectedReward ? "#f9eedf" : "transparent" }}>
-              <input type="radio" name="reward" checked={!selectedReward} onChange={() => setSelectedReward(null)} />
-              <span>بدون مكافأة</span>
-            </label>
-            {rewards.map((r) => (
-              <label key={r.id} style={{ display: "flex", alignItems: "center", gap: "8px", padding: "8px", border: "1px solid #ddd", borderRadius: "8px", cursor: "pointer", background: selectedReward?.id === r.id ? "#f9eedf" : "transparent" }}>
-                <input type="radio" name="reward" checked={selectedReward?.id === r.id} onChange={() => setSelectedReward(r)} />
-                <span>
-                  {r.rewards?.title}
-                  {r.rewards?.reward_type === "discount" && ` — خصم ${r.rewards.reward_value} دج`}
-                  {r.rewards?.reward_type === "free_product" && ` — منتج مجاني`}
-                </span>
-              </label>
-            ))}
-          </div>
-        </div>
-      )}
 
       <div style={{ background: "#f9eedf", padding: "12px 14px", borderRadius: "12px", margin: "14px 0" }}>
         <div className="summary-row"><span>المجموع الفرعي:</span><strong>{cartSubtotal.toLocaleString("fr-DZ")} دج</strong></div>
-        <div className="summary-row"><span>تكلفة التوصيل:</span><strong>{shippingFee === 0 ? "مجاني" : `${shippingFee.toLocaleString("fr-DZ")} دج`}</strong></div>
-        {rewardDiscount > 0 && (
-          <div className="summary-row" style={{ color: "#2a7a2a" }}><span>خصم المكافأة:</span><strong>-{rewardDiscount.toLocaleString("fr-DZ")} دج</strong></div>
-        )}
-        <div className="summary-row summary-total"><span>الإجمالي عند الاستلام:</span><strong>{total.toLocaleString("fr-DZ")} دج</strong></div>
+        <div className="summary-row"><span>تكلفة التوصيل:</span><strong>مجاني</strong></div>
+        <div className="summary-row summary-total"><span>الإجمالي عند الاستلام:</span><strong>{cartSubtotal.toLocaleString("fr-DZ")} دج</strong></div>
       </div>
 
       <button type="submit" className="rose-pill-btn" style={{ width: "100%", padding: "12px", fontSize: "1rem" }} disabled={loading}>
