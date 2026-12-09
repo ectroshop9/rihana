@@ -5,7 +5,7 @@ type CachedProduct = {
   sku: string;
   name: string;
   price: string;
-  category_id: number; // ✅ أضفنا هذا الحقل
+  category_id: number;
   image_url?: string | null;
 };
 
@@ -120,6 +120,7 @@ export default function SyncProductModal({
                       color: "#ae7159",
                       fontWeight: 700,
                       fontSize: "0.8rem",
+                      overflow: "hidden",
                     }}
                   >
                     {prod.image_url ? (
@@ -127,6 +128,9 @@ export default function SyncProductModal({
                         src={prod.image_url}
                         alt={prod.name}
                         style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "8px" }}
+                        onError={(e) => {
+                          (e.target as HTMLImageElement).style.display = 'none';
+                        }}
                       />
                     ) : (
                       "لا توجد صورة"

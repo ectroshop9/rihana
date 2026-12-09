@@ -25,7 +25,6 @@ export async function GET(req: NextRequest) {
     }
     const categoryId = catData.id;
 
-    // إذا كانت الصفحة الأولى، احذف الكاش القديم
     if (pageNum === 1) {
       await supabaseAdmin
         .from("ultimate_products_cache")
@@ -42,6 +41,7 @@ export async function GET(req: NextRequest) {
       price: p.price,
       category: categoryName,
       category_id: categoryId,
+      image_url: p.image_url || null, // ✅ إضافة الصورة
     }));
 
     if (toInsert.length > 0) {
