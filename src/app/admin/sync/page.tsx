@@ -16,12 +16,12 @@ export default function SyncPage() {
   const [loadingCats, setLoadingCats] = useState(true);
   const [loadingProducts, setLoadingProducts] = useState(false);
   const [refreshingCatName, setRefreshingCatName] = useState<string | null>(null);
+  const [clearingCatName, setClearingCatName] = useState<string | null>(null); // ✅ حالة التفريغ
   const [justUpdatedCatName, setJustUpdatedCatName] = useState<string | null>(null);
   const [importingId, setImportingId] = useState<number | null>(null);
   const [status, setStatus] = useState<StatusMessage>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
-  // ✅ حالة الكوكيز: تبدأ بـ "unknown" (غير معروف) حتى نقوم بأول تحديث
   const [cookiesStatus, setCookiesStatus] = useState<"unknown" | "valid" | "invalid">("unknown");
   const [cookiesError, setCookiesError] = useState<string>("");
 
@@ -94,23 +94,46 @@ export default function SyncPage() {
       }
 
       setStatus({ type: "success", text: `✅ تم تحديث ${cat.label} (${totalCount} منتج من ${page - 1} صفحة).` });
-      
-      // ✅ إذا نجح التحديث، فالكوكيز شغالة
       setCookiesStatus("valid");
       setCookiesError("");
-      
       setJustUpdatedCatName(cat.name);
       setTimeout(() => setJustUpdatedCatName(null), 3000);
 
       if (selectedCat?.id === cat.id) await fetchProducts(cat.id);
     } catch (err: any) {
       setStatus({ type: "error", text: `❌ فشل التحديث: ${err.message}` });
-      
-      // ✅ إذا فشل التحديث، فقد تكون الكوكيز منتهية
       setCookiesStatus("invalid");
       setCookiesError(err.message);
     } finally {
       setRefreshingCatName(null);
+    }
+  };
+
+  // ✅ دالة تفريغ الكاش
+  const clearCategoryCache = async (cat: Category) => {
+    if (!confirm(`هل أنت متأكد من حذف جميع منتجات "${cat.label}" من الكاش؟`)) return;
+    
+    setClearingCatName(cat.name);
+    setStatus(null);
+    try {
+      const res = await fetch("/api/admin/sync/clear-cache", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ categoryId: cat.id }),
+      });
+      const data = await res.json();
+      if (!res.ok || data.error) throw new Error(data.error || "فشل التفريغ");
+      
+      setStatus({ type: "success", text: `🗑️ تم تفريغ كاش ${cat.label}.` });
+      
+      // إذا كان هذا التصنيف هو المختار، نحدث القائمة
+      if (selectedCat?.id === cat.id) {
+        await fetchProducts(cat.id);
+      }
+    } catch (err: any) {
+      setStatus({ type: "error", text: `❌ فشل التفريغ: ${err.message}` });
+    } finally {
+      setClearingCatName(null);
     }
   };
 
@@ -194,7 +217,6 @@ export default function SyncPage() {
           🔄 استيراد المنتجات
         </h1>
         <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
-          {/* ✅ مؤشر حالة الكوكيز */}
           <div
             style={{
               padding: "6px 14px",
@@ -247,6 +269,7 @@ export default function SyncPage() {
         ) : (
           categories.map((cat) => {
             const isRefreshing = refreshingCatName === cat.name;
+            const isClearing = clearingCatName === cat.name;
             const isJustUpdated = justUpdatedCatName === cat.name;
 
             return (
@@ -278,6 +301,24 @@ export default function SyncPage() {
                   }}
                 >
                   {cat.label} <span style={{ fontSize: "0.8rem", color: isJustUpdated ? "#4caf50" : "#ae7159" }}>(عرض المنتجات)</span>
+                </button>
+                {/* ✅ زر تفريغ الكاش */}
+                <button
+                  onClick={() => clearCategoryCache(cat)}
+                  disabled={isClearing}
+                  style={{
+                    background: isClearing ? "#ccc" : "#fde8e8",
+                    color: isClearing ? "#6c4654" : "#b91c1c",
+                    border: "1px solid #fca5a5",
+                    padding: "8px 14px",
+                    borderRadius: "6px",
+                    fontWeight: 700,
+                    cursor: isClearing ? "not-allowed" : "pointer",
+                    fontSize: "0.85rem",
+                  }}
+                  title="حذف جميع منتجات هذا التصنيف من الكاش"
+                >
+                  {isClearing ? "⏳..." : "🗑️ تفريغ"}
                 </button>
                 <button
                   onClick={() => refreshCategory(cat)}
