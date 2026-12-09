@@ -22,85 +22,127 @@ export async function fetchUltimateProducts(categoryName, pageNum = 1) {
   ]);
 
   const page = await context.newPage();
-  
-  try {
-    const url = pageNum === 1 
-      ? "https://ultimatedz.com/products" 
-      : `https://ultimatedz.com/products?page=${pageNum}`;
-    
-    await page.goto(url, { waitUntil: "networkidle", timeout: 60000 });
-    await page.waitForTimeout(3000);
 
-    // النقر على التصنيف في الصفحة الأولى فقط
-    if (pageNum === 1) {
+  try {
+    const url = pageNum === 1
+      ? "https://ultimatedz.com/products"
+      : `https://ultimatedz.com/products?page=${pageNum}`;
+
+    await page.goto(url, { waitUntil: "networkidle", timeout: 60000 });
+    await page.waitForTimeout(2000);
+
+    if (pageNum === 1 && categoryName) {
       const categoryElement = page.locator(`text=${categoryName}`).first();
       if (await categoryElement.count() > 0) {
         await categoryElement.click();
-        await page.waitForTimeout(4000);
+        await page.waitForLoadState("networkidle").catch(() => {});
+        await page.waitForTimeout(3000);
       }
     }
 
-    // استخراج المنتجات مباشرة من DOM باستخدام page.evaluate
+    // تمرير تدريجي لتفعيل الصور ذات التحميل الكسول (Lazy Load)
+    await page.evaluate(async () => {
+      for (let y = 0; y <= document.body.scrollHeight; y += 600) {
+        window.scrollTo(0, y);
+        await new Promise((r) => setTimeout(r, 150));
+      }
+      window.scrollTo(0, 0);
+    });
+    await page.waitForTimeout(1000);
+
     const products = await page.evaluate(() => {
-      const result = [];
-      
-      // نبحث عن جميع العناصر التي تحتوي على SKU
-      // (الموقع يستخدم div.product__item أو ما شابه)
-      // لكن الطريقة الأضمن هي البحث عن جميع النصوص التي تبدأ بـ SKU
-      // ثم الصعود إلى العنصر الأب الذي يحتوي على المنتج كاملاً
-      
-      const allElements = document.querySelectorAll('*');
-      const seen = new Set();
-      
-      allElements.forEach(el => {
-        const text = el.textContent || "";
-        const skuMatch = text.match(/SKU-[\w-]+/);
-        
-        if (skuMatch && !seen.has(skuMatch[0])) {
-          // وجدنا عنصراً يحتوي على SKU
-          // نبحث عن الصورة داخل هذا العنصر أو العنصر الأب
-          let container = el;
-          let img = null;
-          
-          // نصعد في الشجرة حتى نجد صورة
-          for (let i = 0; i < 5; i++) {
-            if (container.querySelector('img')) {
-              img = container.querySelector('img');
-              break;
-            }
-            if (container.parentElement) {
-              container = container.parentElement;
-            } else {
-              break;
-            }
-          }
-          
-          // استخراج الاسم والسعر
-          const lines = text.split('\n').map(l => l.trim()).filter(l => l);
-          const sku = skuMatch[0];
-          const skuIndex = lines.findIndex(l => l.includes(sku));
-          const name = skuIndex > 0 ? lines[skuIndex - 1] : "غير معروف";
-          
-          let price = "";
-          for (let j = skuIndex + 1; j < Math.min(lines.length, skuIndex + 5); j++) {
-            const match = lines[j].match(/(\d[\d\s]*\.\d{2})/);
-            if (match) {
-              price = match[1].replace(/\s/g, '');
-              break;
-            }
-          }
-          
-          let imageUrl = "";
-          if (img && img.src) {
-            imageUrl = img.src.startsWith('/') ? `https://ultimatedz.com${img.src}` : img.src;
-          }
-          
-          seen.add(sku);
-          result.push({ sku, name, price, image_url: imageUrl });
+      const normalizeUrl = (raw) => {
+        if (!raw) return "";
+        const clean = raw.trim();
+        if (!clean || clean.startsWith("data:image")) return "";
+        if (clean.startsWith("http://") || clean.startsWith("https://")) return clean;
+        return clean.startsWith("/") ? `https://ultimatedz.com${clean}` : `https://ultimatedz.com/${clean}`;
+      };
+
+      const extractImgSrc = (img) => {
+        if (!img) return "";
+        const candidates = [
+          img.currentSrc,
+          img.getAttribute("src"),
+          img.getAttribute("data-src"),
+          img.getAttribute("data-lazy-src"),
+          img.getAttribute("data-original"),
+        ];
+        for (const c of candidates) {
+          const url = normalizeUrl(c);
+          if (url) return url;
         }
-      });
-      
-      return result;
+        const srcset = img.getAttribute("srcset");
+        if (srcset) {
+          const firstUrl = srcset.split(",")[0]?.trim().split(/\s+/)[0];
+          const url = normalizeUrl(firstUrl);
+          if (url) return url;
+        }
+        return "";
+      };
+
+      // إيجاد العناصر التي تحتوي على SKU-
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      const skuNodes = [];
+      let node;
+      while ((node = walker.nextNode())) {
+        if (node.nodeValue && node.nodeValue.includes("SKU-")) {
+          skuNodes.push(node.parentElement);
+        }
+      }
+
+      const results = [];
+      const seenSkus = new Set();
+
+      for (const skuEl of skuNodes) {
+        if (!skuEl) continue;
+
+        const fullText = skuEl.innerText || "";
+        const skuMatch = fullText.match(/SKU-[A-Za-z0-9_-]+/);
+        const sku = skuMatch ? skuMatch[0].trim() : "";
+        if (!sku || seenSkus.has(sku)) continue;
+
+        // الصعود لأقرب حاوية للبطاقة تحتوي على صورة
+        let card = skuEl;
+        for (let depth = 0; depth < 6 && card.parentElement; depth++) {
+          const parent = card.parentElement;
+          const imgsInParent = parent.querySelectorAll("img");
+          if (imgsInParent.length === 1) {
+            card = parent;
+            break;
+          }
+          if (imgsInParent.length > 1) {
+            break;
+          }
+          card = parent;
+        }
+
+        const cardText = (card.innerText || "").trim();
+        const lines = cardText.split("\n").map((l) => l.trim()).filter(Boolean);
+
+        const skuIndex = lines.findIndex((l) => l.includes(sku));
+        const name =
+          (skuIndex > 0 ? lines[skuIndex - 1] : "") ||
+          lines.find((l) => !l.includes(sku) && !/\d[\d\s]*\.\d{2}/.test(l) && !/DZD/i.test(l)) ||
+          "غير معروف";
+
+        let price = "";
+        for (const l of lines) {
+          const m = l.match(/(\d[\d\s]*\.\d{2})/);
+          if (m) {
+            price = m[1].replace(/\s/g, "");
+            break;
+          }
+        }
+
+        const imgEl = card.querySelector("img");
+        const image_url = extractImgSrc(imgEl);
+
+        seenSkus.add(sku);
+        results.push({ sku, name, price, image_url });
+      }
+
+      return results;
     });
 
     return products;
