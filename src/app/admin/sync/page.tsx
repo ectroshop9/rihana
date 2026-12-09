@@ -15,7 +15,7 @@ export default function SyncPage() {
   const [loadingCats, setLoadingCats] = useState(true);
   const [loadingProducts, setLoadingProducts] = useState(false);
   const [refreshingCatName, setRefreshingCatName] = useState<string | null>(null);
-  const [justUpdatedCatName, setJustUpdatedCatName] = useState<string | null>(null); // ✅ حالة جديدة
+  const [justUpdatedCatName, setJustUpdatedCatName] = useState<string | null>(null);
   const [importingId, setImportingId] = useState<number | null>(null);
   const [status, setStatus] = useState<StatusMessage>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -61,7 +61,7 @@ export default function SyncPage() {
 
   const refreshCategory = async (cat: Category) => {
     setRefreshingCatName(cat.name);
-    setJustUpdatedCatName(null); // إعادة تعيين الحالة
+    setJustUpdatedCatName(null);
     setStatus(null);
     try {
       let page = 1;
@@ -86,10 +86,8 @@ export default function SyncPage() {
 
       setStatus({ type: "success", text: `✅ تم تحديث ${cat.label} (${totalCount} منتج من ${page - 1} صفحة).` });
       
-      // ✅ إضافة التصنيف إلى قائمة "تم تحديثه للتو"
       setJustUpdatedCatName(cat.name);
       
-      // إزالة الحالة بعد 3 ثوانٍ
       setTimeout(() => {
         setJustUpdatedCatName(null);
       }, 3000);
@@ -145,10 +143,23 @@ export default function SyncPage() {
         ) : (
           categories.map((cat) => {
             const isRefreshing = refreshingCatName === cat.name;
-            const isJustUpdated = justUpdatedCatName === cat.name; // ✅ هل تم تحديثه للتو؟
+            const isJustUpdated = justUpdatedCatName === cat.name;
 
             return (
-              <div key={cat.id} style={{ display: "flex", alignItems: "center", gap: "10px", background: "#fffaf3", border: "1px solid #e8cba6", borderRadius: "10px", padding: "10px 14px" }}>
+              <div 
+                key={cat.id} 
+                style={{ 
+                  display: "flex", 
+                  alignItems: "center", 
+                  gap: "10px", 
+                  // ✅ تغيير لون الخلفية بناءً على الحالة
+                  background: isJustUpdated ? "#e8f5e9" : "#fffaf3", 
+                  border: isJustUpdated ? "1px solid #4caf50" : "1px solid #e8cba6", 
+                  borderRadius: "10px", 
+                  padding: "10px 14px",
+                  transition: "all 0.3s ease",
+                }}
+              >
                 <button
                   onClick={() => handleCategoryClick(cat)}
                   style={{
@@ -158,33 +169,27 @@ export default function SyncPage() {
                     border: "none",
                     padding: "8px 12px",
                     fontWeight: 700,
-                    color: "#2f101e",
+                    color: isJustUpdated ? "#2e7d32" : "#2f101e",
                     cursor: "pointer",
                     fontSize: "0.95rem",
                   }}
                 >
-                  {cat.label} <span style={{ fontSize: "0.8rem", color: "#ae7159" }}>(عرض المنتجات)</span>
+                  {cat.label} <span style={{ fontSize: "0.8rem", color: isJustUpdated ? "#4caf50" : "#ae7159" }}>(عرض المنتجات)</span>
                 </button>
                 <button
                   onClick={() => refreshCategory(cat)}
                   disabled={isRefreshing}
                   style={{
-                    // ✅ تغيير اللون حسب الحالة
-                    background: isRefreshing
-                      ? "#ccc"
-                      : isJustUpdated
-                      ? "#4caf50" // ✅ أخضر
-                      : "#4a1c2e", // اللون الأصلي
+                    background: isRefreshing ? "#ccc" : "#4a1c2e",
                     color: "#fff",
                     border: "none",
                     padding: "8px 14px",
                     borderRadius: "6px",
                     fontWeight: 700,
                     cursor: isRefreshing ? "not-allowed" : "pointer",
-                    transition: "background 0.3s ease",
                   }}
                 >
-                  {isRefreshing ? "⏳..." : isJustUpdated ? "✅ تم" : "🔄 تحديث"}
+                  {isRefreshing ? "⏳..." : "🔄 تحديث"}
                 </button>
               </div>
             );
