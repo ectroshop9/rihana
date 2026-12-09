@@ -1,0 +1,162 @@
+"use client";
+
+import { useState } from "react";
+
+type CartItem = {
+  id: number;
+  sku: string;
+  name: string;
+  price: string;
+  image_url?: string | null;
+};
+
+type Props = {
+  isOpen: boolean;
+  onClose: () => void;
+  items: CartItem[];
+  onRemove: (id: number) => void;
+  onCheckout: () => Promise<void>;
+  importingIds: Set<number>;
+};
+
+export default function SyncCart({ isOpen, onClose, items, onRemove, onCheckout, importingIds }: Props) {
+  const [isCheckingOut, setIsCheckingOut] = useState(false);
+
+  if (!isOpen) return null;
+
+  const handleCheckout = async () => {
+    setIsCheckingOut(true);
+    try {
+      await onCheckout();
+    } finally {
+      setIsCheckingOut(false);
+    }
+  };
+
+  return (
+    <div
+      style={{
+        position: "fixed",
+        inset: 0,
+        background: "rgba(0,0,0,0.5)",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        zIndex: 60,
+        padding: "16px",
+      }}
+      onClick={onClose}
+    >
+      <div
+        style={{
+          background: "#fffaf3",
+          borderRadius: "16px",
+          width: "100%",
+          maxWidth: "500px",
+          maxHeight: "85vh",
+          display: "flex",
+          flexDirection: "column",
+          overflow: "hidden",
+        }}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            padding: "16px 20px",
+            borderBottom: "1px solid #e8cba6",
+          }}
+        >
+          <h2 style={{ fontSize: "1.2rem", fontWeight: 800, color: "#2f101e" }}>
+            🛒 سلة المنتجات ({items.length})
+          </h2>
+          <button
+            onClick={onClose}
+            style={{ background: "transparent", border: "none", fontSize: "1.5rem", cursor: "pointer", color: "#6c4654" }}
+          >
+            ✕
+          </button>
+        </div>
+
+        <div style={{ padding: "20px", overflowY: "auto", flex: 1 }}>
+          {items.length === 0 ? (
+            <p style={{ textAlign: "center", color: "#6c4654" }}>السلة فارغة.</p>
+          ) : (
+            <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
+              {items.map((item) => (
+                <div
+                  key={item.id}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "10px",
+                    background: "#fff",
+                    border: "1px solid #e8cba6",
+                    borderRadius: "10px",
+                    padding: "10px",
+                  }}
+                >
+                  <div
+                    style={{
+                      width: "50px",
+                      height: "50px",
+                      background: "#f2e8dc",
+                      borderRadius: "6px",
+                      overflow: "hidden",
+                      flexShrink: 0,
+                    }}
+                  >
+                    {item.image_url && (
+                      <img src={item.image_url} alt={item.name} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                    )}
+                  </div>
+                  <div style={{ flex: 1 }}>
+                    <div style={{ fontWeight: 700, color: "#2f101e", fontSize: "0.9rem" }}>{item.name}</div>
+                    <div style={{ fontSize: "0.75rem", color: "#ae7159", fontWeight: 700 }}>{item.price} DZD</div>
+                  </div>
+                  <button
+                    onClick={() => onRemove(item.id)}
+                    disabled={importingIds.has(item.id)}
+                    style={{
+                      background: "#fde8e8",
+                      color: "#b91c1c",
+                      border: "none",
+                      padding: "6px 10px",
+                      borderRadius: "6px",
+                      fontWeight: 700,
+                      cursor: importingIds.has(item.id) ? "not-allowed" : "pointer",
+                      fontSize: "0.8rem",
+                    }}
+                  >
+                    {importingIds.has(item.id) ? "..." : "حذف"}
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div style={{ padding: "16px 20px", borderTop: "1px solid #e8cba6" }}>
+          <button
+            onClick={handleCheckout}
+            disabled={items.length === 0 || isCheckingOut}
+            style={{
+              width: "100%",
+              background: items.length === 0 ? "#ccc" : "#4a1c2e",
+              color: "#fff",
+              border: "none",
+              padding: "12px",
+              borderRadius: "8px",
+              fontWeight: 800,
+              cursor: items.length === 0 || isCheckingOut ? "not-allowed" : "pointer",
+            }}
+          >
+            {isCheckingOut ? "⏳ جارٍ الاستيراد..." : `استيراد الكل (${items.length})`}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

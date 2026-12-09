@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import SyncProductModal from "@/components/admin/SyncProductModal";
+import SyncCart from "@/components/admin/SyncCart";
 
 type Category = { id: number; name: string; label: string };
 type CachedProduct = { id: number; sku: string; name: string; price: string; category_id: number; image_url?: string | null; };
@@ -19,6 +20,11 @@ export default function SyncPage() {
   const [importingId, setImportingId] = useState<number | null>(null);
   const [status, setStatus] = useState<StatusMessage>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
+
+  // ✅ حالة السلة
+  const [cart, setCart] = useState<CachedProduct[]>([]);
+  const [isCartOpen, setIsCartOpen] = useState(false);
+  const [importingCartIds, setImportingCartIds] = useState<Set<number>>(new Set());
 
   const fetchProducts = useCallback(async (catId: number) => {
     setLoadingProducts(true);
@@ -85,12 +91,8 @@ export default function SyncPage() {
       }
 
       setStatus({ type: "success", text: `✅ تم تحديث ${cat.label} (${totalCount} منتج من ${page - 1} صفحة).` });
-      
       setJustUpdatedCatName(cat.name);
-      
-      setTimeout(() => {
-        setJustUpdatedCatName(null);
-      }, 3000);
+      setTimeout(() => setJustUpdatedCatName(null), 3000);
 
       if (selectedCat?.id === cat.id) await fetchProducts(cat.id);
     } catch (err: any) {
@@ -125,16 +127,86 @@ export default function SyncPage() {
     }
   };
 
+  // ✅ إضافة منتج إلى السلة
+  const addToCart = (prod: CachedProduct) => {
+    if (cart.find(p => p.id === prod.id)) {
+      setStatus({ type: "error", text: `⚠️ ${prod.name} موجود بالفعل في السلة.` });
+      return;
+    }
+    setCart([...cart, prod]);
+    setStatus({ type: "success", text: `✅ تمت إضافة ${prod.name} إلى السلة.` });
+  };
+
+  // ✅ إزالة منتج من السلة
+  const removeFromCart = (id: number) => {
+    setCart(cart.filter(p => p.id !== id));
+  };
+
+  // ✅ استيراد كل منتجات السلة
+  const checkoutCart = async () => {
+    if (!selectedCat) return;
+    const newImportingIds = new Set(importingCartIds);
+    
+    for (const prod of cart) {
+      newImportingIds.add(prod.id);
+      setImportingCartIds(new Set(newImportingIds));
+      
+      try {
+        const res = await fetch("/api/admin/sync/import", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            categoryId: selectedCat.id,
+            name: prod.name,
+            price: prod.price,
+            sku: prod.sku,
+            image_url: prod.image_url,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok || data.error) throw new Error(data.error);
+      } catch (err: any) {
+        console.error(`فشل استيراد ${prod.name}:`, err);
+      } finally {
+        newImportingIds.delete(prod.id);
+        setImportingCartIds(new Set(newImportingIds));
+      }
+    }
+
+    setStatus({ type: "success", text: `✅ تم استيراد ${cart.length} منتجاً من السلة.` });
+    setCart([]);
+    setIsCartOpen(false);
+  };
+
   return (
     <div dir="rtl" style={{ padding: "24px", maxWidth: "1200px", margin: "0 auto" }}>
-      <h1 style={{ fontSize: "1.4rem", fontWeight: 800, color: "#2f101e", marginBottom: "16px" }}>
-        🔄 استيراد المنتجات
-      </h1>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
+        <h1 style={{ fontSize: "1.4rem", fontWeight: 800, color: "#2f101e" }}>
+          🔄 استيراد المنتجات
+        </h1>
+        <button
+          onClick={() => setIsCartOpen(true)}
+          style={{
+            background: "#4a1c2e",
+            color: "#fff",
+            border: "none",
+            padding: "10px 20px",
+            borderRadius: "8px",
+            fontWeight: 700,
+            cursor: "pointer",
+            position: "relative",
+          }}
+        >
+          🛒 السلة ({cart.length})
+        </button>
+      </div>
+
       {status && (
         <div style={{ background: status.type === "success" ? "#e8f5e9" : "#fde8e8", color: status.type === "success" ? "#2e7d32" : "#b91c1c", padding: "12px", borderRadius: "10px", marginBottom: "16px", fontWeight: 700 }}>
           {status.text}
         </div>
       )}
+
       <div style={{ display: "flex", flexDirection: "column", gap: "8px", marginBottom: "24px" }}>
         {loadingCats ? (
           <div style={{ padding: "16px", color: "#6c4654" }}>⏳ جارٍ تحميل التصنيفات...</div>
@@ -152,7 +224,6 @@ export default function SyncPage() {
                   display: "flex", 
                   alignItems: "center", 
                   gap: "10px", 
-                  // ✅ تغيير لون الخلفية بناءً على الحالة
                   background: isJustUpdated ? "#e8f5e9" : "#fffaf3", 
                   border: isJustUpdated ? "1px solid #4caf50" : "1px solid #e8cba6", 
                   borderRadius: "10px", 
@@ -203,7 +274,18 @@ export default function SyncPage() {
         categoryLabel={selectedCat?.label ?? ""}
         products={products}
         onImport={importProduct}
+        onAddToCart={addToCart}
         importingId={importingId}
+        cartIds={new Set(cart.map(p => p.id))}
+      />
+
+      <SyncCart
+        isOpen={isCartOpen}
+        onClose={() => setIsCartOpen(false)}
+        items={cart}
+        onRemove={removeFromCart}
+        onCheckout={checkoutCart}
+        importingIds={importingCartIds}
       />
     </div>
   );
