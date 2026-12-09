@@ -5,6 +5,10 @@ const nextConfig: NextConfig = {
     ignoreBuildErrors: true,
   },
   allowedDevOrigins: ["*.app.github.dev", "localhost:3000"],
+  
+  // 1. إبقاء الحزم خارج حزمة Webpack (ضروري لـ Vercel)
+  serverExternalPackages: ['@sparticuz/chromium', 'playwright-core'],
+
   experimental: {
     serverActions: {
       allowedOrigins: [
@@ -25,10 +29,15 @@ const nextConfig: NextConfig = {
       },
     ],
   },
-  // هذا السطر ضروري ليتعرف Vercel على ملفات Chromium
+  
+  // 2. إجبار Vercel على تضمين كل الملفات المطلوبة
   outputFileTracingIncludes: {
-    '/api/admin/sync/fetch': ['./node_modules/@sparticuz/chromium/bin/**/*'],
+    '/api/admin/sync/fetch': [
+      './node_modules/@sparticuz/chromium/**/*',
+      './node_modules/playwright-core/**/*',
+    ],
   },
+  
   async headers() {
     return [
       {
