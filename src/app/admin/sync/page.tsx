@@ -53,7 +53,8 @@ export default function SyncPage() {
 
   const handleCategorySelect = (cat: Category) => {
     setSelectedCat(cat);
-    loadCachedProducts(cat.name);
+    // إضافة تأخير بسيط لضمان تحديث الحالة قبل جلب المنتجات
+    setTimeout(() => loadCachedProducts(cat.name), 50);
   };
 
   // تحديث تصنيف واحد
