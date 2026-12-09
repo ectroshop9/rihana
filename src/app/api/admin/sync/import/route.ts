@@ -9,12 +9,12 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "بيانات ناقصة" }, { status: 400 });
     }
 
-    // تحويل السعر
-    const priceInt = parseInt(String(price).replace(/[^\d]/g, "")) || 0;
+    // ✅ تحويل السعر بشكل صحيح (1390.00 -> 1390)
+    const cleanPrice = String(price).replace(/\s/g, "").replace(/[^\d.]/g, "");
+    const priceInt = Math.round(parseFloat(cleanPrice)) || 0;
 
     let finalImageUrl = null;
 
-    // إذا كان هناك رابط صورة، نقوم بتحميلها ورفعها إلى Supabase Storage
     if (image_url && image_url.startsWith("http")) {
       try {
         console.log(`⏳ جارٍ تحميل الصورة: ${image_url}`);
@@ -22,12 +22,10 @@ export async function POST(req: NextRequest) {
         
         if (imgRes.ok) {
           const buffer = await imgRes.arrayBuffer();
-          // استخراج امتداد الملف من الرابط
           const ext = image_url.split('.').pop()?.split('?')[0] || 'jpg';
           const fileName = `${sku}.${ext}`;
           const filePath = `${fileName}`;
 
-          // رفع الصورة إلى Supabase Storage (Bucket: products)
           const { error: uploadError } = await supabaseAdmin.storage
             .from("products")
             .upload(filePath, buffer, {
@@ -37,7 +35,6 @@ export async function POST(req: NextRequest) {
 
           if (uploadError) throw uploadError;
 
-          // الحصول على الرابط العام للصورة
           const { data: publicUrlData } = supabaseAdmin.storage
             .from("products")
             .getPublicUrl(filePath);
@@ -45,14 +42,13 @@ export async function POST(req: NextRequest) {
           finalImageUrl = publicUrlData.publicUrl;
           console.log(`✅ تم رفع الصورة: ${finalImageUrl}`);
         } else {
-          console.warn(`⚠️ فشل تحميل الصورة من المصدر: ${imgRes.status}`);
+          console.warn(`⚠️ فشل تحميل الصورة: ${imgRes.status}`);
         }
       } catch (err) {
         console.error("❌ خطأ في معالجة الصورة:", err);
       }
     }
 
-    // التحقق من وجود المنتج مسبقاً
     const { data: existing } = await supabaseAdmin
       .from("products")
       .select("id")
@@ -60,14 +56,13 @@ export async function POST(req: NextRequest) {
       .limit(1);
 
     if (existing && existing.length > 0) {
-      // تحديث المنتج
       const { error } = await supabaseAdmin
         .from("products")
         .update({
           price: priceInt,
           category_id: categoryId,
           description: `منتج ${sku}`,
-          image_url: finalImageUrl, // استخدام رابط Supabase
+          image_url: finalImageUrl,
           is_active: true,
         })
         .eq("id", existing[0].id);
@@ -75,7 +70,6 @@ export async function POST(req: NextRequest) {
       if (error) throw error;
       return NextResponse.json({ success: true, action: "updated", image: finalImageUrl });
     } else {
-      // إدخال منتج جديد
       const { error } = await supabaseAdmin.from("products").insert({
         name,
         ar_name: name,
