@@ -1,52 +1,21 @@
 import { NextResponse } from "next/server";
-import { chromium as playwright } from 'playwright-core';
-import chromium from '@sparticuz/chromium';
+import { fetchUltimateProducts } from "@/lib/scrapeUltimate";
 
 export const runtime = 'nodejs';
 export const maxDuration = 30;
 
 export async function GET() {
-  const xsrfToken = process.env.ULTIMATEDZ_XSRF_TOKEN;
-  const session = process.env.ULTIMATEDZ_SESSION;
-
-  if (!xsrfToken || !session) {
-    return NextResponse.json({ valid: false, error: "الكوكيز غير موجودة في متغيرات البيئة" });
-  }
-
-  let browser;
   try {
-    browser = await playwright.launch({
-      args: chromium.args,
-      executablePath: await chromium.executablePath(),
-      headless: true,
-    });
-
-    const context = await browser.newContext();
-    await context.addCookies([
-      { name: "XSRF-TOKEN", value: xsrfToken, domain: "ultimatedz.com", path: "/" },
-      { name: "ultimatedz_session", value: session, domain: "ultimatedz.com", path: "/" }
-    ]);
-
-    const page = await context.newPage();
-    // ننتظر حتى يتم تحميل الصفحة بالكامل (networkidle) بدلاً من domcontentloaded
-    await page.goto("https://ultimatedz.com/products", { waitUntil: "networkidle", timeout: 30000 });
-    await page.waitForTimeout(3000); // انتظار إضافي لتحميل الأسعار
-
-    const bodyText = await page.locator("body").innerText();
+    // نحاول جلب منتجات من صفحة واحدة فقط
+    // إذا نجحنا في جلب أي منتج، فهذا يعني أن الكوكيز شغالة
+    const products = await fetchUltimateProducts("Parfums", 1);
     
-    // نتحقق من وجود أي كلمة تدل على أننا مسجلون (DZD أو Au panier أو SKU)
-    const hasPrices = bodyText.includes("DZD") || bodyText.includes("Au panier");
-    const hasSKUs = bodyText.includes("SKU-");
-
-    await browser.close();
-
-    if (hasPrices || hasSKUs) {
-      return NextResponse.json({ valid: true });
+    if (products && products.length > 0) {
+      return NextResponse.json({ valid: true, count: products.length });
     } else {
-      return NextResponse.json({ valid: false, error: "الكوكيز منتهية أو غير صالحة (لم يتم العثور على أسعار أو منتجات)" });
+      return NextResponse.json({ valid: false, error: "لم يتم جلب أي منتجات (قد تكون الكوكيز منتهية أو الموقع تغير)" });
     }
   } catch (e: any) {
-    if (browser) await browser.close();
     return NextResponse.json({ valid: false, error: e.message });
   }
 }

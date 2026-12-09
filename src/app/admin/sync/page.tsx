@@ -114,12 +114,21 @@ export default function SyncPage() {
       }
 
       setStatus({ type: "success", text: `✅ تم تحديث ${cat.label} (${totalCount} منتج من ${page - 1} صفحة).` });
+      
+      // ✅ إذا نجح التحديث، فالكوكيز شغالة
+      setCookiesStatus("valid");
+      setCookiesError("");
+      
       setJustUpdatedCatName(cat.name);
       setTimeout(() => setJustUpdatedCatName(null), 3000);
 
       if (selectedCat?.id === cat.id) await fetchProducts(cat.id);
     } catch (err: any) {
       setStatus({ type: "error", text: `❌ فشل التحديث: ${err.message}` });
+      
+      // ✅ إذا فشل التحديث، فقد تكون الكوكيز منتهية
+      setCookiesStatus("invalid");
+      setCookiesError(err.message);
     } finally {
       setRefreshingCatName(null);
     }
