@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+type Category = { id: number; name: string; label: string };
 type CartItem = {
   id: number;
   sku: string;
@@ -15,19 +16,25 @@ type Props = {
   onClose: () => void;
   items: CartItem[];
   onRemove: (id: number) => void;
-  onCheckout: () => Promise<void>;
+  onCheckout: (targetCategoryId: number) => Promise<void>;
   importingIds: Set<number>;
+  categories: Category[];
 };
 
-export default function SyncCart({ isOpen, onClose, items, onRemove, onCheckout, importingIds }: Props) {
+export default function SyncCart({ isOpen, onClose, items, onRemove, onCheckout, importingIds, categories }: Props) {
   const [isCheckingOut, setIsCheckingOut] = useState(false);
+  const [targetCategoryId, setTargetCategoryId] = useState<number | "">("");
 
   if (!isOpen) return null;
 
   const handleCheckout = async () => {
+    if (!targetCategoryId) {
+      alert("يرجى اختيار التصنيف أولاً.");
+      return;
+    }
     setIsCheckingOut(true);
     try {
-      await onCheckout();
+      await onCheckout(Number(targetCategoryId));
     } finally {
       setIsCheckingOut(false);
     }
@@ -98,19 +105,8 @@ export default function SyncCart({ isOpen, onClose, items, onRemove, onCheckout,
                     padding: "10px",
                   }}
                 >
-                  <div
-                    style={{
-                      width: "50px",
-                      height: "50px",
-                      background: "#f2e8dc",
-                      borderRadius: "6px",
-                      overflow: "hidden",
-                      flexShrink: 0,
-                    }}
-                  >
-                    {item.image_url && (
-                      <img src={item.image_url} alt={item.name} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-                    )}
+                  <div style={{ width: "50px", height: "50px", background: "#f2e8dc", borderRadius: "6px", overflow: "hidden", flexShrink: 0 }}>
+                    {item.image_url && <img src={item.image_url} alt={item.name} style={{ width: "100%", height: "100%", objectFit: "cover" }} />}
                   </div>
                   <div style={{ flex: 1 }}>
                     <div style={{ fontWeight: 700, color: "#2f101e", fontSize: "0.9rem" }}>{item.name}</div>
@@ -139,6 +135,25 @@ export default function SyncCart({ isOpen, onClose, items, onRemove, onCheckout,
         </div>
 
         <div style={{ padding: "16px 20px", borderTop: "1px solid #e8cba6" }}>
+          <select
+            value={targetCategoryId}
+            onChange={(e) => setTargetCategoryId(e.target.value ? Number(e.target.value) : "")}
+            style={{
+              width: "100%",
+              padding: "10px",
+              borderRadius: "8px",
+              border: "1px solid #e8cba6",
+              fontSize: "0.9rem",
+              fontFamily: "inherit",
+              marginBottom: "10px",
+              background: "#fff",
+            }}
+          >
+            <option value="">-- اختر التصنيف --</option>
+            {categories.map((c) => (
+              <option key={c.id} value={c.id}>{c.label}</option>
+            ))}
+          </select>
           <button
             onClick={handleCheckout}
             disabled={items.length === 0 || isCheckingOut}

@@ -2,6 +2,7 @@
 
 import { useState, useMemo } from "react";
 
+type Category = { id: number; name: string; label: string };
 type CachedProduct = {
   id: number;
   sku: string;
@@ -16,7 +17,8 @@ type Props = {
   onClose: () => void;
   categoryLabel: string;
   products: CachedProduct[];
-  onImport: (prod: CachedProduct) => Promise<void>;
+  categories: Category[];
+  onImport: (prod: CachedProduct, targetCategoryId: number) => Promise<void>;
   onAddToCart: (prod: CachedProduct) => void;
   importingId: number | null;
   cartIds: Set<number>;
@@ -27,12 +29,14 @@ export default function SyncProductModal({
   onClose,
   categoryLabel,
   products,
+  categories,
   onImport,
   onAddToCart,
   importingId,
   cartIds,
 }: Props) {
   const [search, setSearch] = useState("");
+  const [targetCategoryId, setTargetCategoryId] = useState<number | "">("");
 
   const filteredProducts = useMemo(() => {
     if (!search.trim()) return products;
@@ -84,15 +88,16 @@ export default function SyncProductModal({
           <button onClick={onClose} style={{ background: "transparent", border: "none", fontSize: "1.5rem", cursor: "pointer", color: "#6c4654" }}>✕</button>
         </div>
 
-        {/* حقل البحث */}
-        <div style={{ padding: "12px 20px", borderBottom: "1px solid #e8cba6" }}>
+        {/* حقل البحث وقائمة التصنيف */}
+        <div style={{ padding: "12px 20px", borderBottom: "1px solid #e8cba6", display: "flex", gap: "10px", flexWrap: "wrap" }}>
           <input
             type="text"
             placeholder="🔍 ابحث بالاسم أو SKU..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             style={{
-              width: "100%",
+              flex: 1,
+              minWidth: "150px",
               padding: "10px 14px",
               borderRadius: "8px",
               border: "1px solid #e8cba6",
@@ -100,6 +105,24 @@ export default function SyncProductModal({
               fontFamily: "inherit",
             }}
           />
+          <select
+            value={targetCategoryId}
+            onChange={(e) => setTargetCategoryId(e.target.value ? Number(e.target.value) : "")}
+            style={{
+              padding: "10px 14px",
+              borderRadius: "8px",
+              border: "1px solid #e8cba6",
+              fontSize: "0.9rem",
+              fontFamily: "inherit",
+              background: "#fff",
+              minWidth: "150px",
+            }}
+          >
+            <option value="">-- التصنيف --</option>
+            {categories.map((c) => (
+              <option key={c.id} value={c.id}>{c.label}</option>
+            ))}
+          </select>
         </div>
 
         <div style={{ padding: "20px", overflowY: "auto" }}>
@@ -151,7 +174,13 @@ export default function SyncProductModal({
                         {inCart ? "✅ في السلة" : "🛒 أضف"}
                       </button>
                       <button
-                        onClick={() => onImport(prod)}
+                        onClick={() => {
+                          if (!targetCategoryId) {
+                            alert("يرجى اختيار التصنيف أولاً من القائمة أعلاه.");
+                            return;
+                          }
+                          onImport(prod, Number(targetCategoryId));
+                        }}
                         disabled={isImporting}
                         style={{
                           flex: 1,
