@@ -26,6 +26,7 @@ export default function SyncPage() {
   const [importing, setImporting] = useState<string | null>(null);
   const [message, setMessage] = useState("");
 
+  // جلب التصنيفات مرة واحدة
   useEffect(() => {
     (async () => {
       const { data } = await supabase
@@ -35,29 +36,33 @@ export default function SyncPage() {
       setCategories(data || []);
       if (data && data.length > 0) {
         setSelectedCat(data[0]);
-        loadCachedProducts(data[0].name);
       }
     })();
   }, []);
 
-  const loadCachedProducts = async (categoryName: string) => {
-    setLoading(true);
-    const { data } = await supabase
-      .from("ultimate_products_cache")
-      .select("*")
-      .eq("category", categoryName)
-      .order("name");
-    setProducts(data || []);
-    setLoading(false);
-  };
+  // جلب المنتجات تلقائياً عند تغير selectedCat
+  useEffect(() => {
+    if (!selectedCat) return;
+    let cancelled = false;
+    (async () => {
+      setLoading(true);
+      const { data } = await supabase
+        .from("ultimate_products_cache")
+        .select("*")
+        .eq("category", selectedCat.name)
+        .order("name");
+      if (!cancelled) {
+        setProducts(data || []);
+        setLoading(false);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [selectedCat]);
 
   const handleCategorySelect = (cat: Category) => {
     setSelectedCat(cat);
-    // إضافة تأخير بسيط لضمان تحديث الحالة قبل جلب المنتجات
-    setTimeout(() => loadCachedProducts(cat.name), 50);
   };
 
-  // تحديث تصنيف واحد
   const refreshCategory = async (cat: Category) => {
     setRefreshing(cat.name);
     setMessage("");
@@ -66,7 +71,15 @@ export default function SyncPage() {
       const data = await res.json();
       if (data.error) throw new Error(data.error);
       setMessage(`✅ تم تحديث ${cat.label} (${data.count} منتج).`);
-      if (selectedCat?.id === cat.id) await loadCachedProducts(cat.name);
+      // إعادة تحميل المنتجات من الكاش إذا كان هذا التصنيف هو المختار
+      if (selectedCat?.id === cat.id) {
+        const { data: newData } = await supabase
+          .from("ultimate_products_cache")
+          .select("*")
+          .eq("category", cat.name)
+          .order("name");
+        setProducts(newData || []);
+      }
     } catch (e: any) {
       setMessage(`❌ فشل تحديث ${cat.label}: ${e.message}`);
     } finally {
@@ -113,7 +126,6 @@ export default function SyncPage() {
         </div>
       )}
 
-      {/* قائمة التصنيفات مع زر تحديث لكل واحد */}
       <div style={{ display: "flex", flexDirection: "column", gap: "8px", marginBottom: "20px" }}>
         {categories.map((c) => (
           <div
@@ -165,7 +177,6 @@ export default function SyncPage() {
         ))}
       </div>
 
-      {/* عرض منتجات التصنيف المختار */}
       <h2 style={{ fontSize: "1.1rem", fontWeight: 800, color: "#2f101e", marginBottom: "12px" }}>
         {selectedCat ? `منتجات ${selectedCat.label}` : "اختر تصنيفاً"}
       </h2>
