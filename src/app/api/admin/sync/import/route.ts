@@ -3,21 +3,23 @@ import { supabaseAdmin } from "@/lib/supabase-admin";
 
 export async function POST(req: NextRequest) {
   try {
-    const { categoryId, name, price, sku, image_url } = await req.json();
+    const { categoryId, name, price, sku, image_url, stock_status } = await req.json();
 
     if (!name || !categoryId) {
       return NextResponse.json({ error: "بيانات ناقصة" }, { status: 400 });
     }
 
-    // ✅ تحويل السعر بشكل صحيح (1390.00 -> 1390)
+    // ✅ تحويل السعر
     const cleanPrice = String(price).replace(/\s/g, "").replace(/[^\d.]/g, "");
     const priceInt = Math.round(parseFloat(cleanPrice)) || 0;
+
+    // ✅ تعيين المخزون بناءً على stock_status
+    const stockQuantity = stock_status === 'out_of_stock' ? 0 : 10;
 
     let finalImageUrl = null;
 
     if (image_url && image_url.startsWith("http")) {
       try {
-        console.log(`⏳ جارٍ تحميل الصورة: ${image_url}`);
         const imgRes = await fetch(image_url);
         
         if (imgRes.ok) {
@@ -40,9 +42,6 @@ export async function POST(req: NextRequest) {
             .getPublicUrl(filePath);
 
           finalImageUrl = publicUrlData.publicUrl;
-          console.log(`✅ تم رفع الصورة: ${finalImageUrl}`);
-        } else {
-          console.warn(`⚠️ فشل تحميل الصورة: ${imgRes.status}`);
         }
       } catch (err) {
         console.error("❌ خطأ في معالجة الصورة:", err);
@@ -63,6 +62,7 @@ export async function POST(req: NextRequest) {
           category_id: categoryId,
           description: `منتج ${sku}`,
           image_url: finalImageUrl,
+          stock: stockQuantity, // ✅ تعيين المخزون
           is_active: true,
         })
         .eq("id", existing[0].id);
@@ -77,8 +77,8 @@ export async function POST(req: NextRequest) {
         category_id: categoryId,
         description: `منتج ${sku}`,
         image_url: finalImageUrl,
+        stock: stockQuantity, // ✅ تعيين المخزون
         is_active: true,
-        stock: 0,
       });
       
       if (error) throw error;

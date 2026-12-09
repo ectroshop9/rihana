@@ -6,7 +6,15 @@ import SyncProductModal from "@/components/admin/SyncProductModal";
 import SyncCart from "@/components/admin/SyncCart";
 
 type Category = { id: number; name: string; label: string };
-type CachedProduct = { id: number; sku: string; name: string; price: string; category_id: number; image_url?: string | null; };
+type CachedProduct = { 
+  id: number; 
+  sku: string; 
+  name: string; 
+  price: string; 
+  category_id: number; 
+  image_url?: string | null;
+  stock_status?: string; // ✅ إضافة حالة المخزون
+};
 type StatusMessage = { type: "success" | "error"; text: string } | null;
 
 export default function SyncPage() {
@@ -30,7 +38,7 @@ export default function SyncPage() {
     try {
       const { data, error } = await supabase
         .from("ultimate_products_cache")
-        .select("id, sku, name, price, category_id, image_url")
+        .select("id, sku, name, price, category_id, image_url, stock_status")
         .eq("category_id", catId)
         .order("name");
       if (error) throw new Error(error.message);
@@ -113,6 +121,7 @@ export default function SyncPage() {
           price: prod.price,
           sku: prod.sku,
           image_url: prod.image_url,
+          stock_status: prod.stock_status, // ✅ تمرير حالة المخزون
         }),
       });
       const data = await res.json();
@@ -155,6 +164,7 @@ export default function SyncPage() {
             price: prod.price,
             sku: prod.sku,
             image_url: prod.image_url,
+            stock_status: prod.stock_status, // ✅ تمرير حالة المخزون
           }),
         });
         const data = await res.json();

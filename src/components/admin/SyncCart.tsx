@@ -9,6 +9,7 @@ type CartItem = {
   name: string;
   price: string;
   image_url?: string | null;
+  stock_status?: string;
 };
 
 type Props = {
@@ -111,6 +112,9 @@ export default function SyncCart({ isOpen, onClose, items, onRemove, onCheckout,
                   <div style={{ flex: 1 }}>
                     <div style={{ fontWeight: 700, color: "#2f101e", fontSize: "0.9rem" }}>{item.name}</div>
                     <div style={{ fontSize: "0.75rem", color: "#ae7159", fontWeight: 700 }}>{item.price} DZD</div>
+                    <div style={{ fontSize: "0.7rem", fontWeight: 700, color: item.stock_status === 'out_of_stock' ? "#b91c1c" : "#2e7d32" }}>
+                      {item.stock_status === 'out_of_stock' ? "❌ غير متوفر" : "✅ متوفر"}
+                    </div>
                   </div>
                   <button
                     onClick={() => onRemove(item.id)}

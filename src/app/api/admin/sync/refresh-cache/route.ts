@@ -40,7 +40,6 @@ export async function GET(req: NextRequest) {
     for (const p of products) {
       let finalImageUrl = null;
 
-      // تحميل الصورة ورفعها إلى Supabase Storage
       if (p.image_url && p.image_url.startsWith("http")) {
         try {
           const imgRes = await fetch(p.image_url);
@@ -74,7 +73,8 @@ export async function GET(req: NextRequest) {
         price: p.price,
         category: categoryName,
         category_id: categoryId,
-        image_url: finalImageUrl, // رابط Supabase
+        image_url: finalImageUrl,
+        stock_status: p.stock_status || 'available', // ✅ حفظ حالة المخزون
       });
     }
 

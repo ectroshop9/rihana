@@ -10,6 +10,7 @@ type CachedProduct = {
   price: string;
   category_id: number;
   image_url?: string | null;
+  stock_status?: string;
 };
 
 type Props = {
@@ -88,7 +89,6 @@ export default function SyncProductModal({
           <button onClick={onClose} style={{ background: "transparent", border: "none", fontSize: "1.5rem", cursor: "pointer", color: "#6c4654" }}>✕</button>
         </div>
 
-        {/* حقل البحث وقائمة التصنيف */}
         <div style={{ padding: "12px 20px", borderBottom: "1px solid #e8cba6", display: "flex", gap: "10px", flexWrap: "wrap" }}>
           <input
             type="text"
@@ -133,6 +133,7 @@ export default function SyncProductModal({
               {filteredProducts.map((prod) => {
                 const inCart = cartIds.has(prod.id);
                 const isImporting = importingId === prod.id;
+                const isOutOfStock = prod.stock_status === 'out_of_stock';
 
                 return (
                   <div
@@ -156,6 +157,10 @@ export default function SyncProductModal({
                     <div style={{ fontWeight: 800, color: "#2f101e", fontSize: "0.9rem" }}>{prod.name}</div>
                     <div style={{ fontSize: "0.8rem", color: "#6c4654" }}>SKU: {prod.sku}</div>
                     <div style={{ fontSize: "0.9rem", color: "#ae7159", fontWeight: 700 }}>{prod.price} DZD</div>
+                    {/* ✅ عرض حالة المخزون */}
+                    <div style={{ fontSize: "0.75rem", fontWeight: 700, color: isOutOfStock ? "#b91c1c" : "#2e7d32" }}>
+                      {isOutOfStock ? "❌ غير متوفر" : "✅ متوفر"}
+                    </div>
                     <div style={{ display: "flex", gap: "6px", marginTop: "4px" }}>
                       <button
                         onClick={() => onAddToCart(prod)}
