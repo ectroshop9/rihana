@@ -28,18 +28,22 @@ export async function GET() {
     ]);
 
     const page = await context.newPage();
-    await page.goto("https://ultimatedz.com/products", { waitUntil: "domcontentloaded", timeout: 20000 });
-    
-    // نتحقق من وجود عناصر تدل على أننا مسجلون (مثل ظهور الأسعار أو زر السلة)
+    // ننتظر حتى يتم تحميل الصفحة بالكامل (networkidle) بدلاً من domcontentloaded
+    await page.goto("https://ultimatedz.com/products", { waitUntil: "networkidle", timeout: 30000 });
+    await page.waitForTimeout(3000); // انتظار إضافي لتحميل الأسعار
+
     const bodyText = await page.locator("body").innerText();
-    const isLoggedIn = bodyText.includes("DZD") || bodyText.includes("Au panier");
+    
+    // نتحقق من وجود أي كلمة تدل على أننا مسجلون (DZD أو Au panier أو SKU)
+    const hasPrices = bodyText.includes("DZD") || bodyText.includes("Au panier");
+    const hasSKUs = bodyText.includes("SKU-");
 
     await browser.close();
 
-    if (isLoggedIn) {
+    if (hasPrices || hasSKUs) {
       return NextResponse.json({ valid: true });
     } else {
-      return NextResponse.json({ valid: false, error: "الكوكيز منتهية أو غير صالحة" });
+      return NextResponse.json({ valid: false, error: "الكوكيز منتهية أو غير صالحة (لم يتم العثور على أسعار أو منتجات)" });
     }
   } catch (e: any) {
     if (browser) await browser.close();
