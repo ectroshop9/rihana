@@ -99,7 +99,11 @@ export default function SyncPage() {
       setJustUpdatedCatName(cat.name);
       setTimeout(() => setJustUpdatedCatName(null), 3000);
 
-      if (selectedCat?.id === cat.id) await fetchProducts(cat.id);
+      // ✅ تحديث selectedCat تلقائياً وعرض المنتجات
+      setSelectedCat(cat);
+      await fetchProducts(cat.id);
+      // فتح النافذة المنبثقة تلقائياً لعرض المنتجات
+      setIsModalOpen(true);
     } catch (err: any) {
       setStatus({ type: "error", text: `❌ فشل التحديث: ${err.message}` });
       setCookiesStatus("invalid");
