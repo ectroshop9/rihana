@@ -21,33 +21,15 @@ export default function SyncPage() {
   const [status, setStatus] = useState<StatusMessage>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
-  // ✅ حالة الكوكيز
-  const [cookiesStatus, setCookiesStatus] = useState<"checking" | "valid" | "invalid">("checking");
+  // ✅ حالة الكوكيز: تبدأ بـ "unknown" (غير معروف) حتى نقوم بأول تحديث
+  const [cookiesStatus, setCookiesStatus] = useState<"unknown" | "valid" | "invalid">("unknown");
   const [cookiesError, setCookiesError] = useState<string>("");
 
   const [cart, setCart] = useState<CachedProduct[]>([]);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [importingCartIds, setImportingCartIds] = useState<Set<number>>(new Set());
 
-  // ✅ فحص الكوكيز عند تحميل الصفحة
-  useEffect(() => {
-    (async () => {
-      setCookiesStatus("checking");
-      try {
-        const res = await fetch("/api/admin/sync/check-cookies");
-        const data = await res.json();
-        if (data.valid) {
-          setCookiesStatus("valid");
-        } else {
-          setCookiesStatus("invalid");
-          setCookiesError(data.error || "الكوكيز منتهية");
-        }
-      } catch (e: any) {
-        setCookiesStatus("invalid");
-        setCookiesError(e.message);
-      }
-    })();
-  }, []);
+  // ❌ أزلنا useEffect الخاص بـ check-cookies
 
   const fetchProducts = useCallback(async (catId: number) => {
     setLoadingProducts(true);
@@ -221,16 +203,16 @@ export default function SyncPage() {
               borderRadius: "999px",
               fontSize: "0.8rem",
               fontWeight: 700,
-              background: cookiesStatus === "valid" ? "#e8f5e9" : cookiesStatus === "invalid" ? "#fde8e8" : "#fff3e0",
-              color: cookiesStatus === "valid" ? "#2e7d32" : cookiesStatus === "invalid" ? "#b91c1c" : "#e65100",
-              border: `1px solid ${cookiesStatus === "valid" ? "#a5d6a7" : cookiesStatus === "invalid" ? "#fca5a5" : "#ffcc80"}`,
+              background: cookiesStatus === "valid" ? "#e8f5e9" : cookiesStatus === "invalid" ? "#fde8e8" : "#f5f5f5",
+              color: cookiesStatus === "valid" ? "#2e7d32" : cookiesStatus === "invalid" ? "#b91c1c" : "#6c4654",
+              border: `1px solid ${cookiesStatus === "valid" ? "#a5d6a7" : cookiesStatus === "invalid" ? "#fca5a5" : "#ddd"}`,
               display: "flex",
               alignItems: "center",
               gap: "6px",
             }}
             title={cookiesError}
           >
-            {cookiesStatus === "checking" && "⏳ جارٍ فحص الكوكيز..."}
+            {cookiesStatus === "unknown" && "⚪ لم يتم الفحص بعد"}
             {cookiesStatus === "valid" && "🟢 الكوكيز شغالة"}
             {cookiesStatus === "invalid" && "🔴 الكوكيز منتهية"}
           </div>
