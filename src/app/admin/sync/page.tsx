@@ -73,14 +73,12 @@ export default function SyncPage() {
         
         totalCount += data.count || 0;
         
-        // إذا كانت الصفحة فارغة، توقف
         if (!data.count || data.count === 0) {
           hasMore = false;
         } else {
           page++;
         }
         
-        // حد أقصى 10 صفحات لتجنب الحلقة اللانهائية
         if (page > 10) hasMore = false;
       }
 
@@ -100,7 +98,13 @@ export default function SyncPage() {
       const res = await fetch("/api/admin/sync/import", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ categoryId: selectedCat.id, name: prod.name, price: prod.price, sku: prod.sku }),
+        body: JSON.stringify({
+          categoryId: selectedCat.id,
+          name: prod.name,
+          price: prod.price,
+          sku: prod.sku,
+          image_url: prod.image_url, // ✅ تمرير رابط الصورة
+        }),
       });
       const data = await res.json();
       if (!res.ok || data.error) throw new Error(data.error || "فشل الاستيراد");
