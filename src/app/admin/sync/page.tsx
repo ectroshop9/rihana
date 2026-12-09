@@ -43,14 +43,17 @@ export default function SyncPage() {
   // جلب المنتجات تلقائياً عند تغير selectedCat
   useEffect(() => {
     if (!selectedCat) return;
+    console.log("🔍 جلب منتجات للتصنيف:", selectedCat.name);
     let cancelled = false;
     (async () => {
       setLoading(true);
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from("ultimate_products_cache")
         .select("*")
         .eq("category", selectedCat.name)
         .order("name");
+      if (error) console.error("❌ خطأ في جلب المنتجات:", error);
+      console.log("📦 المنتجات التي تم جلبها:", data?.length, "منتج");
       if (!cancelled) {
         setProducts(data || []);
         setLoading(false);
