@@ -14,7 +14,7 @@ type CachedProduct = {
   sku: string;
   name: string;
   price: string;
-  category: string;
+  category_id: number;
 };
 
 export default function SyncPage() {
@@ -26,7 +26,7 @@ export default function SyncPage() {
   const [importing, setImporting] = useState<string | null>(null);
   const [message, setMessage] = useState("");
 
-  // جلب التصنيفات مرة واحدة
+  // جلب التصنيفات
   useEffect(() => {
     (async () => {
       const { data } = await supabase
@@ -34,26 +34,22 @@ export default function SyncPage() {
         .select("id, name, label")
         .order("id");
       setCategories(data || []);
-      if (data && data.length > 0) {
-        setSelectedCat(data[0]);
-      }
+      if (data && data.length > 0) setSelectedCat(data[0]);
     })();
   }, []);
 
-  // جلب المنتجات تلقائياً عند تغير selectedCat
+  // جلب المنتجات عند تغير التصنيف (باستخدام category_id)
   useEffect(() => {
     if (!selectedCat) return;
-    console.log("🔍 جلب منتجات للتصنيف:", selectedCat.name);
     let cancelled = false;
     (async () => {
       setLoading(true);
       const { data, error } = await supabase
         .from("ultimate_products_cache")
         .select("*")
-        .eq("category", selectedCat.name)
+        .eq("category_id", selectedCat.id) // البحث بالـ ID
         .order("name");
-      if (error) console.error("❌ خطأ في جلب المنتجات:", error);
-      console.log("📦 المنتجات التي تم جلبها:", data?.length, "منتج");
+      if (error) console.error("خطأ في جلب المنتجات:", error);
       if (!cancelled) {
         setProducts(data || []);
         setLoading(false);
@@ -74,12 +70,11 @@ export default function SyncPage() {
       const data = await res.json();
       if (data.error) throw new Error(data.error);
       setMessage(`✅ تم تحديث ${cat.label} (${data.count} منتج).`);
-      // إعادة تحميل المنتجات من الكاش إذا كان هذا التصنيف هو المختار
       if (selectedCat?.id === cat.id) {
         const { data: newData } = await supabase
           .from("ultimate_products_cache")
           .select("*")
-          .eq("category", cat.name)
+          .eq("category_id", cat.id)
           .order("name");
         setProducts(newData || []);
       }

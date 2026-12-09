@@ -6,23 +6,39 @@ export const runtime = 'nodejs';
 export const maxDuration = 60;
 
 export async function GET(req: NextRequest) {
-  const category = req.nextUrl.searchParams.get("category");
-  if (!category) {
+  const categoryName = req.nextUrl.searchParams.get("category");
+  if (!categoryName) {
     return NextResponse.json({ error: "التصنيف مطلوب" }, { status: 400 });
   }
 
   try {
-    // مسح الكاش القديم لهذا التصنيف فقط
-    await supabaseAdmin.from("ultimate_products_cache").delete().eq("category", category);
+    // جلب category_id من جدول categories
+    const { data: catData, error: catErr } = await supabaseAdmin
+      .from("categories")
+      .select("id")
+      .eq("name", categoryName)
+      .single();
+    
+    if (catErr || !catData) {
+      return NextResponse.json({ error: "التصنيف غير موجود" }, { status: 404 });
+    }
+    const categoryId = catData.id;
 
-    console.log(`⏳ جلب تصنيف: ${category}`);
-    const products = await fetchUltimateProducts(category);
+    // مسح الكاش القديم لهذا التصنيف
+    await supabaseAdmin
+      .from("ultimate_products_cache")
+      .delete()
+      .eq("category_id", categoryId);
+
+    console.log(`⏳ جلب تصنيف: ${categoryName} (ID: ${categoryId})`);
+    const products = await fetchUltimateProducts(categoryName);
     
     const toInsert = products.map(p => ({
       sku: p.sku,
       name: p.name,
       price: p.price,
-      category: category,
+      category: categoryName,
+      category_id: categoryId, // حفظ ID
     }));
 
     if (toInsert.length > 0) {
