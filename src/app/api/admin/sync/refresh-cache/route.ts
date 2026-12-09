@@ -5,36 +5,43 @@ import { fetchUltimateProducts } from "@/lib/scrapeUltimate";
 export const runtime = 'nodejs';
 export const maxDuration = 60;
 
+// أسماء التصنيفات مطابقة لـ UltimateDZ
 const CATEGORIES = [
-  { label: "مستحضرات تجميل طبيعية", source: "Cosmétique Bio et Naturel" },
-  { label: "مكياج", source: "Make up" },
-  { label: "عطور", source: "Parfums" },
+  "Complément Alimentaire",
+  "Pack Complément Alimentaire",
+  "Cosmétique Bio et Naturel",
+  "Pack Cosmétique",
+  "Outils de travail",
+  "Make up",
+  "Parfums",
 ];
 
 export async function GET(req: NextRequest) {
   try {
+    // مسح الكاش القديم
     await supabaseAdmin.from("ultimate_products_cache").delete().neq("id", 0);
 
     const allProducts: any[] = [];
 
-    for (const cat of CATEGORIES) {
+    for (const catName of CATEGORIES) {
       try {
-        console.log(`⏳ جلب تصنيف: ${cat.source}`);
-        const products = await fetchUltimateProducts(cat.source);
+        console.log(`⏳ جلب تصنيف: ${catName}`);
+        const products = await fetchUltimateProducts(catName);
         
         for (const p of products) {
           allProducts.push({
             sku: p.sku,
             name: p.name,
             price: p.price,
-            category: cat.label,
+            category: catName, // نستخدم الاسم الفرنسي (المطابق)
           });
         }
       } catch (e) {
-        console.error(`خطأ في تصنيف ${cat.source}:`, e);
+        console.error(`خطأ في تصنيف ${catName}:`, e);
       }
     }
 
+    // إزالة التكرار
     const seen = new Set();
     const uniqueProducts = allProducts.filter(p => {
       if (seen.has(p.sku)) return false;

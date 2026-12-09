@@ -36,18 +36,18 @@ export default function SyncPage() {
       setCategories(data || []);
       if (data && data.length > 0) {
         setSelectedCat(data[0].id);
-        loadCachedProducts(data[0].label);
+        loadCachedProducts(data[0].name);
       }
     })();
   }, []);
 
   // تحميل المنتجات من الكاش حسب التصنيف
-  const loadCachedProducts = async (categoryLabel: string) => {
+  const loadCachedProducts = async (categoryName: string) => {
     setLoading(true);
     const { data, error } = await supabase
       .from("ultimate_products_cache")
       .select("*")
-      .eq("category", categoryLabel)
+      .eq("category", categoryName)
       .order("name");
     if (error) {
       console.error("Error loading cache:", error);
@@ -60,7 +60,7 @@ export default function SyncPage() {
 
   const handleCategorySelect = (cat: Category) => {
     setSelectedCat(cat.id);
-    loadCachedProducts(cat.label);
+    loadCachedProducts(cat.name);
   };
 
   // تحديث الكاش (جلب من UltimateDZ)
@@ -74,7 +74,7 @@ export default function SyncPage() {
       setMessage(`✅ تم تحديث المنتجات (${data.count} منتج).`);
       // إعادة تحميل المنتجات من الكاش
       const cat = categories.find(c => c.id === selectedCat);
-      if (cat) await loadCachedProducts(cat.label);
+      if (cat) await loadCachedProducts(cat.name);
     } catch (e: any) {
       setMessage("❌ فشل التحديث: " + e.message);
     } finally {
