@@ -29,8 +29,6 @@ export default function SyncPage() {
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [importingCartIds, setImportingCartIds] = useState<Set<number>>(new Set());
 
-  // ❌ أزلنا useEffect الخاص بـ check-cookies
-
   const fetchProducts = useCallback(async (catId: number) => {
     setLoadingProducts(true);
     try {
