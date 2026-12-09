@@ -24,7 +24,7 @@ export async function GET(req: NextRequest) {
     }
     const categoryId = catData.id;
 
-    // مسح الكاش القديم لهذا التصنيف
+    // ✅ حذف الكاش القديم لهذا التصنيف أولاً
     await supabaseAdmin
       .from("ultimate_products_cache")
       .delete()
@@ -38,13 +38,14 @@ export async function GET(req: NextRequest) {
       name: p.name,
       price: p.price,
       category: categoryName,
-      category_id: categoryId, // حفظ ID
+      category_id: categoryId,
     }));
 
     if (toInsert.length > 0) {
+      // ✅ استخدام upsert بدلاً من insert لتجنب التكرار
       const { error } = await supabaseAdmin
         .from("ultimate_products_cache")
-        .insert(toInsert);
+        .upsert(toInsert, { onConflict: "sku" });
       if (error) throw error;
     }
 
