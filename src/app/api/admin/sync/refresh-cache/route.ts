@@ -3,7 +3,7 @@ import { supabaseAdmin } from "@/lib/supabase-admin";
 import { fetchUltimateProducts } from "@/lib/scrapeUltimate";
 
 export const runtime = 'nodejs';
-export const maxDuration = 60;
+export const maxDuration = 300; // 5 دقائق كحد أقصى
 
 export async function GET(req: NextRequest) {
   const categoryName = req.nextUrl.searchParams.get("category");
@@ -24,7 +24,7 @@ export async function GET(req: NextRequest) {
     }
     const categoryId = catData.id;
 
-    // ✅ حذف الكاش القديم لهذا التصنيف أولاً
+    // مسح الكاش القديم لهذا التصنيف
     await supabaseAdmin
       .from("ultimate_products_cache")
       .delete()
@@ -42,7 +42,6 @@ export async function GET(req: NextRequest) {
     }));
 
     if (toInsert.length > 0) {
-      // ✅ استخدام upsert بدلاً من insert لتجنب التكرار
       const { error } = await supabaseAdmin
         .from("ultimate_products_cache")
         .upsert(toInsert, { onConflict: "sku" });
