@@ -44,12 +44,17 @@ export default function SyncPage() {
     let cancelled = false;
     (async () => {
       setLoading(true);
+      console.log(`🔍 جلب منتجات للتصنيف: ${selectedCat.label} (ID: ${selectedCat.id})`);
+      
       const { data, error } = await supabase
         .from("ultimate_products_cache")
         .select("*")
-        .eq("category_id", selectedCat.id) // البحث بالـ ID
+        .eq("category_id", selectedCat.id)
         .order("name");
-      if (error) console.error("خطأ في جلب المنتجات:", error);
+      
+      if (error) console.error("❌ خطأ في جلب المنتجات:", error);
+      console.log(`📦 تم جلب ${data?.length || 0} منتجاً.`);
+      
       if (!cancelled) {
         setProducts(data || []);
         setLoading(false);
@@ -70,14 +75,14 @@ export default function SyncPage() {
       const data = await res.json();
       if (data.error) throw new Error(data.error);
       setMessage(`✅ تم تحديث ${cat.label} (${data.count} منتج).`);
-      if (selectedCat?.id === cat.id) {
-        const { data: newData } = await supabase
-          .from("ultimate_products_cache")
-          .select("*")
-          .eq("category_id", cat.id)
-          .order("name");
-        setProducts(newData || []);
-      }
+      
+      // إعادة تحميل المنتجات من الكاش
+      const { data: newData } = await supabase
+        .from("ultimate_products_cache")
+        .select("*")
+        .eq("category_id", cat.id)
+        .order("name");
+      setProducts(newData || []);
     } catch (e: any) {
       setMessage(`❌ فشل تحديث ${cat.label}: ${e.message}`);
     } finally {
