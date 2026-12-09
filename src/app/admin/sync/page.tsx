@@ -6,15 +6,7 @@ import SyncProductModal from "@/components/admin/SyncProductModal";
 import SyncCart from "@/components/admin/SyncCart";
 
 type Category = { id: number; name: string; label: string };
-type CachedProduct = { 
-  id: number; 
-  sku: string; 
-  name: string; 
-  price: string; 
-  category_id: number; 
-  image_url?: string | null;
-  stock_status?: string; // ✅ إضافة حالة المخزون
-};
+type CachedProduct = { id: number; sku: string; name: string; price: string; category_id: number; image_url?: string | null; stock_status?: string; };
 type StatusMessage = { type: "success" | "error"; text: string } | null;
 
 export default function SyncPage() {
@@ -29,9 +21,33 @@ export default function SyncPage() {
   const [status, setStatus] = useState<StatusMessage>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
+  // ✅ حالة الكوكيز
+  const [cookiesStatus, setCookiesStatus] = useState<"checking" | "valid" | "invalid">("checking");
+  const [cookiesError, setCookiesError] = useState<string>("");
+
   const [cart, setCart] = useState<CachedProduct[]>([]);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [importingCartIds, setImportingCartIds] = useState<Set<number>>(new Set());
+
+  // ✅ فحص الكوكيز عند تحميل الصفحة
+  useEffect(() => {
+    (async () => {
+      setCookiesStatus("checking");
+      try {
+        const res = await fetch("/api/admin/sync/check-cookies");
+        const data = await res.json();
+        if (data.valid) {
+          setCookiesStatus("valid");
+        } else {
+          setCookiesStatus("invalid");
+          setCookiesError(data.error || "الكوكيز منتهية");
+        }
+      } catch (e: any) {
+        setCookiesStatus("invalid");
+        setCookiesError(e.message);
+      }
+    })();
+  }, []);
 
   const fetchProducts = useCallback(async (catId: number) => {
     setLoadingProducts(true);
@@ -121,7 +137,7 @@ export default function SyncPage() {
           price: prod.price,
           sku: prod.sku,
           image_url: prod.image_url,
-          stock_status: prod.stock_status, // ✅ تمرير حالة المخزون
+          stock_status: prod.stock_status,
         }),
       });
       const data = await res.json();
@@ -164,7 +180,7 @@ export default function SyncPage() {
             price: prod.price,
             sku: prod.sku,
             image_url: prod.image_url,
-            stock_status: prod.stock_status, // ✅ تمرير حالة المخزون
+            stock_status: prod.stock_status,
           }),
         });
         const data = await res.json();
@@ -184,25 +200,48 @@ export default function SyncPage() {
 
   return (
     <div dir="rtl" style={{ padding: "24px", maxWidth: "1200px", margin: "0 auto" }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px", flexWrap: "wrap", gap: "10px" }}>
         <h1 style={{ fontSize: "1.4rem", fontWeight: 800, color: "#2f101e" }}>
           🔄 استيراد المنتجات
         </h1>
-        <button
-          onClick={() => setIsCartOpen(true)}
-          style={{
-            background: "#4a1c2e",
-            color: "#fff",
-            border: "none",
-            padding: "10px 20px",
-            borderRadius: "8px",
-            fontWeight: 700,
-            cursor: "pointer",
-            position: "relative",
-          }}
-        >
-          🛒 السلة ({cart.length})
-        </button>
+        <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
+          {/* ✅ مؤشر حالة الكوكيز */}
+          <div
+            style={{
+              padding: "6px 14px",
+              borderRadius: "999px",
+              fontSize: "0.8rem",
+              fontWeight: 700,
+              background: cookiesStatus === "valid" ? "#e8f5e9" : cookiesStatus === "invalid" ? "#fde8e8" : "#fff3e0",
+              color: cookiesStatus === "valid" ? "#2e7d32" : cookiesStatus === "invalid" ? "#b91c1c" : "#e65100",
+              border: `1px solid ${cookiesStatus === "valid" ? "#a5d6a7" : cookiesStatus === "invalid" ? "#fca5a5" : "#ffcc80"}`,
+              display: "flex",
+              alignItems: "center",
+              gap: "6px",
+            }}
+            title={cookiesError}
+          >
+            {cookiesStatus === "checking" && "⏳ جارٍ فحص الكوكيز..."}
+            {cookiesStatus === "valid" && "🟢 الكوكيز شغالة"}
+            {cookiesStatus === "invalid" && "🔴 الكوكيز منتهية"}
+          </div>
+
+          <button
+            onClick={() => setIsCartOpen(true)}
+            style={{
+              background: "#4a1c2e",
+              color: "#fff",
+              border: "none",
+              padding: "10px 20px",
+              borderRadius: "8px",
+              fontWeight: 700,
+              cursor: "pointer",
+              position: "relative",
+            }}
+          >
+            🛒 السلة ({cart.length})
+          </button>
+        </div>
       </div>
 
       {status && (
