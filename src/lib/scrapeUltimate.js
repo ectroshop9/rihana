@@ -40,52 +40,69 @@ export async function fetchUltimateProducts(categoryName, pageNum = 1) {
       }
     }
 
-    const bodyText = await page.locator("body").innerText();
-    const lines = bodyText.split('\n').map(l => l.trim()).filter(l => l);
-    
-    const products = [];
-    
-    // البحث عن جميع المنتجات
-    for (let i = 0; i < lines.length; i++) {
-      if (lines[i].startsWith("SKU-")) {
-        const sku = lines[i];
-        const name = i > 0 ? lines[i-1] : "غير معروف";
-        let price = "";
+    // استخراج المنتجات مباشرة من DOM باستخدام page.evaluate
+    const products = await page.evaluate(() => {
+      const result = [];
+      
+      // نبحث عن جميع العناصر التي تحتوي على SKU
+      // (الموقع يستخدم div.product__item أو ما شابه)
+      // لكن الطريقة الأضمن هي البحث عن جميع النصوص التي تبدأ بـ SKU
+      // ثم الصعود إلى العنصر الأب الذي يحتوي على المنتج كاملاً
+      
+      const allElements = document.querySelectorAll('*');
+      const seen = new Set();
+      
+      allElements.forEach(el => {
+        const text = el.textContent || "";
+        const skuMatch = text.match(/SKU-[\w-]+/);
         
-        const searchRange = lines.slice(Math.max(0, i-3), Math.min(lines.length, i+5));
-        for (const text of searchRange) {
-          const match = text.match(/(\d[\d\s]*\.\d{2})/);
-          if (match) {
-            price = match[1].replace(/\s/g, '');
-            break;
-          }
-        }
-
-        // --- بداية استخراج الصورة ---
-        let imageUrl = "";
-        try {
-          // نبحث عن المنتج في الـ DOM باستخدام الاسم أو الـ SKU
-          // الطريقة الأضمن: نبحث عن عنصر يحتوي على الـ SKU، ثم نجد الصورة القريبة منه
-          // لكن هنا نستخدم طريقة أبسط: نبحث عن أول صورة تظهر في الموقع
-          // (هذا تقريبي، لكنه يعمل في أغلب الحالات)
-          const imgLocator = page.locator(`img[src*="images/products"]`).nth(products.length);
-          if (await imgLocator.count() > 0) {
-            const src = await imgLocator.getAttribute("src");
-            if (src) {
-              imageUrl = src.startsWith("/") ? `https://ultimatedz.com${src}` : src;
+        if (skuMatch && !seen.has(skuMatch[0])) {
+          // وجدنا عنصراً يحتوي على SKU
+          // نبحث عن الصورة داخل هذا العنصر أو العنصر الأب
+          let container = el;
+          let img = null;
+          
+          // نصعد في الشجرة حتى نجد صورة
+          for (let i = 0; i < 5; i++) {
+            if (container.querySelector('img')) {
+              img = container.querySelector('img');
+              break;
+            }
+            if (container.parentElement) {
+              container = container.parentElement;
+            } else {
+              break;
             }
           }
-        } catch (e) {
-          // تجاهل الخطأ، ونترك imageUrl فارغاً
+          
+          // استخراج الاسم والسعر
+          const lines = text.split('\n').map(l => l.trim()).filter(l => l);
+          const sku = skuMatch[0];
+          const skuIndex = lines.findIndex(l => l.includes(sku));
+          const name = skuIndex > 0 ? lines[skuIndex - 1] : "غير معروف";
+          
+          let price = "";
+          for (let j = skuIndex + 1; j < Math.min(lines.length, skuIndex + 5); j++) {
+            const match = lines[j].match(/(\d[\d\s]*\.\d{2})/);
+            if (match) {
+              price = match[1].replace(/\s/g, '');
+              break;
+            }
+          }
+          
+          let imageUrl = "";
+          if (img && img.src) {
+            imageUrl = img.src.startsWith('/') ? `https://ultimatedz.com${img.src}` : img.src;
+          }
+          
+          seen.add(sku);
+          result.push({ sku, name, price, image_url: imageUrl });
         }
-        // --- نهاية استخراج الصورة ---
+      });
+      
+      return result;
+    });
 
-        if (!products.find(p => p.sku === sku)) {
-          products.push({ sku, name, price, image_url: imageUrl });
-        }
-      }
-    }
-    
     return products;
   } finally {
     await browser.close();
