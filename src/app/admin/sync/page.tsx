@@ -62,10 +62,29 @@ export default function SyncPage() {
     setRefreshingCatName(cat.name);
     setStatus(null);
     try {
-      const res = await fetch(`/api/admin/sync/refresh-cache?category=${encodeURIComponent(cat.name)}`);
-      const data = await res.json();
-      if (!res.ok || data.error) throw new Error(data.error || "فشل التحديث");
-      setStatus({ type: "success", text: `✅ تم تحديث ${cat.label} (${data.count} منتج).` });
+      let page = 1;
+      let hasMore = true;
+      let totalCount = 0;
+
+      while (hasMore) {
+        const res = await fetch(`/api/admin/sync/refresh-cache?category=${encodeURIComponent(cat.name)}&page=${page}`);
+        const data = await res.json();
+        if (!res.ok || data.error) throw new Error(data.error || "فشل التحديث");
+        
+        totalCount += data.count || 0;
+        
+        // إذا كانت الصفحة فارغة، توقف
+        if (!data.count || data.count === 0) {
+          hasMore = false;
+        } else {
+          page++;
+        }
+        
+        // حد أقصى 10 صفحات لتجنب الحلقة اللانهائية
+        if (page > 10) hasMore = false;
+      }
+
+      setStatus({ type: "success", text: `✅ تم تحديث ${cat.label} (${totalCount} منتج من ${page - 1} صفحة).` });
       if (selectedCat?.id === cat.id) await fetchProducts(cat.id);
     } catch (err: any) {
       setStatus({ type: "error", text: `❌ فشل التحديث: ${err.message}` });

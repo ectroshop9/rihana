@@ -3,16 +3,17 @@ import { supabaseAdmin } from "@/lib/supabase-admin";
 import { fetchUltimateProducts } from "@/lib/scrapeUltimate";
 
 export const runtime = 'nodejs';
-export const maxDuration = 300; // 5 دقائق كحد أقصى
+export const maxDuration = 60;
 
 export async function GET(req: NextRequest) {
   const categoryName = req.nextUrl.searchParams.get("category");
+  const pageNum = parseInt(req.nextUrl.searchParams.get("page") || "1");
+
   if (!categoryName) {
     return NextResponse.json({ error: "التصنيف مطلوب" }, { status: 400 });
   }
 
   try {
-    // جلب category_id من جدول categories
     const { data: catData, error: catErr } = await supabaseAdmin
       .from("categories")
       .select("id")
@@ -24,14 +25,16 @@ export async function GET(req: NextRequest) {
     }
     const categoryId = catData.id;
 
-    // مسح الكاش القديم لهذا التصنيف
-    await supabaseAdmin
-      .from("ultimate_products_cache")
-      .delete()
-      .eq("category_id", categoryId);
+    // إذا كانت الصفحة الأولى، احذف الكاش القديم
+    if (pageNum === 1) {
+      await supabaseAdmin
+        .from("ultimate_products_cache")
+        .delete()
+        .eq("category_id", categoryId);
+    }
 
-    console.log(`⏳ جلب تصنيف: ${categoryName} (ID: ${categoryId})`);
-    const products = await fetchUltimateProducts(categoryName);
+    console.log(`⏳ جلب تصنيف: ${categoryName} (ID: ${categoryId}) - صفحة ${pageNum}`);
+    const products = await fetchUltimateProducts(categoryName, pageNum);
     
     const toInsert = products.map(p => ({
       sku: p.sku,
@@ -51,6 +54,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({
       success: true,
       count: toInsert.length,
+      page: pageNum,
     });
   } catch (e: any) {
     console.error("Cache error:", e);
