@@ -1,0 +1,812 @@
+[
+  {
+    "sku": "SKU-0802",
+    "name": "Catalogue C10 2026 - 5 PCS",
+    "price": "",
+    "page": 1
+  },
+  {
+    "sku": "SKU-0801",
+    "name": "Catalogue C10 2026 - 1 PCS",
+    "price": "",
+    "page": 1
+  },
+  {
+    "sku": "SKU-045",
+    "name": "Vitamine C Capsule",
+    "price": "",
+    "page": 1
+  },
+  {
+    "sku": "SKU-Null",
+    "name": "Pack Testeur Parfum",
+    "price": "",
+    "page": 1
+  },
+  {
+    "sku": "SKU-5029",
+    "name": "KetoSlim Novice",
+    "price": "",
+    "page": 1
+  },
+  {
+    "sku": "SKU-Ultra",
+    "name": "Pack KetoSlim Ultra",
+    "price": "",
+    "page": 1
+  },
+  {
+    "sku": "SKU-ProMax",
+    "name": "Pack KetoSlim Pro Max",
+    "price": "",
+    "page": 1
+  },
+  {
+    "sku": "SKU-Pro",
+    "name": "Pack KetoSlim Pro",
+    "price": "",
+    "page": 1
+  },
+  {
+    "sku": "SKU-Basic",
+    "name": "Pack KetoSlim Basic",
+    "price": "",
+    "page": 1
+  },
+  {
+    "sku": "SKU-Korean",
+    "name": "Pack Korean Ginseng",
+    "price": "",
+    "page": 1
+  },
+  {
+    "sku": "SKU-00000000",
+    "name": "Pack Royal Figue",
+    "price": "",
+    "page": 1
+  },
+  {
+    "sku": "SKU-353",
+    "name": "Deo Roll On Vanilla",
+    "price": "",
+    "page": 1
+  },
+  {
+    "sku": "SKU-038",
+    "name": "Multivitamine & Mineral",
+    "price": "",
+    "page": 2
+  },
+  {
+    "sku": "SKU-039",
+    "name": "Oméga-3",
+    "price": "",
+    "page": 2
+  },
+  {
+    "sku": "SKU-040",
+    "name": "Vitamine D3+ K2",
+    "price": "",
+    "page": 2
+  },
+  {
+    "sku": "SKU-121212",
+    "name": "Sac ULTIMATE x20",
+    "price": "",
+    "page": 2
+  },
+  {
+    "sku": "SKU-214",
+    "name": "Gel Nettoyant Visage Eclaircissant",
+    "price": "",
+    "page": 2
+  },
+  {
+    "sku": "SKU-213",
+    "name": "Gel Nettoyant Visage Vitamine C",
+    "price": "",
+    "page": 2
+  },
+  {
+    "sku": "SKU-212",
+    "name": "Gel Nettoyant Visage Collagene",
+    "price": "",
+    "page": 2
+  },
+  {
+    "sku": "SKU-555",
+    "name": "Weight Gain Pro Max",
+    "price": "",
+    "page": 2
+  },
+  {
+    "sku": "SKU-289",
+    "name": "Baume A Lèvre Vanille",
+    "price": "",
+    "page": 2
+  },
+  {
+    "sku": "SKU-288",
+    "name": "Baume A Lèvre Coco",
+    "price": "",
+    "page": 3
+  },
+  {
+    "sku": "SKU-287",
+    "name": "Baume A Lèvre Fraise",
+    "price": "",
+    "page": 3
+  },
+  {
+    "sku": "SKU-5531",
+    "name": "TurboBurn20 Pro",
+    "price": "",
+    "page": 3
+  },
+  {
+    "sku": "SKU-331",
+    "name": "Eau De Parfum Femme Majesty Her",
+    "price": "",
+    "page": 3
+  },
+  {
+    "sku": "SKU-330",
+    "name": "Eau De Parfum Homme Majesty Him",
+    "price": "",
+    "page": 3
+  },
+  {
+    "sku": "SKU-316",
+    "name": "Spray Thermo Protecteur",
+    "price": "",
+    "page": 3
+  },
+  {
+    "sku": "SKU-315",
+    "name": "Fixateur De Maquillage",
+    "price": "",
+    "page": 3
+  },
+  {
+    "sku": "SKU-311",
+    "name": "Primer ULTMT",
+    "price": "",
+    "page": 3
+  },
+  {
+    "sku": "SKU-325",
+    "name": "Lash & Brow Grow",
+    "price": "",
+    "page": 3
+  },
+  {
+    "sku": "SKU-310",
+    "name": "Gel A Raser Pour Femme",
+    "price": "",
+    "page": 3
+  },
+  {
+    "sku": "SKU-5500",
+    "name": "Pack Anti-Chute",
+    "price": "",
+    "page": 3
+  },
+  {
+    "sku": "SKU-1790",
+    "name": "Lotion Anti-Chute",
+    "price": "",
+    "page": 3
+  },
+  {
+    "sku": "SKU-321",
+    "name": "Aprés Shampoing Anti-Chute",
+    "price": "",
+    "page": 4
+  },
+  {
+    "sku": "SKU-320",
+    "name": "Shampoing Anti-Chute",
+    "price": "",
+    "page": 4
+  },
+  {
+    "sku": "SKU-5516",
+    "name": "Pack Bébé",
+    "price": "",
+    "page": 4
+  },
+  {
+    "sku": "SKU-314",
+    "name": "Lotion Corps",
+    "price": "",
+    "page": 4
+  },
+  {
+    "sku": "SKU-313",
+    "name": "Gel Lavant Doux",
+    "price": "",
+    "page": 4
+  },
+  {
+    "sku": "SKU-5512",
+    "name": "Pack PushUp",
+    "price": "",
+    "page": 4
+  },
+  {
+    "sku": "SKU-323",
+    "name": "Serum PushUp",
+    "price": "",
+    "page": 4
+  },
+  {
+    "sku": "SKU-324",
+    "name": "Creme PushUp",
+    "price": "",
+    "page": 4
+  },
+  {
+    "sku": "SKU-307",
+    "name": "Serum Retinol",
+    "price": "",
+    "page": 4
+  },
+  {
+    "sku": "SKU-309",
+    "name": "Creme Yeux Eye Revive",
+    "price": "",
+    "page": 4
+  },
+  {
+    "sku": "SKU-308",
+    "name": "Serum Niacinamide",
+    "price": "",
+    "page": 4
+  },
+  {
+    "sku": "SKU-304",
+    "name": "Creme Eclaircissante Nuit",
+    "price": "",
+    "page": 4
+  },
+  {
+    "sku": "SKU-303",
+    "name": "Creme Eclaircissante Jour Anti Age SPF30",
+    "price": "",
+    "page": 5
+  },
+  {
+    "sku": "SKU-306",
+    "name": "Serum Vitamine C",
+    "price": "",
+    "page": 5
+  },
+  {
+    "sku": "SKU-302",
+    "name": "Creme Vitamine C Nuit",
+    "price": "",
+    "page": 5
+  },
+  {
+    "sku": "SKU-301",
+    "name": "Creme Vitamine C Jour SPF30",
+    "price": "",
+    "page": 5
+  },
+  {
+    "sku": "SKU-305",
+    "name": "Serum Collagene",
+    "price": "",
+    "page": 5
+  },
+  {
+    "sku": "SKU-300",
+    "name": "Creme Collagene Nuit Anti Age",
+    "price": "",
+    "page": 5
+  },
+  {
+    "sku": "SKU-299",
+    "name": "Creme Collagene Jour Anti Age SPF30",
+    "price": "",
+    "page": 5
+  },
+  {
+    "sku": "SKU-50002",
+    "name": "Pack Bright Clear",
+    "price": "",
+    "page": 5
+  },
+  {
+    "sku": "SKU-20203",
+    "name": "TurboKetoX30",
+    "price": "",
+    "page": 6
+  },
+  {
+    "sku": "SKU-1010",
+    "name": "TurboBurn20",
+    "price": "",
+    "page": 6
+  },
+  {
+    "sku": "SKU-317",
+    "name": "Huile Activateur De Pousse",
+    "price": "",
+    "page": 6
+  },
+  {
+    "sku": "SKU-318",
+    "name": "Masque Pousse De Cheveux",
+    "price": "",
+    "page": 6
+  },
+  {
+    "sku": "SKU-319",
+    "name": "Shampoing Activateur De Pousse",
+    "price": "",
+    "page": 6
+  },
+  {
+    "sku": "SKU-5511",
+    "name": "Pack Activateur De Pousse",
+    "price": "",
+    "page": 6
+  },
+  {
+    "sku": "SKU-223",
+    "name": "Savon Olive",
+    "price": "",
+    "page": 6
+  },
+  {
+    "sku": "SKU-224",
+    "name": "Savon Nila Bleu",
+    "price": "",
+    "page": 6
+  },
+  {
+    "sku": "SKU-606",
+    "name": "Diffuseur Huiles Essentielles",
+    "price": "",
+    "page": 6
+  },
+  {
+    "sku": "SKU- 602",
+    "name": "Huile Essentielle Girofle",
+    "price": "",
+    "page": 6
+  },
+  {
+    "sku": "SKU- 601",
+    "name": "Huile Essentielle Lavande",
+    "price": "",
+    "page": 6
+  },
+  {
+    "sku": "SKU- 605",
+    "name": "Huile Essentielle Citron",
+    "price": "",
+    "page": 6
+  },
+  {
+    "sku": "SKU- 603",
+    "name": "Huile Essentielle Arbre A Thé",
+    "price": "",
+    "page": 7
+  },
+  {
+    "sku": "SKU- 600",
+    "name": "Huile Essentielle Menthe Poivrée",
+    "price": "",
+    "page": 7
+  },
+  {
+    "sku": "SKU-3006",
+    "name": "LIP OIL ULTMT 6",
+    "price": "",
+    "page": 7
+  },
+  {
+    "sku": "SKU-3005",
+    "name": "LIP OIL ULTMT 5",
+    "price": "",
+    "page": 7
+  },
+  {
+    "sku": "SKU-3004",
+    "name": "LIP OIL ULTMT 4",
+    "price": "",
+    "page": 7
+  },
+  {
+    "sku": "SKU-3003",
+    "name": "LIP OIL ULTMT 3",
+    "price": "",
+    "page": 7
+  },
+  {
+    "sku": "SKU-3002",
+    "name": "LIP OIL ULTMT 2",
+    "price": "",
+    "page": 7
+  },
+  {
+    "sku": "SKU-3001",
+    "name": "LIP OIL ULTMT 1",
+    "price": "",
+    "page": 7
+  },
+  {
+    "sku": "SKU-222",
+    "name": "Deo Roll On Citron",
+    "price": "",
+    "page": 7
+  },
+  {
+    "sku": "SKU-221",
+    "name": "STRAWBERRY SHOWER GEL",
+    "price": "",
+    "page": 7
+  },
+  {
+    "sku": "SKU-10041",
+    "name": "Shaker Ultimate",
+    "price": "",
+    "page": 7
+  },
+  {
+    "sku": "SKU-5510",
+    "name": "Pack Capillaire Detox +",
+    "price": "",
+    "page": 8
+  },
+  {
+    "sku": "SKU-5509",
+    "name": "Pack Capillaire Detox",
+    "price": "",
+    "page": 8
+  },
+  {
+    "sku": "SKU-294",
+    "name": "Masque Detox Cheveux",
+    "price": "",
+    "page": 8
+  },
+  {
+    "sku": "SKU-293",
+    "name": "Shampooing Detox",
+    "price": "",
+    "page": 8
+  },
+  {
+    "sku": "SKU-286",
+    "name": "Exfoliant Au Café",
+    "price": "",
+    "page": 8
+  },
+  {
+    "sku": "SKU-282",
+    "name": "HOME FRAGRANCE White Vanilla",
+    "price": "",
+    "page": 8
+  },
+  {
+    "sku": "SKU-281",
+    "name": "HOME FRAGRANCE Imperial Oud",
+    "price": "",
+    "page": 9
+  },
+  {
+    "sku": "SKU-285",
+    "name": "Air Freshener Tropical",
+    "price": "",
+    "page": 9
+  },
+  {
+    "sku": "SKU-284",
+    "name": "Air Freshener Ocean",
+    "price": "",
+    "page": 9
+  },
+  {
+    "sku": "SKU-283",
+    "name": "Air Freshener Royal Velvet",
+    "price": "",
+    "page": 9
+  },
+  {
+    "sku": "SKU-274",
+    "name": "Eau De Parfum Homme Majesty",
+    "price": "",
+    "page": 9
+  },
+  {
+    "sku": "SKU-278",
+    "name": "Eau De Parfum Homme Majesty Air",
+    "price": "",
+    "page": 9
+  },
+  {
+    "sku": "SKU-279",
+    "name": "Eau De Parfum Homme Majesty Sport",
+    "price": "",
+    "page": 9
+  },
+  {
+    "sku": "SKU-291",
+    "name": "Apres Shampoing Lissant Sans Sulfate",
+    "price": "",
+    "page": 9
+  },
+  {
+    "sku": "SKU-5508",
+    "name": "Pack Traitement Complet Sans Sulfat Sans Paraben",
+    "price": "",
+    "page": 9
+  },
+  {
+    "sku": "SKU-290",
+    "name": "Shampoing Lissant Sans Sulfate",
+    "price": "",
+    "page": 9
+  },
+  {
+    "sku": "SKU-292",
+    "name": "Harmony Collection Supreme N°05 EDP",
+    "price": "",
+    "page": 9
+  },
+  {
+    "sku": "SKU-000",
+    "name": "Gift Box",
+    "price": "",
+    "page": 10
+  },
+  {
+    "sku": "SKU-0341",
+    "name": "GREEN TEA",
+    "price": "",
+    "page": 10
+  },
+  {
+    "sku": "SKU-020",
+    "name": "GARCINIA+",
+    "price": "",
+    "page": 10
+  },
+  {
+    "sku": "SKU-5022",
+    "name": "Pack Green Tea",
+    "price": "",
+    "page": 10
+  },
+  {
+    "sku": "SKU-5021",
+    "name": "C21 Pack Slimming ULTRA",
+    "price": "",
+    "page": 10
+  },
+  {
+    "sku": "SKU-5020",
+    "name": "C21 Pack Slimming Pro Max +",
+    "price": "",
+    "page": 10
+  },
+  {
+    "sku": "SKU-5019",
+    "name": "C21 Pack Slimming Pro Max",
+    "price": "",
+    "page": 10
+  },
+  {
+    "sku": "SKU-5018",
+    "name": "C21 Pack Slimming Pro",
+    "price": "",
+    "page": 10
+  },
+  {
+    "sku": "SKU-5017",
+    "name": "C21 Pack Slimming Novice",
+    "price": "",
+    "page": 10
+  },
+  {
+    "sku": "SKU-5016",
+    "name": "New Gain Pack",
+    "price": "",
+    "page": 11
+  },
+  {
+    "sku": "SKU-027",
+    "name": "Whey Protein",
+    "price": "",
+    "page": 12
+  },
+  {
+    "sku": "SKU-269",
+    "name": "Harmony Collection Sensation N°04 EDP",
+    "price": "",
+    "page": 12
+  },
+  {
+    "sku": "SKU-5015",
+    "name": "Herbal Mommy Detox",
+    "price": "",
+    "page": 12
+  },
+  {
+    "sku": "SKU-5506",
+    "name": "Pack Homme Majesty",
+    "price": "",
+    "page": 12
+  },
+  {
+    "sku": "SKU-277",
+    "name": "Baume Après Rasage Zinc",
+    "price": "",
+    "page": 12
+  },
+  {
+    "sku": "SKU-276",
+    "name": "Gel Douche Cheveux & Corps Zinc",
+    "price": "",
+    "page": 12
+  },
+  {
+    "sku": "SKU-275",
+    "name": "Shampoing Antipelliculaire Zinc",
+    "price": "",
+    "page": 12
+  },
+  {
+    "sku": "SKU-246",
+    "name": "Vanilla Blossom Brume",
+    "price": "",
+    "page": 13
+  },
+  {
+    "sku": "SKU-248",
+    "name": "Flowers Petals Brume",
+    "price": "",
+    "page": 13
+  },
+  {
+    "sku": "SKU-241",
+    "name": "Deo Roll On Ocean",
+    "price": "",
+    "page": 13
+  },
+  {
+    "sku": "SKU-2400",
+    "name": "Deo Roll On Aloe Vera",
+    "price": "",
+    "page": 13
+  },
+  {
+    "sku": "SKU-242",
+    "name": "Vanilla Shower Gel",
+    "price": "",
+    "page": 13
+  },
+  {
+    "sku": "SKU-243",
+    "name": "Apple Shower Gel",
+    "price": "",
+    "page": 13
+  },
+  {
+    "sku": "SKU-5505",
+    "name": "Premium Argan Pack 1",
+    "price": "",
+    "page": 14
+  },
+  {
+    "sku": "SKU-240",
+    "name": "Premium Argan Apres Shampooing",
+    "price": "",
+    "page": 14
+  },
+  {
+    "sku": "SKU-239",
+    "name": "Premium Argan Shampooing",
+    "price": "",
+    "page": 14
+  },
+  {
+    "sku": "SKU-237",
+    "name": "Premium Argan Oil",
+    "price": "",
+    "page": 14
+  },
+  {
+    "sku": "SKU-5504",
+    "name": "Pack Figue de Barbarie",
+    "price": "",
+    "page": 14
+  },
+  {
+    "sku": "SKU-211",
+    "name": "Gel Nettoyant Visage",
+    "price": "",
+    "page": 14
+  },
+  {
+    "sku": "SKU-216",
+    "name": "Gel Intime",
+    "price": "",
+    "page": 14
+  },
+  {
+    "sku": "SKU-5008",
+    "name": "Pack Aphrodisiaque",
+    "price": "",
+    "page": 15
+  },
+  {
+    "sku": "SKU-003",
+    "name": "Maca Plus 60 CAPSULES",
+    "price": "",
+    "page": 15
+  },
+  {
+    "sku": "SKU-5006",
+    "name": "Pack Confort",
+    "price": "",
+    "page": 15
+  },
+  {
+    "sku": "SKU-018",
+    "name": "Colon Relax +",
+    "price": "",
+    "page": 15
+  },
+  {
+    "sku": "SKU-016",
+    "name": "Total Confort",
+    "price": "",
+    "page": 15
+  },
+  {
+    "sku": "SKU-5005",
+    "name": "Weight Gain +",
+    "price": "",
+    "page": 15
+  },
+  {
+    "sku": "SKU-5501",
+    "name": "Pack Ultimate Calm",
+    "price": "",
+    "page": 15
+  },
+  {
+    "sku": "SKU-5004",
+    "name": "Weight Control Pack",
+    "price": "",
+    "page": 16
+  },
+  {
+    "sku": "SKU-029",
+    "name": "Collagene Ultimate",
+    "price": "",
+    "page": 16
+  },
+  {
+    "sku": "SKU-006",
+    "name": "Green Coffee Powder 180g",
+    "price": "",
+    "page": 16
+  },
+  {
+    "sku": "SKU-5002",
+    "name": "Pack Colon Relax +",
+    "price": "",
+    "page": 16
+  },
+  {
+    "sku": "SKU-5000",
+    "name": "Pack Immunité Boost",
+    "price": "",
+    "page": 17
+  }
+]
