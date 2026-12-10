@@ -4,7 +4,7 @@ import { supabaseAdmin } from "@/lib/supabase-admin";
 export async function GET() {
   if (!supabaseAdmin) return NextResponse.json({ wilayas: [] }, { status: 500 });
   
-  // استخدام العمود 'name' بدلاً من 'wilaya_name_arabic'
+  // استخدام العمود 'name' (لأننا قمنا بإعادة تسميته في قاعدة البيانات)
   const { data, error } = await supabaseAdmin
     .from("wilayas")
     .select("wilaya_id, name, wilaya_name_latin")
@@ -22,7 +22,6 @@ export async function POST(req: NextRequest) {
   if (!supabaseAdmin) return NextResponse.json({ error: "Server error" }, { status: 500 });
   const body = await req.json();
   
-  // إضافة ولاية جديدة باستخدام العمود 'name'
   const { error } = await supabaseAdmin
     .from("wilayas")
     .insert({ name: body.name, wilaya_name_latin: body.name, is_active: true });
