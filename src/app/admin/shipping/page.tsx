@@ -113,16 +113,16 @@ export default function AdminShippingPage() {
     fetchAll();
   };
 
-  if (loading) return <div style={{ textAlign: "center", padding: "40px" }}>جاري التحميل...</div>;
+  if (loading) return <div style={{ textAlign: "center", padding: "40px", color: "#2f101e" }}>جاري التحميل...</div>;
 
   return (
-    <div>
+    <div style={{ color: "#2f101e" }}> {/* لون النص الأساسي داكن */}
       {/* Tabs */}
       <div style={{ display: "flex", gap: "8px", marginBottom: "20px", flexWrap: "wrap" }}>
-        <button onClick={() => setTab("wilayas")} style={{ padding: "10px 20px", borderRadius: "8px", fontWeight: 700, background: tab === "wilayas" ? "#4a1c2e" : "#fffaf3", color: tab === "wilayas" ? "#fff" : "#4a1c2e" }}>الولايات ({wilayas.length})</button>
-        <button onClick={() => setTab("communes")} style={{ padding: "10px 20px", borderRadius: "8px", fontWeight: 700, background: tab === "communes" ? "#4a1c2e" : "#fffaf3", color: tab === "communes" ? "#fff" : "#4a1c2e" }}>البلديات ({communes.length})</button>
-        <button onClick={() => setTab("methods")} style={{ padding: "10px 20px", borderRadius: "8px", fontWeight: 700, background: tab === "methods" ? "#4a1c2e" : "#fffaf3", color: tab === "methods" ? "#fff" : "#4a1c2e" }}>طرق التوصيل ({methods.length})</button>
-        <button onClick={() => setTab("companies")} style={{ padding: "10px 20px", borderRadius: "8px", fontWeight: 700, background: tab === "companies" ? "#4a1c2e" : "#fffaf3", color: tab === "companies" ? "#fff" : "#4a1c2e" }}>الشركات ({companies.length})</button>
+        <button onClick={() => setTab("wilayas")} style={{ padding: "10px 20px", borderRadius: "8px", fontWeight: 700, background: tab === "wilayas" ? "#4a1c2e" : "#fffaf3", color: tab === "wilayas" ? "#fff" : "#4a1c2e", cursor: "pointer", border: "1px solid #4a1c2e" }}>الولايات ({wilayas.length})</button>
+        <button onClick={() => setTab("communes")} style={{ padding: "10px 20px", borderRadius: "8px", fontWeight: 700, background: tab === "communes" ? "#4a1c2e" : "#fffaf3", color: tab === "communes" ? "#fff" : "#4a1c2e", cursor: "pointer", border: "1px solid #4a1c2e" }}>البلديات ({communes.length})</button>
+        <button onClick={() => setTab("methods")} style={{ padding: "10px 20px", borderRadius: "8px", fontWeight: 700, background: tab === "methods" ? "#4a1c2e" : "#fffaf3", color: tab === "methods" ? "#fff" : "#4a1c2e", cursor: "pointer", border: "1px solid #4a1c2e" }}>طرق التوصيل ({methods.length})</button>
+        <button onClick={() => setTab("companies")} style={{ padding: "10px 20px", borderRadius: "8px", fontWeight: 700, background: tab === "companies" ? "#4a1c2e" : "#fffaf3", color: tab === "companies" ? "#fff" : "#4a1c2e", cursor: "pointer", border: "1px solid #4a1c2e" }}>الشركات ({companies.length})</button>
       </div>
 
       {/* Wilayas */}
@@ -133,15 +133,15 @@ export default function AdminShippingPage() {
             <input type="file" accept=".csv" onChange={(e) => handleCsvUpload(e, "wilayas")} disabled={uploading} style={{ display: "none" }} id="csv-wilayas" />
             <label htmlFor="csv-wilayas" style={{ background: "#d49873", color: "#fff", padding: "10px 20px", borderRadius: "8px", cursor: "pointer" }}>{uploading ? "جاري..." : "استيراد (CSV)"}</label>
           </div>
-          <table style={{ width: "100%", background: "#fffaf3", borderRadius: "10px" }}>
-            <thead><tr style={{ background: "#4a1c2e", color: "#fff" }}><th>الاسم</th><th>إجراءات</th></tr></thead>
+          <table style={{ width: "100%", background: "#fffaf3", borderRadius: "10px", borderCollapse: "collapse", color: "#2f101e" }}>
+            <thead><tr style={{ background: "#4a1c2e", color: "#fff" }}><th style={{ padding: "12px", textAlign: "right" }}>الاسم</th><th style={{ padding: "12px", textAlign: "right" }}>إجراءات</th></tr></thead>
             <tbody>
               {wilayas.map((w) => (
-                <tr key={w.wilaya_id}>
-                  <td style={{ padding: "10px" }}>{w.wilaya_name_arabic}</td>
-                  <td style={{ padding: "10px" }}>
-                    <button onClick={() => openEdit("wilaya", w)} style={{ margin: "5px" }}>تعديل</button>
-                    <button onClick={() => handleDelete("wilaya", w.wilaya_id)} style={{ margin: "5px", color: "red" }}>حذف</button>
+                <tr key={w.wilaya_id} style={{ borderBottom: "1px solid #e8cba6" }}>
+                  <td style={{ padding: "12px", fontWeight: 700, color: "#2f101e" }}>{w.wilaya_name_arabic}</td>
+                  <td style={{ padding: "12px" }}>
+                    <button onClick={() => openEdit("wilaya", w)} style={{ margin: "5px", background: "#d49873", color: "#fff", padding: "5px 12px", borderRadius: "6px", cursor: "pointer" }}>تعديل</button>
+                    <button onClick={() => handleDelete("wilaya", w.wilaya_id)} style={{ margin: "5px", background: "#a33", color: "#fff", padding: "5px 12px", borderRadius: "6px", cursor: "pointer" }}>حذف</button>
                   </td>
                 </tr>
               ))}
@@ -158,16 +158,16 @@ export default function AdminShippingPage() {
             <input type="file" accept=".csv" onChange={(e) => handleCsvUpload(e, "communes")} disabled={uploading} style={{ display: "none" }} id="csv-communes" />
             <label htmlFor="csv-communes" style={{ background: "#d49873", color: "#fff", padding: "10px 20px", borderRadius: "8px", cursor: "pointer" }}>{uploading ? "جاري..." : "استيراد (CSV)"}</label>
           </div>
-          <table style={{ width: "100%", background: "#fffaf3", borderRadius: "10px" }}>
-            <thead><tr style={{ background: "#4a1c2e", color: "#fff" }}><th>البلدية</th><th>الولاية</th><th>إجراءات</th></tr></thead>
+          <table style={{ width: "100%", background: "#fffaf3", borderRadius: "10px", borderCollapse: "collapse", color: "#2f101e" }}>
+            <thead><tr style={{ background: "#4a1c2e", color: "#fff" }}><th style={{ padding: "12px", textAlign: "right" }}>البلدية</th><th style={{ padding: "12px", textAlign: "right" }}>الولاية</th><th style={{ padding: "12px", textAlign: "right" }}>إجراءات</th></tr></thead>
             <tbody>
               {communes.slice(0, 100).map((c) => (
-                <tr key={c.commune_id}>
-                  <td style={{ padding: "10px" }}>{c.commune_name_arabic}</td>
-                  <td style={{ padding: "10px" }}>{c.wilayas?.wilaya_name_arabic || c.wilaya_id}</td>
-                  <td style={{ padding: "10px" }}>
-                    <button onClick={() => openEdit("commune", c)}>تعديل</button>
-                    <button onClick={() => handleDelete("commune", c.commune_id)} style={{ color: "red" }}>حذف</button>
+                <tr key={c.commune_id} style={{ borderBottom: "1px solid #e8cba6" }}>
+                  <td style={{ padding: "12px", fontWeight: 700, color: "#2f101e" }}>{c.commune_name_arabic}</td>
+                  <td style={{ padding: "12px", color: "#6c4654" }}>{c.wilayas?.wilaya_name_arabic || c.wilaya_id}</td>
+                  <td style={{ padding: "12px" }}>
+                    <button onClick={() => openEdit("commune", c)} style={{ background: "#d49873", color: "#fff", padding: "5px 12px", borderRadius: "6px", cursor: "pointer" }}>تعديل</button>
+                    <button onClick={() => handleDelete("commune", c.commune_id)} style={{ background: "#a33", color: "#fff", padding: "5px 12px", borderRadius: "6px", cursor: "pointer" }}>حذف</button>
                   </td>
                 </tr>
               ))}
@@ -176,21 +176,21 @@ export default function AdminShippingPage() {
         </div>
       )}
 
-      {/* طرق التوصيل والشركات (تم اختصارها لتوفير المساحة، هي تعمل بنفس الطريقة) */}
-      {tab === "methods" && <div>طرق التوصيل (قيد التحديث)</div>}
-      {tab === "companies" && <div>الشركات (قيد التحديث)</div>}
+      {/* طرق التوصيل والشركات (تم اختصارها) */}
+      {tab === "methods" && <div style={{ background: "#fffaf3", padding: "20px", borderRadius: "10px" }}>طرق التوصيل (قيد التحديث)</div>}
+      {tab === "companies" && <div style={{ background: "#fffaf3", padding: "20px", borderRadius: "10px" }}>الشركات (قيد التحديث)</div>}
 
       {/* Modal */}
       {showModal && (
         <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.5)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-          <div style={{ background: "#fff", padding: "20px", borderRadius: "10px", width: "400px" }}>
+          <div style={{ background: "#fff", padding: "20px", borderRadius: "10px", width: "400px", color: "#2f101e" }}>
             <h3>{editingId ? "تعديل" : "إضافة"} {modalType}</h3>
             <form onSubmit={handleSubmit}>
-              {modalType === "wilaya" && <input type="text" placeholder="اسم الولاية" value={form.wilaya_name_arabic || ""} onChange={(e) => setForm({ ...form, wilaya_name_arabic: e.target.value })} />}
+              {modalType === "wilaya" && <input type="text" placeholder="اسم الولاية" value={form.wilaya_name_arabic || ""} onChange={(e) => setForm({ ...form, wilaya_name_arabic: e.target.value })} style={{ width: "100%", padding: "10px", marginBottom: "10px", color: "#2f101e" }} />}
               {modalType === "commune" && (
                 <>
-                  <input type="text" placeholder="اسم البلدية" value={form.commune_name_arabic || ""} onChange={(e) => setForm({ ...form, commune_name_arabic: e.target.value })} />
-                  <select value={form.wilaya_id} onChange={(e) => setForm({ ...form, wilaya_id: Number(e.target.value) })}>
+                  <input type="text" placeholder="اسم البلدية" value={form.commune_name_arabic || ""} onChange={(e) => setForm({ ...form, commune_name_arabic: e.target.value })} style={{ width: "100%", padding: "10px", marginBottom: "10px", color: "#2f101e" }} />
+                  <select value={form.wilaya_id} onChange={(e) => setForm({ ...form, wilaya_id: Number(e.target.value) })} style={{ width: "100%", padding: "10px", marginBottom: "10px", color: "#2f101e" }}>
                     {wilayas.map((w) => <option key={w.wilaya_id} value={w.wilaya_id}>{w.wilaya_name_arabic}</option>)}
                   </select>
                 </>
