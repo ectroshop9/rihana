@@ -16,11 +16,13 @@ interface ShippingMethod {
 }
 
 export default function AdminShippingPage() {
-  const [tab, setTab] = useState<"wilayas" | "methods" | "companies">("wilayas");
+  // تمت إضافة تبويب "communes"
+  const [tab, setTab] = useState<"wilayas" | "methods" | "companies" | "communes">("wilayas");
   const [wilayas, setWilayas] = useState<Wilaya[]>([]);
   const [companies, setCompanies] = useState<Company[]>([]);
   const [methods, setMethods] = useState<ShippingMethod[]>([]);
   const [loading, setLoading] = useState(true);
+  const [uploading, setUploading] = useState(false);
 
   const [showModal, setShowModal] = useState(false);
   const [modalType, setModalType] = useState<"wilaya" | "company" | "method">("wilaya");
@@ -43,6 +45,32 @@ export default function AdminShippingPage() {
   };
 
   useEffect(() => { fetchAll(); }, []);
+
+  const handleCsvUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setUploading(true);
+    const formData = new FormData();
+    formData.append("file", file);
+
+    try {
+      const res = await fetch("/api/admin/upload-communes", {
+        method: "POST",
+        body: formData,
+      });
+      const data = await res.json();
+      if (res.ok) {
+        alert(`تم استيراد ${data.count} بلدية بنجاح!`);
+      } else {
+        alert(data.error || "حدث خطأ أثناء الاستيراد");
+      }
+    } catch (err) {
+      alert("حدث خطأ في الاتصال");
+    } finally {
+      setUploading(false);
+    }
+  };
 
   const openAdd = (type: "wilaya" | "company" | "method") => {
     setModalType(type);
@@ -103,11 +131,14 @@ export default function AdminShippingPage() {
         <button onClick={() => setTab("companies")} style={{ padding: "10px 20px", borderRadius: "8px", fontWeight: 700, background: tab === "companies" ? "#4a1c2e" : "#fffaf3", color: tab === "companies" ? "#fff" : "#4a1c2e", cursor: "pointer", border: "1px solid #4a1c2e" }}>
           الشركات ({companies.length})
         </button>
+        <button onClick={() => setTab("communes")} style={{ padding: "10px 20px", borderRadius: "8px", fontWeight: 700, background: tab === "communes" ? "#4a1c2e" : "#fffaf3", color: tab === "communes" ? "#fff" : "#4a1c2e", cursor: "pointer", border: "1px solid #4a1c2e" }}>
+          استيراد البلديات (CSV)
+        </button>
       </div>
 
-      {/* Wilayas Tab */}
+      {/* ... (بقية تبويبات الولايات والشركات والطرق كما هي) ... */}
       {tab === "wilayas" && (
-        <div>
+         <div>
           <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: "12px" }}>
             <button onClick={() => openAdd("wilaya")} style={{ background: "#4a1c2e", color: "#fff", padding: "10px 20px", borderRadius: "8px", fontWeight: 700, cursor: "pointer" }}>+ إضافة ولاية</button>
           </div>
@@ -137,7 +168,6 @@ export default function AdminShippingPage() {
         </div>
       )}
 
-      {/* Methods Tab */}
       {tab === "methods" && (
         <div>
           <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: "12px" }}>
@@ -175,7 +205,6 @@ export default function AdminShippingPage() {
         </div>
       )}
 
-      {/* Companies Tab */}
       {tab === "companies" && (
         <div>
           <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: "12px" }}>
@@ -207,7 +236,27 @@ export default function AdminShippingPage() {
         </div>
       )}
 
-      {/* Modal */}
+      {/* استيراد البلديات CSV */}
+      {tab === "communes" && (
+        <div style={{ background: "#fffaf3", borderRadius: "16px", padding: "24px", boxShadow: "0 4px 12px rgba(0,0,0,0.05)", textAlign: "center" }}>
+          <h2 style={{ fontSize: "1.2rem", fontWeight: 800, color: "#2f101e", marginBottom: "12px" }}>استيراد البلديات من ملف CSV</h2>
+          <p style={{ fontSize: "0.9rem", color: "#6c4654", marginBottom: "20px" }}>قم برفع ملف CSV يحتوي على البلديات (يجب أن تكون الأعمدة: commune_id, wilaya_id, commune_name_arabic, commune_name_latin).</p>
+          
+          <input
+            type="file"
+            accept=".csv"
+            onChange={handleCsvUpload}
+            disabled={uploading}
+            style={{ display: "none" }}
+            id="csv-upload"
+          />
+          <label htmlFor="csv-upload" style={{ background: "#4a1c2e", color: "#fff", padding: "12px 24px", borderRadius: "8px", fontWeight: 700, cursor: "pointer", display: "inline-block" }}>
+            {uploading ? "جاري الاستيراد..." : "اختر ملف CSV"}
+          </label>
+        </div>
+      )}
+
+      {/* Modal (نفس الكود السابق) */}
       {showModal && (
         <div onClick={() => setShowModal(false)} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.5)", zIndex: 100, display: "flex", alignItems: "center", justifyContent: "center", padding: "20px" }}>
           <div onClick={(e) => e.stopPropagation()} style={{ background: "#fffaf3", borderRadius: "16px", padding: "24px", maxWidth: "500px", width: "100%", color: "#2f101e" }}>
