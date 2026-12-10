@@ -13,21 +13,30 @@ export async function POST(req: NextRequest) {
   
   return new Promise((resolve) => {
     Papa.parse(text, {
-      header: true,
+      header: false, // <--- تعطيل العناوين، سنقرأ الأعمدة بالترتيب
       skipEmptyLines: true,
       complete: async (results) => {
-        const communes = results.data.map((row: any) => ({
-          commune_id: Number(row.commune_id),
-          wilaya_id: Number(row.wilaya_id),
-          commune_name_arabic: row.commune_name_arabic,
-          commune_name_latin: row.commune_name_latin,
-        })).filter(c => !isNaN(c.commune_id) && !isNaN(c.wilaya_id));
+        // تصفية الأسطر الفارغة أو التي لا تحتوي على 4 أعمدة
+        const rows = results.data.filter((row: any) => row.length >= 4 && row[0] && row[1]);
 
-        if (communes.length === 0) {
-          resolve(NextResponse.json({ error: "الملف فارغ أو غير صالح" }, { status: 400 }));
+        if (rows.length === 0) {
+          resolve(NextResponse.json({ error: "الملف لا يحتوي على بيانات صالحة" }, { status: 400 }));
           return;
         }
 
+        const communes = rows.map((row: any) => ({
+          commune_id: Number(row[0]),      // العمود الأول: رقم البلدية
+          wilaya_id: Number(row[1]),       // العمود الثاني: رقم الولاية
+          commune_name_arabic: row[2],     // العمود الثالث: الاسم بالعربية
+          commune_name_latin: row[3],      // العمود الرابع: الاسم باللاتينية
+        })).filter(c => !isNaN(c.commune_id) && !isNaN(c.wilaya_id));
+
+        if (communes.length === 0) {
+          resolve(NextResponse.json({ error: "لم يتم العثور على بيانات صالحة بعد المعالجة" }, { status: 400 }));
+          return;
+        }
+
+        // استخدام upsert لتجنب التكرار
         const { error } = await supabaseAdmin.from("communes").upsert(communes, { onConflict: "commune_id" });
         
         if (error) {
