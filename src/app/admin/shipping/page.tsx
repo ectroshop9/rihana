@@ -128,7 +128,7 @@ export default function AdminShippingPage() {
       {/* Wilayas */}
       {tab === "wilayas" && (
         <div>
-          <div style={{ display: "flex", gap: "10px", marginBottom: "12px" }}>
+          <div style={{ display: "flex", gap: "10px", marginBottom: "12px", justifyContent: "flex-end" }}>
             <button onClick={() => openAdd("wilaya")} style={{ background: "#4a1c2e", color: "#fff", padding: "10px 20px", borderRadius: "8px" }}>+ إضافة ولاية</button>
             <input type="file" accept=".csv" onChange={(e) => handleCsvUpload(e, "wilayas")} disabled={uploading} style={{ display: "none" }} id="csv-wilayas" />
             <label htmlFor="csv-wilayas" style={{ background: "#d49873", color: "#fff", padding: "10px 20px", borderRadius: "8px", cursor: "pointer" }}>{uploading ? "جاري..." : "استيراد (CSV)"}</label>
@@ -153,7 +153,7 @@ export default function AdminShippingPage() {
       {/* Communes */}
       {tab === "communes" && (
         <div>
-          <div style={{ display: "flex", gap: "10px", marginBottom: "12px" }}>
+          <div style={{ display: "flex", gap: "10px", marginBottom: "12px", justifyContent: "flex-end" }}>
             <button onClick={() => openAdd("commune")} style={{ background: "#4a1c2e", color: "#fff", padding: "10px 20px", borderRadius: "8px" }}>+ إضافة بلدية</button>
             <input type="file" accept=".csv" onChange={(e) => handleCsvUpload(e, "communes")} disabled={uploading} style={{ display: "none" }} id="csv-communes" />
             <label htmlFor="csv-communes" style={{ background: "#d49873", color: "#fff", padding: "10px 20px", borderRadius: "8px", cursor: "pointer" }}>{uploading ? "جاري..." : "استيراد (CSV)"}</label>
