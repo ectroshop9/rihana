@@ -31,13 +31,9 @@ interface Wilaya {
   name: string;
 }
 
-interface ShippingMethod {
-  id: number;
-  wilaya_id: number;
-  company: string;
-  delivery_type: "home" | "office";
-  fee: number;
-  estimated_days: string;
+interface Commune {
+  commune_id: number;
+  commune_name_arabic: string;
 }
 
 export default function ProductPage() {
@@ -56,9 +52,9 @@ export default function ProductPage() {
   const [phone, setPhone] = useState("");
   const [wilayas, setWilayas] = useState<Wilaya[]>([]);
   const [selectedWilaya, setSelectedWilaya] = useState<number | null>(null);
-  const [shippingMethods, setShippingMethods] = useState<ShippingMethod[]>([]);
-  const [selectedShipping, setSelectedShipping] = useState<number | null>(null);
-  const [address, setAddress] = useState("");
+  const [communes, setCommunes] = useState<Commune[]>([]);
+  const [selectedCommune, setSelectedCommune] = useState<number | null>(null);
+  const [addressDetails, setAddressDetails] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
   const id = params?.id as string;
@@ -102,6 +98,7 @@ export default function ProductPage() {
     fetchProduct();
   }, [id]);
 
+  // جلب الولايات
   useEffect(() => {
     const fetchWilayas = async () => {
       const { data } = await supabase.from("wilayas").select("id, name").eq("is_active", true).order("id");
@@ -110,41 +107,37 @@ export default function ProductPage() {
     fetchWilayas();
   }, []);
 
+  // جلب البلديات
   useEffect(() => {
     if (!selectedWilaya) {
-      setShippingMethods([]);
-      setSelectedShipping(null);
+      setCommunes([]);
+      setSelectedCommune(null);
       return;
     }
-    const fetchShipping = async () => {
+    const fetchCommunes = async () => {
       const { data } = await supabase
-        .from("shipping_methods")
-        .select("id, wilaya_id, company, delivery_type, fee, estimated_days")
+        .from("communes")
+        .select("commune_id, commune_name_arabic")
         .eq("wilaya_id", selectedWilaya)
-        .eq("is_active", true);
-      if (data) {
-        setShippingMethods(data);
-        if (data.length > 0) setSelectedShipping(data[0].id);
-      }
+        .order("commune_name_arabic");
+      if (data) setCommunes(data);
     };
-    fetchShipping();
+    fetchCommunes();
   }, [selectedWilaya]);
-
-  const selectedMethod = shippingMethods.find((m) => m.id === selectedShipping);
-  const shippingFee = 0;
-  const total = product ? product.price + shippingFee : 0;
 
   const handleOrder = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!product) return;
-    if (!name.trim() || !phone.trim() || !address.trim() || !selectedWilaya || !selectedShipping) {
-      showToast("يرجى ملء جميع الحقول المطلوبة");
+    if (!name.trim() || !phone.trim() || !selectedWilaya || !selectedCommune) {
+      showToast("يرجى ملء جميع الحقول المطلوبة (الاسم، الهاتف، الولاية، البلدية)");
       return;
     }
 
     setSubmitting(true);
 
     const wilayaObj = wilayas.find((w) => w.id === selectedWilaya);
+    const communeObj = communes.find((c) => c.commune_id === selectedCommune);
+    const fullAddress = `${communeObj?.commune_name_arabic} - ${addressDetails}`;
 
     const items = [{
       product_id: product.id,
@@ -160,15 +153,15 @@ export default function ProductPage() {
         customer_id: user?.id || null,
         customer_name: name.trim(),
         phone: phone.trim(),
-        shipping_method_id: selectedShipping,
+        shipping_method_id: 1,
         wilaya_name: wilayaObj?.name || "",
-        company_name: selectedMethod?.company || "",
-        delivery_type: selectedMethod?.delivery_type || "home",
-        address: address.trim(),
+        company_name: "Yalidine",
+        delivery_type: "home",
+        address: fullAddress,
         subtotal: product.price,
-        shipping_fee: shippingFee,
+        shipping_fee: 0,
         discount: 0,
-        total: total,
+        total: product.price,
         items,
       }),
     });
@@ -192,7 +185,7 @@ export default function ProductPage() {
           تم تسجيل طلبك رقم <strong>#{orderNumber}</strong> بنجاح. سيتصل بك فريقنا لتأكيد التوصيل إلى <strong>{wilayaObj?.name}</strong>.
         </p>
         <div style={{ background: "#f9eedf", padding: "12px", borderRadius: "12px", marginBottom: "16px", fontWeight: 700 }}>
-          المبلغ المطلوب عند الاستلام: {total.toLocaleString("fr-DZ")} دج
+          المبلغ المطلوب عند الاستلام: {product.price.toLocaleString("fr-DZ")} دج
         </div>
         <button type="button" className="rose-pill-btn" style={{ padding: "10px 26px" }} onClick={closeAllOverlays}>مواصلة التسوق</button>
       </div>
@@ -201,126 +194,55 @@ export default function ProductPage() {
     showToast(`تم تسجيل طلبك #${orderNumber} بنجاح`);
   };
 
-  if (loading) {
-    return (
-      <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", background: "#f5eadd" }}>
-        <p style={{ fontSize: "1.1rem", fontWeight: 700, color: "#4a1c2e" }}>جاري التحميل...</p>
-      </div>
-    );
-  }
-
-  if (notFound || !product) {
-    return (
-      <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", background: "#f5eadd", padding: "20px", textAlign: "center" }}>
-        <h1 style={{ fontSize: "1.5rem", fontWeight: 800, color: "#2f101e", marginBottom: "12px" }}>المنتج غير موجود</h1>
-        <p style={{ fontSize: "0.95rem", color: "#6c4654", marginBottom: "20px" }}>ربما تم حذف المنتج أو أن الرابط غير صحيح.</p>
-        <a href="/" style={{ background: "#4a1c2e", color: "#fff", padding: "12px 24px", borderRadius: "999px", fontWeight: 700 }}>العودة إلى المتجر</a>
-      </div>
-    );
-  }
+  if (loading) return <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", background: "#f5eadd" }}>جاري التحميل...</div>;
+  if (notFound || !product) return <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", background: "#f5eadd" }}>المنتج غير موجود</div>;
 
   const isFav = wishlist.includes(product.id);
 
   return (
     <div style={{ minHeight: "100vh", background: "#f5eadd", padding: "20px" }} dir="rtl">
       <div style={{ maxWidth: "1100px", margin: "0 auto" }}>
-        <div style={{ marginBottom: "20px" }}>
-          <button onClick={() => router.push("/")} style={{ background: "transparent", color: "#4a1c2e", fontWeight: 700, fontSize: "0.9rem" }}>
-            ← العودة إلى المتجر
-          </button>
-        </div>
-
-        <div style={{ background: "#fffaf3", borderRadius: "20px", padding: "24px", boxShadow: "0 10px 30px rgba(0,0,0,0.08)", display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: "32px", alignItems: "start" }}>
-          <div style={{ background: "#f9eedf", borderRadius: "16px", padding: "20px", display: "flex", alignItems: "center", justifyContent: "center", aspectRatio: "1/1" }}>
-            {product.image_url ? (
-              <img src={product.image_url} alt={product.ar_name} style={{ width: "100%", height: "100%", objectFit: "contain" }} />
-            ) : (
-              <div style={{ fontSize: "5rem" }}>🧴</div>
-            )}
+        <div style={{ background: "#fffaf3", borderRadius: "20px", padding: "24px", boxShadow: "0 10px 30px rgba(0,0,0,0.08)", display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: "32px" }}>
+          <div style={{ background: "#f9eedf", borderRadius: "16px", padding: "20px", display: "flex", alignItems: "center", justifyContent: "center" }}>
+            {product.image_url ? <img src={product.image_url} alt={product.ar_name} style={{ width: "100%", height: "100%", objectFit: "contain" }} /> : <div style={{ fontSize: "5rem" }}>🧴</div>}
           </div>
 
           <div>
-            {product.badge && (
-              <span style={{ background: "#d4af37", color: "#2f101e", padding: "4px 12px", borderRadius: "999px", fontSize: "0.75rem", fontWeight: 800 }}>
-                {product.badge}
-              </span>
-            )}
-            <h1 style={{ fontSize: "1.6rem", fontWeight: 800, color: "#2f101e", margin: "12px 0 4px" }}>{product.ar_name}</h1>
-            <p style={{ fontSize: "0.9rem", color: "#6c4654", marginBottom: "4px" }}>{product.name}</p>
-            {category && <p style={{ fontSize: "0.85rem", color: "#d49873", fontWeight: 700, marginBottom: "12px" }}>القسم: {category.label}</p>}
-
-            <div style={{ fontSize: "1.8rem", fontWeight: 900, color: "#2f101e", margin: "16px 0" }}>
-              {product.price.toLocaleString("fr-DZ")} دج
-            </div>
-
-            {product.size && (
-              <p style={{ fontSize: "0.9rem", color: "#3d1628", marginBottom: "12px" }}>
-                <strong>الحجم:</strong> {product.size}
-              </p>
-            )}
-
-            <p style={{ fontSize: "0.92rem", color: "#3d1628", lineHeight: 1.8, marginBottom: "16px" }}>{product.description}</p>
-
-            <p style={{ fontSize: "0.85rem", color: product.stock > 0 ? "#2a7a2a" : "#a33", fontWeight: 700, marginBottom: "20px" }}>
-              {product.stock > 0 ? `✓ متوفر (${product.stock} قطعة)` : "✗ غير متوفر حالياً"}
-            </p>
-
-            <div style={{ display: "flex", gap: "10px", flexWrap: "wrap", marginBottom: "24px" }}>
-              <button
-                onClick={() => { addToCart(product.id); showToast(`تمت إضافة ${product.ar_name} إلى السلة`); }}
-                style={{ flex: 1, minWidth: "150px", background: "linear-gradient(135deg, #4a1c2e, #2f101e)", color: "#fff", padding: "12px 20px", borderRadius: "999px", fontWeight: 800, fontSize: "0.9rem", cursor: "pointer" }}
-              >
-                أضيفي إلى السلة
-              </button>
-              <button
-                onClick={() => toggleWishlist(product.id)}
-                style={{ background: isFav ? "#a33" : "#fff", color: isFav ? "#fff" : "#a33", border: "2px solid #a33", padding: "12px 20px", borderRadius: "999px", fontWeight: 800, cursor: "pointer" }}
-              >
-                ♥ {isFav ? "في المفضلة" : "المفضلة"}
-              </button>
-            </div>
-
-            {/* نموذج الطلب المباشر */}
-            <div style={{ background: "#f9eedf", borderRadius: "16px", padding: "20px", border: "1px solid #e8cba6" }}>
+            <h1 style={{ fontSize: "1.6rem", fontWeight: 800, color: "#2f101e" }}>{product.ar_name}</h1>
+            <p style={{ fontSize: "1.8rem", fontWeight: 900, color: "#2f101e", margin: "16px 0" }}>{product.price.toLocaleString("fr-DZ")} دج</p>
+            
+            <div style={{ background: "#f9eedf", borderRadius: "16px", padding: "20px", border: "1px solid #e8cba6", marginTop: "20px" }}>
               <h2 style={{ fontSize: "1.1rem", fontWeight: 800, color: "#2f101e", marginBottom: "16px" }}>اطلبي الآن مباشرة</h2>
               <form onSubmit={handleOrder}>
                 <div className="form-group">
                   <label>الاسم الكامل *</label>
-                  <input type="text" required value={name} onChange={(e) => setName(e.target.value)} placeholder="مثال: سارة بن علي" />
+                  <input type="text" required value={name} onChange={(e) => setName(e.target.value)} />
                 </div>
                 <div className="form-group">
                   <label>رقم الهاتف *</label>
-                  <input type="tel" required value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="05XX XX XX XX" />
+                  <input type="tel" required value={phone} onChange={(e) => setPhone(e.target.value)} />
                 </div>
                 <div className="form-group">
                   <label>الولاية *</label>
                   <select value={selectedWilaya || ""} onChange={(e) => setSelectedWilaya(Number(e.target.value))} required>
                     <option value="">-- اختاري الولاية --</option>
-                    {wilayas.map((w) => (
-                      <option key={w.id} value={w.id}>{w.name}</option>
-                    ))}
+                    {wilayas.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
                   </select>
                 </div>
-                {selectedWilaya && shippingMethods.length > 0 && (
+                {selectedWilaya && (
                   <div className="form-group">
-                    <label>نوع التوصيل *</label>
-                    {shippingMethods.map((m) => (
-                      <label key={m.id} style={{ display: "flex", alignItems: "center", gap: "8px", padding: "6px", cursor: "pointer" }}>
-                        <input type="radio" name="shipping" value={m.id} checked={selectedShipping === m.id} onChange={() => setSelectedShipping(m.id)} />
-                        <span>{m.delivery_type === "home" ? "🏠 للمنزل" : "🏢 للمكتب"} — {m.fee === 0 ? "مجاني" : `${m.fee} دج`}</span>
-                      </label>
-                    ))}
+                    <label>البلدية *</label>
+                    <select value={selectedCommune || ""} onChange={(e) => setSelectedCommune(Number(e.target.value))} required>
+                      <option value="">-- اختاري البلدية --</option>
+                      {communes.map((c) => <option key={c.commune_id} value={c.commune_id}>{c.commune_name_arabic}</option>)}
+                    </select>
                   </div>
                 )}
                 <div className="form-group">
-                  <label>البلدية / العنوان *</label>
-                  <input type="text" required value={address} onChange={(e) => setAddress(e.target.value)} placeholder="الحي، الشارع أو نقطة الاستلام" />
+                  <label>تفاصيل العنوان (الحي، الشارع) *</label>
+                  <input type="text" required value={addressDetails} onChange={(e) => setAddressDetails(e.target.value)} />
                 </div>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", margin: "12px 0", fontWeight: 800, fontSize: "1.1rem", color: "#2f101e" }}>
-                  <span>الإجمالي:</span>
-                  <span>{total.toLocaleString("fr-DZ")} دج</span>
-                </div>
-                <button type="submit" className="rose-pill-btn" style={{ width: "100%", padding: "12px", fontSize: "1rem" }} disabled={submitting}>
+                <button type="submit" className="rose-pill-btn" style={{ width: "100%", padding: "12px", fontSize: "1rem", marginTop: "12px" }} disabled={submitting}>
                   {submitting ? "جاري إرسال الطلب..." : "تأكيد الطلب الآن"}
                 </button>
               </form>

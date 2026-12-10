@@ -8,12 +8,12 @@ import { getCurrentUser, AuthUser } from "@/lib/auth";
 
 interface Wilaya {
   id: number;
-  name_ar: string;
+  name: string;
 }
 
 interface Commune {
-  id: number;
-  name_ar: string;
+  commune_id: number;
+  commune_name_arabic: string;
 }
 
 export default function CheckoutForm() {
@@ -37,9 +37,10 @@ export default function CheckoutForm() {
     });
   }, []);
 
+  // جلب الولايات
   useEffect(() => {
     const fetchWilayas = async () => {
-      const { data } = await supabase.from("wilayas").select("id, name_ar").order("id");
+      const { data } = await supabase.from("wilayas").select("id, name").eq("is_active", true).order("id");
       if (data) setWilayas(data);
     };
     fetchWilayas();
@@ -53,7 +54,11 @@ export default function CheckoutForm() {
       return;
     }
     const fetchCommunes = async () => {
-      const { data } = await supabase.from("communes").select("id, name_ar").eq("wilaya_id", selectedWilaya).order("name_ar");
+      const { data } = await supabase
+        .from("communes")
+        .select("commune_id, commune_name_arabic")
+        .eq("wilaya_id", selectedWilaya)
+        .order("commune_name_arabic");
       if (data) setCommunes(data);
     };
     fetchCommunes();
@@ -69,8 +74,8 @@ export default function CheckoutForm() {
     setLoading(true);
 
     const wilayaObj = wilayas.find((w) => w.id === selectedWilaya);
-    const communeObj = communes.find((c) => c.id === selectedCommune);
-    const fullAddress = `${communeObj?.name_ar} - ${addressDetails}`;
+    const communeObj = communes.find((c) => c.commune_id === selectedCommune);
+    const fullAddress = `${communeObj?.commune_name_arabic} - ${addressDetails}`;
 
     const items = cart.map((item) => {
       const p = getProduct(item.id);
@@ -89,9 +94,9 @@ export default function CheckoutForm() {
         customer_id: user?.id || null,
         customer_name: name.trim(),
         phone: phone.trim(),
-        shipping_method_id: 1, // افتراضي
-        wilaya_name: wilayaObj?.name_ar || "",
-        company_name: "Yalidine", 
+        shipping_method_id: 1,
+        wilaya_name: wilayaObj?.name || "",
+        company_name: "Yalidine",
         delivery_type: "home",
         address: fullAddress,
         subtotal: cartSubtotal,
@@ -121,7 +126,7 @@ export default function CheckoutForm() {
         <div style={{ width: 58, height: 58, margin: "0 auto 12px", borderRadius: "50%", background: "#3d1628", color: "#f4d3b8", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "1.6rem" }}>✓</div>
         <h4 style={{ fontSize: "1.25rem", fontWeight: 800, color: "#2f101e", marginBottom: "6px" }}>شكراً لكِ، {name}!</h4>
         <p style={{ fontSize: "0.94rem", color: "#522037", marginBottom: "14px" }}>
-          تم تسجيل طلبك رقم <strong>#{orderNumber}</strong> بنجاح. سيتصل بك فريقنا لتأكيد التوصيل إلى <strong>{wilayaObj?.name_ar}</strong>.
+          تم تسجيل طلبك رقم <strong>#{orderNumber}</strong> بنجاح. سيتصل بك فريقنا لتأكيد التوصيل إلى <strong>{wilayaObj?.name}</strong>.
         </p>
         <div style={{ background: "#f9eedf", padding: "12px", borderRadius: "12px", marginBottom: "16px", fontWeight: 700 }}>
           المبلغ المطلوب عند الاستلام: {cartSubtotal.toLocaleString("fr-DZ")} دج
@@ -144,25 +149,25 @@ export default function CheckoutForm() {
         <input type="tel" id="custPhone" required value={phone} onChange={(e) => setPhone(e.target.value)} />
       </div>
 
-      {/* اختيار الولاية */}
+      {/* هنا تظهر خانة الولاية */}
       <div className="form-group">
         <label htmlFor="custWilaya">الولاية *</label>
         <select id="custWilaya" value={selectedWilaya || ""} onChange={(e) => setSelectedWilaya(Number(e.target.value))} required>
           <option value="">-- اختاري الولاية --</option>
           {wilayas.map((w) => (
-            <option key={w.id} value={w.id}>{w.name_ar}</option>
+            <option key={w.id} value={w.id}>{w.name}</option>
           ))}
         </select>
       </div>
 
-      {/* اختيار البلدية */}
+      {/* وهنا تظهر خانة البلديات بعد اختيار الولاية */}
       {selectedWilaya && (
         <div className="form-group">
           <label htmlFor="custCommune">البلدية *</label>
           <select id="custCommune" value={selectedCommune || ""} onChange={(e) => setSelectedCommune(Number(e.target.value))} required>
             <option value="">-- اختاري البلدية --</option>
             {communes.map((c) => (
-              <option key={c.id} value={c.id}>{c.name_ar}</option>
+              <option key={c.commune_id} value={c.commune_id}>{c.commune_name_arabic}</option>
             ))}
           </select>
         </div>
