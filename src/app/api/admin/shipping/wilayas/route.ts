@@ -1,31 +1,18 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-admin";
+
+export const dynamic = "force-dynamic";
 
 export async function GET() {
   if (!supabaseAdmin) return NextResponse.json({ wilayas: [] }, { status: 500 });
   
-  // استخدام العمود 'name' (لأننا قمنا بإعادة تسميته في قاعدة البيانات)
   const { data, error } = await supabaseAdmin
     .from("wilayas")
-    .select("wilaya_id, name, wilaya_name_latin")
-    .order("wilaya_id");
+    .select("wilaya_id, wilaya_name_arabic, wilaya_name_latin")
+    .order("wilaya_id", { ascending: true });
 
   if (error) {
-    console.error("Error fetching wilayas:", error);
-    return NextResponse.json({ wilayas: [] });
+    return NextResponse.json({ wilayas: [], error: error.message }, { status: 500 });
   }
-
-  return NextResponse.json({ wilayas: data || [] });
-}
-
-export async function POST(req: NextRequest) {
-  if (!supabaseAdmin) return NextResponse.json({ error: "Server error" }, { status: 500 });
-  const body = await req.json();
-  
-  const { error } = await supabaseAdmin
-    .from("wilayas")
-    .insert({ name: body.name, wilaya_name_latin: body.name, is_active: true });
-
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-  return NextResponse.json({ success: true });
+  return NextResponse.json({ wilayas: data ?? [] });
 }
