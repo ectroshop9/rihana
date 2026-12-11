@@ -79,7 +79,9 @@ export default function SyncPage() {
 
       while (hasMore) {
         const res = await fetch(`/api/admin/sync/refresh-cache?category=${encodeURIComponent(cat.name)}&page=${page}`);
-        const data = await res.json();
+        const text = await res.text();
+if (!text) throw new Error("الخادم أرجع استجابة فارغة (Timeout محتمل)");
+const data = JSON.parse(text);
         if (!res.ok || data.error) throw new Error(data.error || "فشل التحديث");
         
         totalCount += data.count || 0;
@@ -125,7 +127,9 @@ export default function SyncPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ categoryId: cat.id }),
       });
-      const data = await res.json();
+      const text = await res.text();
+if (!text) throw new Error("الخادم أرجع استجابة فارغة (Timeout محتمل)");
+const data = JSON.parse(text);
       if (!res.ok || data.error) throw new Error(data.error || "فشل التفريغ");
       
       setStatus({ type: "success", text: `🗑️ تم تفريغ كاش ${cat.label}.` });
@@ -156,7 +160,9 @@ export default function SyncPage() {
           stock_status: prod.stock_status,
         }),
       });
-      const data = await res.json();
+      const text = await res.text();
+if (!text) throw new Error("الخادم أرجع استجابة فارغة (Timeout محتمل)");
+const data = JSON.parse(text);
       if (!res.ok || data.error) throw new Error(data.error || "فشل الاستيراد");
       setStatus({ type: "success", text: `✅ تم استيراد: ${prod.name}` });
     } catch (err: any) {
@@ -199,7 +205,9 @@ export default function SyncPage() {
             stock_status: prod.stock_status,
           }),
         });
-        const data = await res.json();
+        const text = await res.text();
+if (!text) throw new Error("الخادم أرجع استجابة فارغة (Timeout محتمل)");
+const data = JSON.parse(text);
         if (!res.ok || data.error) throw new Error(data.error);
       } catch (err: any) {
         console.error(`فشل استيراد ${prod.name}:`, err);
