@@ -1,7 +1,6 @@
 "use client";
 
 import { useUI } from "@/context/UIContext";
-import Link from "next/link";
 
 export default function Footer() {
   const { openModal, showToast } = useUI();
@@ -70,8 +69,8 @@ export default function Footer() {
                 </div>
               )}>شروط الاستخدام</button></li>
               
-              {/* الرابط الجديد لصفحة كن معنا موزعاً */}
-              <li><Link href="/become-distributor" style={{ color: "inherit", textDecoration: "none" }}>كن معنا موزعاً</Link></li>
+              {/* رابط كن معنا موزعاً - ينتقل إلى الصفحة المستقلة */}
+              <li><a href="/become-distributor" style={{ color: "inherit", textDecoration: "none" }}>كن معنا موزعاً</a></li>
 
               <li><button type="button" onClick={() => openModal(
                 "الدفع عند الاستلام",
