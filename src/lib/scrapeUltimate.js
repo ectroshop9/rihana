@@ -6,7 +6,7 @@ export async function fetchUltimateProducts(categoryName, pageNum = 1) {
   const session = process.env.ULTIMATEDZ_SESSION;
 
   if (!xsrfToken || !session) {
-    throw new Error("الكوكيز غير موجودة في متغيرات البيئة");
+    throw new Error("الكوكيز غير موجودة");
   }
 
   let browser = null;
@@ -18,15 +18,27 @@ export async function fetchUltimateProducts(categoryName, pageNum = 1) {
         '--disable-setuid-sandbox',
         '--disable-dev-shm-usage',
         '--disable-gpu',
-        '--single-process'
+        '--single-process',
+        '--disable-blink-features=AutomationControlled', // إخفاء علامة الأتمتة
+        '--disable-features=IsolateOrigins,site-per-process'
       ],
       executablePath: await chromium.executablePath(),
       headless: true,
     });
 
     const context = await browser.newContext({
-      userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-      viewport: { width: 1280, height: 800 }
+      userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
+      viewport: { width: 1366, height: 768 },
+      locale: 'fr-FR',
+      timezoneId: 'Africa/Algiers',
+      deviceScaleFactor: 1,
+      hasTouch: false,
+      isMobile: false,
+    });
+
+    // إخفاء علامة webdriver
+    await context.addInitScript(() => {
+      Object.defineProperty(navigator, 'webdriver', { get: () => undefined });
     });
 
     await context.addCookies([
@@ -42,8 +54,8 @@ export async function fetchUltimateProducts(categoryName, pageNum = 1) {
 
     await page.goto(url, { waitUntil: "domcontentloaded", timeout: 45000 });
     
-    // انتظار قصير للتأكد من تحميل العناصر
-    await page.waitForTimeout(3000);
+    // انتظار أطول ليتجاوز تحدي Cloudflare إذا وجد
+    await page.waitForTimeout(5000);
 
     if (pageNum === 1 && categoryName) {
       try {
@@ -53,93 +65,44 @@ export async function fetchUltimateProducts(categoryName, pageNum = 1) {
           await page.waitForLoadState("domcontentloaded").catch(() => {});
           await page.waitForTimeout(3000);
         }
-      } catch (e) {
-        console.log("Category click failed, continuing...");
-      }
+      } catch (e) {}
     }
 
-    // التمرير لجلب المنتجات
     await page.evaluate(async () => {
       for (let y = 0; y <= document.body.scrollHeight; y += 800) {
         window.scrollTo(0, y);
-        await new Promise((r) => setTimeout(r, 50));
+        await new Promise((r) => setTimeout(r, 100));
       }
       window.scrollTo(0, 0);
     });
-    await page.waitForTimeout(1500);
+    await page.waitForTimeout(2000);
 
     const products = await page.evaluate(() => {
-      const normalizeUrl = (raw) => {
-        if (!raw) return "";
-        const clean = raw.trim();
-        if (!clean || clean.startsWith("data:image")) return "";
-        if (clean.startsWith("http://") || clean.startsWith("https://")) return clean;
-        return clean.startsWith("/") ? `https://ultimatedz.com${clean}` : `https://ultimatedz.com/${clean}`;
-      };
-
-      const extractImgSrc = (img) => {
-        if (!img) return "";
-        const candidates = [
-          img.currentSrc,
-          img.getAttribute("src"),
-          img.getAttribute("data-src"),
-          img.getAttribute("data-lazy-src"),
-          img.getAttribute("data-original"),
-        ];
-        for (const c of candidates) {
-          const url = normalizeUrl(c);
-          if (url) return url;
-        }
-        const srcset = img.getAttribute("srcset");
-        if (srcset) {
-          const firstUrl = srcset.split(",")[0]?.trim().split(/\s+/)[0];
-          const url = normalizeUrl(firstUrl);
-          if (url) return url;
-        }
-        return "";
-      };
-
       const boxes = document.querySelectorAll('.products__box');
       const results = [];
-
       boxes.forEach((box) => {
         const img = box.querySelector('img.products__thumb');
-        const image_url = extractImgSrc(img);
-
-        const titleEl = box.querySelector('.products__title');
-        const name = titleEl ? titleEl.textContent.trim() : 'غير معروف';
-
-        const refEl = box.querySelector('.products__ref');
-        const sku = refEl ? refEl.textContent.trim() : '';
-
-        const priceEl = box.querySelector('.products__price');
-        let price = '';
-        if (priceEl) {
-          price = priceEl.textContent.trim().replace(/\s/g, '');
+        const name = box.querySelector('.products__title')?.textContent.trim() || 'غير معروف';
+        const sku = box.querySelector('.products__ref')?.textContent.trim() || '';
+        const price = box.querySelector('.products__price')?.textContent.trim().replace(/\s/g, '') || '';
+        
+        let image_url = img?.getAttribute('src') || '';
+        if (image_url && !image_url.startsWith('http')) {
+          image_url = image_url.startsWith('/') ? `https://ultimatedz.com${image_url}` : `https://ultimatedz.com/${image_url}`;
         }
 
         let stock_status = 'available';
-        const boxText = box.innerText || '';
-        const outOfStockKeywords = ['Rupture', 'rupture', 'غير متوفر', 'نفد', 'Indisponible'];
-        for (const keyword of outOfStockKeywords) {
-          if (boxText.includes(keyword)) {
-            stock_status = 'out_of_stock';
-            break;
-          }
+        if (box.innerText.includes('Rupture') || box.innerText.includes('غير متوفر')) {
+          stock_status = 'out_of_stock';
         }
 
-        if (sku) {
-          results.push({ sku, name, price, image_url, stock_status });
-        }
+        if (sku) results.push({ sku, name, price, image_url, stock_status });
       });
-
       return results;
     });
 
     return products;
   } finally {
-    if (browser) {
-      await browser.close();
-    }
+    if (browser) await browser.close();
   }
 }
