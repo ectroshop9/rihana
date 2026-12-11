@@ -9,45 +9,64 @@ export async function fetchUltimateProducts(categoryName, pageNum = 1) {
     throw new Error("الكوكيز غير موجودة في متغيرات البيئة");
   }
 
-  const browser = await playwright.launch({
-    args: chromium.args,
-    executablePath: await chromium.executablePath(),
-    headless: true,
-  });
-
-  const context = await browser.newContext();
-  await context.addCookies([
-    { name: "XSRF-TOKEN", value: xsrfToken, domain: "ultimatedz.com", path: "/" },
-    { name: "ultimatedz_session", value: session, domain: "ultimatedz.com", path: "/" }
-  ]);
-
-  const page = await context.newPage();
-
+  let browser = null;
   try {
+    browser = await playwright.launch({
+      args: [
+        ...chromium.args,
+        '--no-sandbox',
+        '--disable-setuid-sandbox',
+        '--disable-dev-shm-usage',
+        '--disable-gpu',
+        '--single-process'
+      ],
+      executablePath: await chromium.executablePath(),
+      headless: true,
+    });
+
+    const context = await browser.newContext({
+      userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+      viewport: { width: 1280, height: 800 }
+    });
+
+    await context.addCookies([
+      { name: "XSRF-TOKEN", value: xsrfToken, domain: "ultimatedz.com", path: "/" },
+      { name: "ultimatedz_session", value: session, domain: "ultimatedz.com", path: "/" }
+    ]);
+
+    const page = await context.newPage();
+
     const url = pageNum === 1
       ? "https://ultimatedz.com/products"
       : `https://ultimatedz.com/products?page=${pageNum}`;
 
-    await page.goto(url, { waitUntil: "networkidle", timeout: 60000 });
-    await page.waitForTimeout(2000);
+    await page.goto(url, { waitUntil: "domcontentloaded", timeout: 45000 });
+    
+    // انتظار قصير للتأكد من تحميل العناصر
+    await page.waitForTimeout(3000);
 
     if (pageNum === 1 && categoryName) {
-      const categoryElement = page.locator(`text=${categoryName}`).first();
-      if (await categoryElement.count() > 0) {
-        await categoryElement.click();
-        await page.waitForLoadState("networkidle").catch(() => {});
-        await page.waitForTimeout(3000);
+      try {
+        const categoryElement = page.locator(`text=${categoryName}`).first();
+        if (await categoryElement.count() > 0) {
+          await categoryElement.click();
+          await page.waitForLoadState("domcontentloaded").catch(() => {});
+          await page.waitForTimeout(3000);
+        }
+      } catch (e) {
+        console.log("Category click failed, continuing...");
       }
     }
 
+    // التمرير لجلب المنتجات
     await page.evaluate(async () => {
-      for (let y = 0; y <= document.body.scrollHeight; y += 600) {
+      for (let y = 0; y <= document.body.scrollHeight; y += 800) {
         window.scrollTo(0, y);
-        await new Promise((r) => setTimeout(r, 100));
+        await new Promise((r) => setTimeout(r, 50));
       }
       window.scrollTo(0, 0);
     });
-    await page.waitForTimeout(1000);
+    await page.waitForTimeout(1500);
 
     const products = await page.evaluate(() => {
       const normalizeUrl = (raw) => {
@@ -99,10 +118,8 @@ export async function fetchUltimateProducts(categoryName, pageNum = 1) {
           price = priceEl.textContent.trim().replace(/\s/g, '');
         }
 
-        // ✅ استخراج حالة المخزون
         let stock_status = 'available';
         const boxText = box.innerText || '';
-        // البحث عن كلمات تدل على نفاد المخزون
         const outOfStockKeywords = ['Rupture', 'rupture', 'غير متوفر', 'نفد', 'Indisponible'];
         for (const keyword of outOfStockKeywords) {
           if (boxText.includes(keyword)) {
@@ -121,6 +138,8 @@ export async function fetchUltimateProducts(categoryName, pageNum = 1) {
 
     return products;
   } finally {
-    await browser.close();
+    if (browser) {
+      await browser.close();
+    }
   }
 }
