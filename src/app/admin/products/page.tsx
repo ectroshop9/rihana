@@ -101,7 +101,7 @@ export default function AdminProductsPage() {
     const result = await uploadProductImage(formData);
 
     if (result.error) {
-      alert(result.error);
+      console.log(result.error);
       setUploading(false);
       return;
     }
@@ -127,7 +127,7 @@ export default function AdminProductsPage() {
       fetchData();
     } else {
       const data = await res.json();
-      alert(data.error || "حدث خطأ");
+      console.log(data.error || "حدث خطأ");
     }
   };
 

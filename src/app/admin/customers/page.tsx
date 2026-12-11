@@ -64,7 +64,7 @@ export default function AdminCustomersPage() {
       fetchData();
     } else {
       const data = await res.json();
-      alert(data.error || "حدث خطأ");
+      console.log(data.error || "حدث خطأ");
     }
   };
 

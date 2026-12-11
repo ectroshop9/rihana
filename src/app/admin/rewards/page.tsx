@@ -79,7 +79,7 @@ export default function AdminRewardsPage() {
     const url = editingId ? `/api/admin/rewards/${editingId}` : "/api/admin/rewards";
     const res = await fetch(url, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(form) });
     if (res.ok) { setShowModal(false); fetchAll(); }
-    else { const d = await res.json(); alert(d.error || "حدث خطأ"); }
+    else { const d = await res.json(); console.log(d.error || "حدث خطأ"); }
   };
 
   const handleDelete = async (id: number) => {

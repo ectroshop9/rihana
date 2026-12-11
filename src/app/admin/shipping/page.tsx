@@ -67,13 +67,13 @@ export default function AdminShippingPage() {
       const res = await fetch(`/api/admin/upload-${type}`, { method: "POST", body: formData });
       const data = await res.json();
       if (res.ok) {
-        alert(`تم استيراد ${data.count ?? ""} عنصر بنجاح!`);
+        console.log(`تم استيراد ${data.count ?? ""} عنصر بنجاح!`);
         await fetchAll();
       } else {
-        alert(data.error || "حدث خطأ");
+        console.log(data.error || "حدث خطأ");
       }
     } catch {
-      alert("خطأ في الاتصال");
+      console.log("خطأ في الاتصال");
     } finally {
       setUploading(false);
       e.target.value = "";
@@ -103,7 +103,7 @@ export default function AdminShippingPage() {
     const url = editingId ? `${base}/${editingId}` : base;
     const method = editingId ? "PATCH" : "POST";
     const res = await fetch(url, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(form) });
-    if (res.ok) { setShowModal(false); fetchAll(); } else { alert("حدث خطأ"); }
+    if (res.ok) { setShowModal(false); fetchAll(); } else { console.log("حدث خطأ"); }
   };
 
   const handleDelete = async (type: "wilaya" | "commune" | "company" | "method", id: number) => {

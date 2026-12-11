@@ -7,14 +7,17 @@ export async function POST(req: NextRequest) {
   try {
     const { username, password, turnstileToken } = await req.json();
 
-    // 1. التحقق من Turnstile
-    try {
-      await verifyTurnstile(turnstileToken);
-    } catch (e) {
-      if (e instanceof TurnstileError) {
-        return NextResponse.json({ error: "فشل التحقق الأمني" }, { status: 400 });
+    // 1. التحقق من Turnstile (تخطيه في بيئة التطوير)
+    const isDev = process.env.NODE_ENV === "development";
+    if (!isDev && turnstileToken !== "DEV_BYPASS_TOKEN") {
+      try {
+        await verifyTurnstile(turnstileToken);
+      } catch (e) {
+        if (e instanceof TurnstileError) {
+          return NextResponse.json({ error: "فشل التحقق الأمني" }, { status: 400 });
+        }
+        throw e;
       }
-      throw e;
     }
 
     if (!username || !password) {

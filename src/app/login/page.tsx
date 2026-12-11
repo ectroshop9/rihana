@@ -15,20 +15,27 @@ export default function LoginPage() {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
 
+  // التحقق مما إذا كنا في بيئة التطوير
+  const isDev = process.env.NODE_ENV === "development";
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     setError("");
     setMessage("");
 
-    if (!token) {
+    // في بيئة الإنتاج، يجب أن يكون هناك توكن
+    if (!isDev && !token) {
       setError("يرجى إكمال التحقق الأمني");
       setLoading(false);
       return;
     }
 
+    // نمرر التوكن (أو نصاً وهمياً في بيئة التطوير)
+    const turnstileToken = isDev ? "DEV_BYPASS_TOKEN" : token!;
+
     if (isSignUp) {
-      const data = await registerUser(username, password, token);
+      const data = await registerUser(username, password, turnstileToken);
       if (data.error) {
         setError(data.error);
         setLoading(false);
@@ -40,7 +47,7 @@ export default function LoginPage() {
       return;
     }
 
-    const { ok, data } = await loginUser(username, password, token);
+    const { ok, data } = await loginUser(username, password, turnstileToken);
     if (!ok) {
       setError(data.error || "حدث خطأ");
       setLoading(false);
@@ -76,17 +83,25 @@ export default function LoginPage() {
             <input type="password" id="password" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="6 أحرف على الأقل" />
           </div>
 
-          {/* Turnstile Invisible */}
-          <div style={{ margin: "16px 0" }}>
-            <Turnstile
-              siteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY!}
-              onSuccess={setToken}
-              onError={() => setError("فشل التحقق الأمني، حاولي مرة أخرى")}
-              onExpire={() => setToken(null)}
-            />
-          </div>
+          {/* إخفاء Turnstile في بيئة التطوير */}
+          {!isDev && (
+            <div style={{ margin: "16px 0" }}>
+              <Turnstile
+                siteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY!}
+                onSuccess={setToken}
+                onError={() => setError("فشل التحقق الأمني، حاولي مرة أخرى")}
+                onExpire={() => setToken(null)}
+              />
+            </div>
+          )}
 
-          <button type="submit" className="rose-pill-btn" style={{ width: "100%", padding: "12px", fontSize: "1rem", marginTop: "8px" }} disabled={loading || !token}>
+          {isDev && (
+            <div style={{ background: "#fff3c4", color: "#8a6d00", padding: "10px", borderRadius: "8px", marginBottom: "12px", fontSize: "0.8rem", textAlign: "center" }}>
+              ⚠️ وضع التطوير: تم تعطيل التحقق الأمني (Turnstile) مؤقتاً.
+            </div>
+          )}
+
+          <button type="submit" className="rose-pill-btn" style={{ width: "100%", padding: "12px", fontSize: "1rem", marginTop: "8px" }} disabled={loading || (!isDev && !token)}>
             {loading ? "جاري المعالجة..." : isSignUp ? "إنشاء الحساب" : "تسجيل الدخول"}
           </button>
         </form>

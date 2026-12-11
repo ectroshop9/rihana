@@ -5,20 +5,14 @@ import { useCart } from "@/context/CartContext";
 import { useUI } from "@/context/UIContext";
 import { supabase } from "@/lib/supabase";
 import { getCurrentUser, AuthUser } from "@/lib/auth";
+import { trackEvent } from "@/lib/track-event";
 
-interface Wilaya {
-  id: number;
-  name: string;
-}
-
-interface Commune {
-  commune_id: number;
-  commune_name_arabic: string;
-}
+interface Wilaya { wilaya_id: number; wilaya_name_arabic: string; }
+interface Commune { commune_id: number; commune_name_arabic: string; }
 
 export default function CheckoutForm() {
   const { cart, cartSubtotal, clearCart, getProduct } = useCart();
-  const { openModal, showToast, closeAllOverlays } = useUI();
+  const { showToast, closeAllOverlays } = useUI();
 
   const [user, setUser] = useState<AuthUser | null>(null);
   const [name, setName] = useState("");
@@ -28,6 +22,8 @@ export default function CheckoutForm() {
   const [communes, setCommunes] = useState<Commune[]>([]);
   const [selectedCommune, setSelectedCommune] = useState<number | null>(null);
   const [addressDetails, setAddressDetails] = useState("");
+  const [deliveryType, setDeliveryType] = useState("home");
+  const [shippingData, setShippingData] = useState<{fee: number, id: number} | null>(null);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -37,54 +33,66 @@ export default function CheckoutForm() {
     });
   }, []);
 
-  // جلب الولايات
   useEffect(() => {
     const fetchWilayas = async () => {
-      const { data } = await supabase.from("wilayas").select("id, name").eq("is_active", true).order("id");
+      const { data } = await supabase.from("wilayas").select("wilaya_id, wilaya_name_arabic").order("wilaya_id");
       if (data) setWilayas(data);
     };
     fetchWilayas();
   }, []);
 
-  // جلب البلديات عند اختيار الولاية
   useEffect(() => {
-    if (!selectedWilaya) {
-      setCommunes([]);
-      setSelectedCommune(null);
-      return;
-    }
+    if (!selectedWilaya) { setCommunes([]); setSelectedCommune(null); return; }
     const fetchCommunes = async () => {
-      const { data } = await supabase
-        .from("communes")
-        .select("commune_id, commune_name_arabic")
-        .eq("wilaya_id", selectedWilaya)
-        .order("commune_name_arabic");
+      const { data } = await supabase.from("communes").select("commune_id, commune_name_arabic").eq("wilaya_id", selectedWilaya).order("commune_name_arabic");
       if (data) setCommunes(data);
     };
     fetchCommunes();
   }, [selectedWilaya]);
 
+  useEffect(() => {
+    if (!selectedWilaya) { setShippingData(null); return; }
+    const fetchFee = async () => {
+      const { data } = await supabase
+        .from("shipping_methods")
+        .select("id, fee")
+        .eq("wilaya_id", selectedWilaya)
+        .eq("delivery_type", deliveryType)
+        .eq("company", "DHD")
+        .eq("is_active", true)
+        .single();
+      
+      if (data) {
+        setShippingData({ fee: data.fee, id: data.id });
+      } else {
+        setShippingData(null);
+      }
+    };
+    fetchFee();
+  }, [selectedWilaya, deliveryType]);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim() || !phone.trim() || !selectedWilaya || !selectedCommune) {
-      showToast("يرجى ملء جميع الحقول المطلوبة (الاسم، الهاتف، الولاية، البلدية)");
+      showToast("يرجى ملء جميع الحقول المطلوبة");
+      return;
+    }
+    
+    if (!shippingData) {
+      showToast("عذراً، سعر التوصيل غير متوفر لهذه الولاية");
       return;
     }
 
     setLoading(true);
 
-    const wilayaObj = wilayas.find((w) => w.id === selectedWilaya);
+    const wilayaObj = wilayas.find((w) => w.wilaya_id === selectedWilaya);
     const communeObj = communes.find((c) => c.commune_id === selectedCommune);
     const fullAddress = `${communeObj?.commune_name_arabic} - ${addressDetails}`;
+    const total = cartSubtotal + shippingData.fee;
 
     const items = cart.map((item) => {
       const p = getProduct(item.id);
-      return {
-        product_id: item.id,
-        product_name: p?.name || "",
-        price_at_time: p?.price || 0,
-        qty: item.qty,
-      };
+      return { product_id: item.id, product_name: p?.name || "", price_at_time: p?.price || 0, qty: item.qty };
     });
 
     const res = await fetch("/api/orders", {
@@ -94,15 +102,15 @@ export default function CheckoutForm() {
         customer_id: user?.id || null,
         customer_name: name.trim(),
         phone: phone.trim(),
-        shipping_method_id: 1,
-        wilaya_name: wilayaObj?.name || "",
-        company_name: "Yalidine",
-        delivery_type: "home",
+        shipping_method_id: shippingData.id,
+        wilaya_name: wilayaObj?.wilaya_name_arabic || "",
+        company_name: "DHD",
+        delivery_type: deliveryType,
         address: fullAddress,
         subtotal: cartSubtotal,
-        shipping_fee: 0,
+        shipping_fee: shippingData.fee,
         discount: 0,
-        total: cartSubtotal,
+        total: total,
         items,
       }),
     });
@@ -115,27 +123,19 @@ export default function CheckoutForm() {
     }
 
     const orderNumber = data.order.order_number;
+    trackEvent("Purchase", {
+      value: total,
+      currency: "DZD",
+      contentIds: cart.map((item) => item.id),
+      numItems: cart.reduce((sum, item) => sum + item.qty, 0),
+      eventId: orderNumber,
+    });
 
     clearCart();
-    closeAllOverlays();
     setLoading(false);
+    closeAllOverlays();
 
-    openModal(
-      "تم استلام طلبك بنجاح",
-      <div style={{ textAlign: "center", padding: "10px 6px" }}>
-        <div style={{ width: 58, height: 58, margin: "0 auto 12px", borderRadius: "50%", background: "#3d1628", color: "#f4d3b8", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "1.6rem" }}>✓</div>
-        <h4 style={{ fontSize: "1.25rem", fontWeight: 800, color: "#2f101e", marginBottom: "6px" }}>شكراً لكِ، {name}!</h4>
-        <p style={{ fontSize: "0.94rem", color: "#522037", marginBottom: "14px" }}>
-          تم تسجيل طلبك رقم <strong>#{orderNumber}</strong> بنجاح. سيتصل بك فريقنا لتأكيد التوصيل إلى <strong>{wilayaObj?.name}</strong>.
-        </p>
-        <div style={{ background: "#f9eedf", padding: "12px", borderRadius: "12px", marginBottom: "16px", fontWeight: 700 }}>
-          المبلغ المطلوب عند الاستلام: {cartSubtotal.toLocaleString("fr-DZ")} دج
-        </div>
-        <button type="button" className="rose-pill-btn" style={{ padding: "10px 26px" }} onClick={closeAllOverlays}>مواصلة التسوق</button>
-      </div>
-    );
-
-    showToast(`تم تسجيل طلبك #${orderNumber} بنجاح`);
+    window.location.href = `/order-success?order=${orderNumber}&name=${encodeURIComponent(name)}&total=${total}&wilaya=${encodeURIComponent(wilayaObj?.wilaya_name_arabic || "")}`;
   };
 
   return (
@@ -146,42 +146,44 @@ export default function CheckoutForm() {
       </div>
       <div className="form-group">
         <label htmlFor="custPhone">رقم الهاتف *</label>
-        <input type="tel" id="custPhone" required value={phone} onChange={(e) => setPhone(e.target.value)} />
+        <input type="tel" id="custPhone" required value={phone} onChange={(e) => setPhone(e.target.value)} pattern="[0-9]{10}" title="يرجى إدخال رقم هاتف صحيح مكون من 10 أرقام" />
       </div>
 
-      {/* هنا تظهر خانة الولاية */}
       <div className="form-group">
         <label htmlFor="custWilaya">الولاية *</label>
         <select id="custWilaya" value={selectedWilaya || ""} onChange={(e) => setSelectedWilaya(Number(e.target.value))} required>
           <option value="">-- اختاري الولاية --</option>
-          {wilayas.map((w) => (
-            <option key={w.id} value={w.id}>{w.name}</option>
-          ))}
+          {wilayas.map((w) => <option key={w.wilaya_id} value={w.wilaya_id}>{w.wilaya_name_arabic}</option>)}
         </select>
       </div>
 
-      {/* وهنا تظهر خانة البلديات بعد اختيار الولاية */}
       {selectedWilaya && (
         <div className="form-group">
           <label htmlFor="custCommune">البلدية *</label>
           <select id="custCommune" value={selectedCommune || ""} onChange={(e) => setSelectedCommune(Number(e.target.value))} required>
             <option value="">-- اختاري البلدية --</option>
-            {communes.map((c) => (
-              <option key={c.commune_id} value={c.commune_id}>{c.commune_name_arabic}</option>
-            ))}
+            {communes.map((c) => <option key={c.commune_id} value={c.commune_id}>{c.commune_name_arabic}</option>)}
           </select>
         </div>
       )}
 
       <div className="form-group">
-        <label htmlFor="custAddress">تفاصيل العنوان (الحي، الشارع) *</label>
-        <input type="text" id="custAddress" required value={addressDetails} onChange={(e) => setAddressDetails(e.target.value)} placeholder="مثال: حي 5 جويلية، عمارة 3" />
+        <label htmlFor="custDelivery">نوع التوصيل *</label>
+        <select id="custDelivery" value={deliveryType} onChange={(e) => setDeliveryType(e.target.value)} required>
+          <option value="home">توصيل للمنزل</option>
+          <option value="office">توصيل للمكتب</option>
+        </select>
       </div>
 
-      <div style={{ background: "#f9eedf", padding: "12px 14px", borderRadius: "12px", margin: "14px 0" }}>
+      <div className="form-group">
+        <label htmlFor="custAddress">تفاصيل العنوان (الحي، الشارع) *</label>
+        <input type="text" id="custAddress" required value={addressDetails} onChange={(e) => setAddressDetails(e.target.value)} />
+      </div>
+
+      <div style={{ background: "#f9eedf", color: "#2f101e", padding: "12px 14px", borderRadius: "12px", margin: "14px 0" }}>
         <div className="summary-row"><span>المجموع الفرعي:</span><strong>{cartSubtotal.toLocaleString("fr-DZ")} دج</strong></div>
-        <div className="summary-row"><span>تكلفة التوصيل:</span><strong>مجاني</strong></div>
-        <div className="summary-row summary-total"><span>الإجمالي عند الاستلام:</span><strong>{cartSubtotal.toLocaleString("fr-DZ")} دج</strong></div>
+        <div className="summary-row"><span>تكلفة التوصيل:</span><strong>{shippingData?.fee.toLocaleString("fr-DZ") || 0} دج</strong></div>
+        <div className="summary-row summary-total"><span>الإجمالي عند الاستلام:</span><strong>{(cartSubtotal + (shippingData?.fee || 0)).toLocaleString("fr-DZ")} دج</strong></div>
       </div>
 
       <button type="submit" className="rose-pill-btn" style={{ width: "100%", padding: "12px", fontSize: "1rem" }} disabled={loading}>

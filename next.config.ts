@@ -4,11 +4,13 @@ const nextConfig: NextConfig = {
   typescript: {
     ignoreBuildErrors: true,
   },
-  allowedDevOrigins: ["*.app.github.dev", "localhost:3000"],
-  
-  // 1. إبقاء الحزم خارج حزمة Webpack (ضروري لـ Vercel)
-  serverExternalPackages: ['@sparticuz/chromium', 'playwright-core'],
-
+  // السماح لرابط Cloud Shell بالوصول إلى موارد التطوير
+  allowedDevOrigins: [
+    "*.app.github.dev", 
+    "localhost:3000",
+    "*.cloudshell.dev",
+    "3000-cs-722274554139-default.cs-europe-west1-xedi.cloudshell.dev"
+  ],
   experimental: {
     serverActions: {
       allowedOrigins: [
@@ -16,6 +18,7 @@ const nextConfig: NextConfig = {
         "*.app.github.dev",
         "*.github.dev",
         "*.githubpreview.dev",
+        "*.cloudshell.dev",
       ],
       bodySizeLimit: "10mb",
     },
@@ -29,15 +32,6 @@ const nextConfig: NextConfig = {
       },
     ],
   },
-  
-  // 2. إجبار Vercel على تضمين كل الملفات المطلوبة
-  outputFileTracingIncludes: {
-    '/api/admin/sync/fetch': [
-      './node_modules/@sparticuz/chromium/**/*',
-      './node_modules/playwright-core/**/*',
-    ],
-  },
-  
   async headers() {
     return [
       {

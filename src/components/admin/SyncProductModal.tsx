@@ -181,7 +181,7 @@ export default function SyncProductModal({
                       <button
                         onClick={() => {
                           if (!targetCategoryId) {
-                            alert("يرجى اختيار التصنيف أولاً من القائمة أعلاه.");
+                            console.log("يرجى اختيار التصنيف أولاً من القائمة أعلاه.");
                             return;
                           }
                           onImport(prod, Number(targetCategoryId));

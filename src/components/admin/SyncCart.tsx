@@ -30,7 +30,7 @@ export default function SyncCart({ isOpen, onClose, items, onRemove, onCheckout,
 
   const handleCheckout = async () => {
     if (!targetCategoryId) {
-      alert("يرجى اختيار التصنيف أولاً.");
+      console.log("يرجى اختيار التصنيف أولاً.");
       return;
     }
     setIsCheckingOut(true);

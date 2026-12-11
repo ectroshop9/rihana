@@ -36,9 +36,9 @@ export default function AdminSettingsPage() {
     });
 
     if (res.ok) {
-      alert("تم حفظ الإعدادات بنجاح");
+      console.log("تم حفظ الإعدادات بنجاح");
     } else {
-      alert("حدث خطأ أثناء الحفظ");
+      console.log("حدث خطأ أثناء الحفظ");
     }
     setSaving(false);
   };
