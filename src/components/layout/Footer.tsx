@@ -1,6 +1,7 @@
 "use client";
 
 import { useUI } from "@/context/UIContext";
+import Link from "next/link";
 
 export default function Footer() {
   const { openModal, showToast } = useUI();
@@ -68,34 +69,10 @@ export default function Footer() {
                   <p>يتم تأكيد الطلبات عبر الهاتف قبل الشحن لضمان دقة العنوان وموعد التسليم.</p>
                 </div>
               )}>شروط الاستخدام</button></li>
-              <li><button type="button" onClick={() => openModal(
-                "كن معنا موزعاً",
-                <div style={{ fontSize: "0.95rem", lineHeight: 1.9, color: "#3d1628", textAlign: "center" }}>
-                  <p style={{ marginBottom: "16px", fontWeight: 700, fontSize: "1.05rem" }}>
-                    انضم إلى شبكة موزعي Rihana وابدأ بتحقيق أرباح إضافية!
-                  </p>
-                  <p style={{ marginBottom: "16px" }}>
-                    نوفر لك منتجات أصلية 100%، عمولات مجزية، ودعماً مستمراً لتبدأ رحلتك في عالم التجارة الإلكترونية بثقة.
-                  </p>
-                  <a 
-                    href="https://ultimatedz.com/sponsor/499d9afe5b4f88f2585fbff224d8c0f5" 
-                    target="_blank" 
-                    rel="noopener noreferrer"
-                    style={{ 
-                      display: "inline-block", 
-                      background: "#4a1c2e", 
-                      color: "#fff", 
-                      padding: "12px 32px", 
-                      borderRadius: "8px", 
-                      fontWeight: "bold", 
-                      textDecoration: "none",
-                      marginTop: "8px"
-                    }}
-                  >
-                    سجل الآن كموزع ←
-                  </a>
-                </div>
-              )}>كن معنا موزعاً</button></li>
+              
+              {/* الرابط الجديد لصفحة كن معنا موزعاً */}
+              <li><Link href="/become-distributor" style={{ color: "inherit", textDecoration: "none" }}>كن معنا موزعاً</Link></li>
+
               <li><button type="button" onClick={() => openModal(
                 "الدفع عند الاستلام",
                 <div style={{ fontSize: "0.95rem", lineHeight: 1.8, color: "#3d1628" }}>
