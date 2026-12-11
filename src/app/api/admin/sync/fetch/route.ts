@@ -3,6 +3,7 @@ import { fetchUltimateProducts } from "@/lib/scrapeUltimate";
 
 // ضروري لـ Vercel Serverless
 export const runtime = 'nodejs';
+export const maxDuration = 60; // زيادة المهلة إلى 60 ثانية (أو 300 إذا كانت خطتك تسمح)
 
 export async function GET(req: NextRequest) {
   const category = req.nextUrl.searchParams.get("category");
