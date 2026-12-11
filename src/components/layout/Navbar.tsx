@@ -52,6 +52,11 @@ export default function Navbar() {
               <p>باستخدامك لهذا الموقع، فإنك توافقين على هذه الشروط. نحتفظ بالحق في تحديثها في أي وقت.</p>
             </div>
           )}>شروط الاستخدام</button>
+
+          {/* الرابط الجديد لصفحة كن معنا موزعاً */}
+          <a href="/become-distributor" className="nav-link" style={{ textDecoration: "none" }}>
+            كن معنا موزعاً
+          </a>
         </div>
 
         <button type="button" className="rose-pill-btn cod-pill" onClick={() => openModal(

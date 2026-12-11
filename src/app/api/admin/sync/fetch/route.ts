@@ -1,10 +1,8 @@
-export const maxDuration = 60;
 import { NextRequest, NextResponse } from "next/server";
 import { fetchUltimateProducts } from "@/lib/scrapeUltimate";
 
 // ضروري لـ Vercel Serverless
 export const runtime = 'nodejs';
-export const maxDuration = 60; // وقت أقصى 60 ثانية
 
 export async function GET(req: NextRequest) {
   const category = req.nextUrl.searchParams.get("category");
