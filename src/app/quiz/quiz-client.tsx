@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { trackEvent } from "@/lib/track-event";
 
 // ============================================
 // الأنواع
@@ -152,6 +153,18 @@ export default function QuizClient() {
   const addToCart = (productId: string) => {
     setCart((prev) => ({ ...prev, [productId]: (prev[productId] || 0) + 1 }));
     showToast("تمت الإضافة إلى السلة");
+    
+    // إطلاق حدث AddToCart للبيكسل
+    const pack = allPacks[productId];
+    if (pack) {
+      trackEvent("AddToCart", {
+        contentIds: [productId],
+        contentName: pack.nameEn,
+        value: pack.price,
+        currency: "DZD",
+        numItems: 1,
+      });
+    }
   };
 
   const removeFromCart = (productId: string) => {
@@ -180,7 +193,7 @@ export default function QuizClient() {
 
   const primaryPacks = selectedCategory ? packsByCategory[selectedCategory.name] || [] : [];
   const primaryPack = primaryPacks[0] || null;
-  const alternativePacks = primaryPacks.slice(1); // بقية المنتجات
+  const alternativePacks = primaryPacks.slice(1);
   const visibleAlternatives = showAllAlternatives ? alternativePacks : alternativePacks.slice(0, 2);
 
   return (
@@ -214,12 +227,8 @@ export default function QuizClient() {
                   src="/assets/images/rihana-logo.jpg" 
                   alt="Rihana Logo" 
                   style={{ 
-                    width: "160px", 
-                    height: "160px", 
-                    objectFit: "cover", 
-                    borderRadius: "20px", 
-                    marginBottom: "16px",
-                    boxShadow: "0 10px 25px rgba(59, 26, 40, 0.2)",
+                    width: "160px", height: "160px", objectFit: "cover", borderRadius: "20px",
+                    marginBottom: "16px", boxShadow: "0 10px 25px rgba(59, 26, 40, 0.2)",
                     border: "2px solid rgba(174, 113, 89, 0.3)"
                   }} 
                 />
@@ -245,9 +254,7 @@ export default function QuizClient() {
                 <div className="options-list" style={{ width: "100%" }}>
                   {categories.map((cat) => (
                     <button
-                      key={cat.id}
-                      type="button"
-                      className="option-btn"
+                      key={cat.id} type="button" className="option-btn"
                       onClick={() => cat.hasQuestions && handleCategorySelect(cat)}
                       disabled={!cat.hasQuestions}
                       style={{ opacity: cat.hasQuestions ? 1 : 0.5, cursor: cat.hasQuestions ? "pointer" : "not-allowed" }}
@@ -279,8 +286,7 @@ export default function QuizClient() {
                 <div className="options-list">
                   {currentQuestion.options.map((opt) => (
                     <button
-                      key={opt.id}
-                      type="button"
+                      key={opt.id} type="button"
                       className={`option-btn ${selectedAnswer === opt.id ? "selected" : ""}`}
                       onClick={() => handleSelect(opt.id)}
                     >
@@ -290,20 +296,10 @@ export default function QuizClient() {
                 </div>
               </div>
               <div className="quiz-footer">
-                <button
-                  type="button"
-                  className="btn-rose"
-                  onClick={handleNext}
-                  disabled={!selectedAnswer}
-                >
+                <button type="button" className="btn-rose" onClick={handleNext} disabled={!selectedAnswer}>
                   {currentQ === currentQuestions.length - 1 ? "عرض النتيجة" : "التالي"}
                 </button>
-                <button
-                  type="button"
-                  className="btn-ghost"
-                  onClick={handlePrev}
-                  disabled={currentQ === 0}
-                >
+                <button type="button" className="btn-ghost" onClick={handlePrev} disabled={currentQ === 0}>
                   السابق
                 </button>
               </div>
@@ -343,26 +339,11 @@ export default function QuizClient() {
                     <button type="button" className="btn-rose" onClick={() => addToCart(primaryPack.productId)} style={{ flex: 1 }}>
                       أضيفي للسلة
                     </button>
-                    <a 
-                      href={primaryPack.link} 
-                      className="btn-rose" 
-                      style={{ 
-                        flex: 1, 
-                        display: "flex", 
-                        alignItems: "center", 
-                        justifyContent: "center", 
-                        textDecoration: "none",
-                        background: "transparent",
-                        border: "2px solid var(--rose-deep)",
-                        color: "var(--rose-deep)",
-                        boxShadow: "none"
-                      }}
-                    >
+                    <a href={primaryPack.link} className="btn-rose" style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", textDecoration: "none", background: "transparent", border: "2px solid var(--rose-deep)", color: "var(--rose-deep)", boxShadow: "none" }}>
                       عرض المنتج
                     </a>
                   </div>
 
-                  {/* قسم المنتجات البديلة */}
                   {alternativePacks.length > 0 && (
                     <div className="also-section" style={{ borderTop: "1px solid var(--rose-border)", paddingTop: "15px", width: "100%" }}>
                       <div className="also-title" style={{ marginBottom: "10px", textAlign: "center" }}>خيارات أخرى قد تناسبك</div>
@@ -381,11 +362,7 @@ export default function QuizClient() {
                         ))}
                       </div>
                       {alternativePacks.length > 2 && !showAllAlternatives && (
-                        <button 
-                          type="button" 
-                          onClick={() => setShowAllAlternatives(true)}
-                          style={{ width: "100%", marginTop: "10px", background: "transparent", border: "none", color: "var(--rose-deep)", fontWeight: 700, fontSize: "0.85rem", cursor: "pointer", textDecoration: "underline" }}
-                        >
+                        <button type="button" onClick={() => setShowAllAlternatives(true)} style={{ width: "100%", marginTop: "10px", background: "transparent", border: "none", color: "var(--rose-deep)", fontWeight: 700, fontSize: "0.85rem", cursor: "pointer", textDecoration: "underline" }}>
                           عرض كل المنتجات ({alternativePacks.length})
                         </button>
                       )}
@@ -422,9 +399,7 @@ export default function QuizClient() {
           </div>
           <div className="cart-items">
             {Object.entries(cart).length === 0 && (
-              <p style={{ textAlign: "center", color: "var(--text-muted)", padding: "20px 0" }}>
-                السلة فارغة
-              </p>
+              <p style={{ textAlign: "center", color: "var(--text-muted)", padding: "20px 0" }}>السلة فارغة</p>
             )}
             {Object.entries(cart).map(([id, qty]) => {
               const p = allPacks[id];
