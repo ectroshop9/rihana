@@ -21,7 +21,7 @@ export async function POST(req: NextRequest) {
   }
 
   // تحديث الكاش فوراً
-  revalidateTag("pixel-settings");
+  revalidateTag("pixel-settings", "max");
 
   return NextResponse.json({ success: true });
 }
