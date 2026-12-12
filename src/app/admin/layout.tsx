@@ -17,6 +17,7 @@ const menuItems = [
   { href: "/admin/quiz", label: "الاختبار", icon: "🧪" },
   { href: "/admin/settings", label: "الإعدادات", icon: "⚙️" },
   { href: "/admin/pixels", label: "البيكسل", icon: "📊" },
+  { href: "/admin/facebook", label: "فيسبوك", icon: "📘" },
 ];
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
