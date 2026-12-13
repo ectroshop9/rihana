@@ -16,6 +16,7 @@
     "next": "^16.5.0",
     "nextjs-turnstile": "^2.0.0",
     "papaparse": "^5.7.1",
+    "playwright": "^1.66.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "sharp": "^0.35.6"
