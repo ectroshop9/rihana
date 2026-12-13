@@ -6,7 +6,16 @@ import SyncProductModal from "@/components/admin/SyncProductModal";
 import SyncCart from "@/components/admin/SyncCart";
 
 type Category = { id: number; name: string; label: string };
-type CachedProduct = { id: number; sku: string; name: string; price: string; category_id: number; image_url?: string | null; stock_status?: string; };
+type CachedProduct = {
+  id: number;
+  sku: string;
+  name: string;
+  price: string;
+  category_id: number;
+  image_url?: string | null;
+  stock_status?: string;
+  fetched_at?: string | null;
+};
 type StatusMessage = { type: "success" | "error"; text: string } | null;
 
 export default function SyncPage() {
@@ -14,36 +23,43 @@ export default function SyncPage() {
   const [selectedCat, setSelectedCat] = useState<Category | null>(null);
   const [products, setProducts] = useState<CachedProduct[]>([]);
   const [loadingCats, setLoadingCats] = useState(true);
-  const [loadingProducts, setLoadingProducts] = useState(false);
   const [refreshingCatName, setRefreshingCatName] = useState<string | null>(null);
-  const [clearingCatName, setClearingCatName] = useState<string | null>(null); // ✅ حالة التفريغ
+  const [clearingCatName, setClearingCatName] = useState<string | null>(null);
   const [justUpdatedCatName, setJustUpdatedCatName] = useState<string | null>(null);
   const [importingId, setImportingId] = useState<number | null>(null);
   const [status, setStatus] = useState<StatusMessage>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
-  const [cookiesStatus, setCookiesStatus] = useState<"unknown" | "valid" | "invalid">("unknown");
-  const [cookiesError, setCookiesError] = useState<string>("");
+  const [lastSyncAt, setLastSyncAt] = useState<string | null>(null);
 
   const [cart, setCart] = useState<CachedProduct[]>([]);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [importingCartIds, setImportingCartIds] = useState<Set<number>>(new Set());
 
   const fetchProducts = useCallback(async (catId: number) => {
-    setLoadingProducts(true);
     try {
       const { data, error } = await supabase
         .from("ultimate_products_cache")
-        .select("id, sku, name, price, category_id, image_url, stock_status")
+        .select("id, sku, name, price, category_id, image_url, stock_status, fetched_at")
         .eq("category_id", catId)
         .order("name");
       if (error) throw new Error(error.message);
-      setProducts(data ?? []);
+
+      const rows = data ?? [];
+      setProducts(rows);
+
+      const latest = rows
+        .map((r) => r.fetched_at)
+        .filter((d): d is string => Boolean(d))
+        .sort()
+        .pop();
+      if (latest) setLastSyncAt(latest);
+
+      return rows;
     } catch (err: any) {
       setProducts([]);
       setStatus({ type: "error", text: `❌ خطأ في تحميل المنتجات: ${err.message}` });
-    } finally {
-      setLoadingProducts(false);
+      return [];
     }
   }, []);
 
@@ -51,9 +67,20 @@ export default function SyncPage() {
     (async () => {
       setLoadingCats(true);
       try {
-        const { data, error } = await supabase.from("categories").select("id, name, label").order("id");
-        if (error) throw new Error(error.message);
-        setCategories(data ?? []);
+        const [{ data: cats, error: catErr }, { data: latestRow }] = await Promise.all([
+          supabase.from("categories").select("id, name, label").order("id"),
+          supabase
+            .from("ultimate_products_cache")
+            .select("fetched_at")
+            .not("fetched_at", "is", null)
+            .order("fetched_at", { ascending: false })
+            .limit(1)
+            .maybeSingle(),
+        ]);
+
+        if (catErr) throw new Error(catErr.message);
+        setCategories(cats ?? []);
+        if (latestRow?.fetched_at) setLastSyncAt(latestRow.fetched_at);
       } catch (err: any) {
         setStatus({ type: "error", text: `❌ خطأ في تحميل التصنيفات: ${err.message}` });
       } finally {
@@ -68,57 +95,32 @@ export default function SyncPage() {
     setIsModalOpen(true);
   };
 
+  // إعادة قراءة أحدث بيانات الكاش المحدّثة عبر GitHub Actions
   const refreshCategory = async (cat: Category) => {
     setRefreshingCatName(cat.name);
     setJustUpdatedCatName(null);
     setStatus(null);
     try {
-      let page = 1;
-      let hasMore = true;
-      let totalCount = 0;
-
-      while (hasMore) {
-        const res = await fetch(`/api/admin/sync/refresh-cache?category=${encodeURIComponent(cat.name)}&page=${page}`);
-        const text = await res.text();
-if (!text) throw new Error("الخادم أرجع استجابة فارغة (Timeout محتمل)");
-const data = JSON.parse(text);
-        if (!res.ok || data.error) throw new Error(data.error || "فشل التحديث");
-        
-        totalCount += data.count || 0;
-        
-        if (!data.count || data.count === 0) {
-          hasMore = false;
-        } else {
-          page++;
-        }
-        
-        if (page > 10) hasMore = false;
-      }
-
-      setStatus({ type: "success", text: `✅ تم تحديث ${cat.label} (${totalCount} منتج من ${page - 1} صفحة).` });
-      setCookiesStatus("valid");
-      setCookiesError("");
+      const rows = await fetchProducts(cat.id);
       setJustUpdatedCatName(cat.name);
       setTimeout(() => setJustUpdatedCatName(null), 3000);
 
-      // ✅ تحديث selectedCat تلقائياً وعرض المنتجات
       setSelectedCat(cat);
-      await fetchProducts(cat.id);
-      // فتح النافذة المنبثقة تلقائياً لعرض المنتجات
       setIsModalOpen(true);
+      setStatus({
+        type: "success",
+        text: `✅ تم جلب أحدث بيانات الكاش للتصنيف "${cat.label}" (${rows.length} منتج). يتم تحديث المصدر تلقائياً عبر GitHub Actions.`,
+      });
     } catch (err: any) {
-      setStatus({ type: "error", text: `❌ فشل التحديث: ${err.message}` });
-      setCookiesStatus("invalid");
-      setCookiesError(err.message);
+      setStatus({ type: "error", text: `❌ فشل جلب الكاش: ${err.message}` });
     } finally {
       setRefreshingCatName(null);
     }
   };
 
-  // ✅ دالة تفريغ الكاش
   const clearCategoryCache = async (cat: Category) => {
     if (!confirm(`هل أنت متأكد من حذف جميع منتجات "${cat.label}" من الكاش؟`)) return;
-    
+
     setClearingCatName(cat.name);
     setStatus(null);
     try {
@@ -128,13 +130,12 @@ const data = JSON.parse(text);
         body: JSON.stringify({ categoryId: cat.id }),
       });
       const text = await res.text();
-if (!text) throw new Error("الخادم أرجع استجابة فارغة (Timeout محتمل)");
-const data = JSON.parse(text);
+      if (!text) throw new Error("الخادم أرجع استجابة فارغة");
+      const data = JSON.parse(text);
       if (!res.ok || data.error) throw new Error(data.error || "فشل التفريغ");
-      
+
       setStatus({ type: "success", text: `🗑️ تم تفريغ كاش ${cat.label}.` });
-      
-      // إذا كان هذا التصنيف هو المختار، نحدث القائمة
+
       if (selectedCat?.id === cat.id) {
         await fetchProducts(cat.id);
       }
@@ -161,8 +162,8 @@ const data = JSON.parse(text);
         }),
       });
       const text = await res.text();
-if (!text) throw new Error("الخادم أرجع استجابة فارغة (Timeout محتمل)");
-const data = JSON.parse(text);
+      if (!text) throw new Error("الخادم أرجع استجابة فارغة");
+      const data = JSON.parse(text);
       if (!res.ok || data.error) throw new Error(data.error || "فشل الاستيراد");
       setStatus({ type: "success", text: `✅ تم استيراد: ${prod.name}` });
     } catch (err: any) {
@@ -173,7 +174,7 @@ const data = JSON.parse(text);
   };
 
   const addToCart = (prod: CachedProduct) => {
-    if (cart.find(p => p.id === prod.id)) {
+    if (cart.find((p) => p.id === prod.id)) {
       setStatus({ type: "error", text: `⚠️ ${prod.name} موجود بالفعل في السلة.` });
       return;
     }
@@ -182,16 +183,16 @@ const data = JSON.parse(text);
   };
 
   const removeFromCart = (id: number) => {
-    setCart(cart.filter(p => p.id !== id));
+    setCart(cart.filter((p) => p.id !== id));
   };
 
   const checkoutCart = async (targetCategoryId: number) => {
     const newImportingIds = new Set(importingCartIds);
-    
+
     for (const prod of cart) {
       newImportingIds.add(prod.id);
       setImportingCartIds(new Set(newImportingIds));
-      
+
       try {
         const res = await fetch("/api/admin/sync/import", {
           method: "POST",
@@ -206,8 +207,8 @@ const data = JSON.parse(text);
           }),
         });
         const text = await res.text();
-if (!text) throw new Error("الخادم أرجع استجابة فارغة (Timeout محتمل)");
-const data = JSON.parse(text);
+        if (!text) throw new Error("الخادم أرجع استجابة فارغة");
+        const data = JSON.parse(text);
         if (!res.ok || data.error) throw new Error(data.error);
       } catch (err: any) {
         console.error(`فشل استيراد ${prod.name}:`, err);
@@ -222,12 +223,31 @@ const data = JSON.parse(text);
     setIsCartOpen(false);
   };
 
+  const formattedLastSync = lastSyncAt
+    ? new Date(lastSyncAt).toLocaleString("ar-DZ", { dateStyle: "short", timeStyle: "short" })
+    : "غير متوفر";
+
   return (
     <div dir="rtl" style={{ padding: "24px", maxWidth: "1200px", margin: "0 auto" }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px", flexWrap: "wrap", gap: "10px" }}>
-        <h1 style={{ fontSize: "1.4rem", fontWeight: 800, color: "#2f101e" }}>
-          🔄 استيراد المنتجات
-        </h1>
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          marginBottom: "16px",
+          flexWrap: "wrap",
+          gap: "10px",
+        }}
+      >
+        <div>
+          <h1 style={{ fontSize: "1.4rem", fontWeight: 800, color: "#2f101e" }}>
+            🔄 استيراد المنتجات
+          </h1>
+          <p style={{ fontSize: "0.85rem", color: "#6c4654", marginTop: "4px" }}>
+            المزامنة التلقائية تعمل عبر GitHub Actions — آخر تحديث للكاش: <strong>{formattedLastSync}</strong>
+          </p>
+        </div>
+
         <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
           <div
             style={{
@@ -235,18 +255,12 @@ const data = JSON.parse(text);
               borderRadius: "999px",
               fontSize: "0.8rem",
               fontWeight: 700,
-              background: cookiesStatus === "valid" ? "#e8f5e9" : cookiesStatus === "invalid" ? "#fde8e8" : "#f5f5f5",
-              color: cookiesStatus === "valid" ? "#2e7d32" : cookiesStatus === "invalid" ? "#b91c1c" : "#6c4654",
-              border: `1px solid ${cookiesStatus === "valid" ? "#a5d6a7" : cookiesStatus === "invalid" ? "#fca5a5" : "#ddd"}`,
-              display: "flex",
-              alignItems: "center",
-              gap: "6px",
+              background: "#eef6ff",
+              color: "#1d4ed8",
+              border: "1px solid #bfdbfe",
             }}
-            title={cookiesError}
           >
-            {cookiesStatus === "unknown" && "⚪ لم يتم الفحص بعد"}
-            {cookiesStatus === "valid" && "🟢 الكوكيز شغالة"}
-            {cookiesStatus === "invalid" && "🔴 الكوكيز منتهية"}
+            ⚙️ مصدر التحديث: GitHub Actions
           </div>
 
           <button
@@ -259,7 +273,6 @@ const data = JSON.parse(text);
               borderRadius: "8px",
               fontWeight: 700,
               cursor: "pointer",
-              position: "relative",
             }}
           >
             🛒 السلة ({cart.length})
@@ -268,7 +281,16 @@ const data = JSON.parse(text);
       </div>
 
       {status && (
-        <div style={{ background: status.type === "success" ? "#e8f5e9" : "#fde8e8", color: status.type === "success" ? "#2e7d32" : "#b91c1c", padding: "12px", borderRadius: "10px", marginBottom: "16px", fontWeight: 700 }}>
+        <div
+          style={{
+            background: status.type === "success" ? "#e8f5e9" : "#fde8e8",
+            color: status.type === "success" ? "#2e7d32" : "#b91c1c",
+            padding: "12px",
+            borderRadius: "10px",
+            marginBottom: "16px",
+            fontWeight: 700,
+          }}
+        >
           {status.text}
         </div>
       )}
@@ -277,7 +299,9 @@ const data = JSON.parse(text);
         {loadingCats ? (
           <div style={{ padding: "16px", color: "#6c4654" }}>⏳ جارٍ تحميل التصنيفات...</div>
         ) : categories.length === 0 ? (
-          <div style={{ background: "#fffaf3", padding: "16px", borderRadius: "10px", color: "#6c4654" }}>لا توجد تصنيفات.</div>
+          <div style={{ background: "#fffaf3", padding: "16px", borderRadius: "10px", color: "#6c4654" }}>
+            لا توجد تصنيفات.
+          </div>
         ) : (
           categories.map((cat) => {
             const isRefreshing = refreshingCatName === cat.name;
@@ -285,15 +309,15 @@ const data = JSON.parse(text);
             const isJustUpdated = justUpdatedCatName === cat.name;
 
             return (
-              <div 
-                key={cat.id} 
-                style={{ 
-                  display: "flex", 
-                  alignItems: "center", 
-                  gap: "10px", 
-                  background: isJustUpdated ? "#e8f5e9" : "#fffaf3", 
-                  border: isJustUpdated ? "1px solid #4caf50" : "1px solid #e8cba6", 
-                  borderRadius: "10px", 
+              <div
+                key={cat.id}
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "10px",
+                  background: isJustUpdated ? "#e8f5e9" : "#fffaf3",
+                  border: isJustUpdated ? "1px solid #4caf50" : "1px solid #e8cba6",
+                  borderRadius: "10px",
                   padding: "10px 14px",
                   transition: "all 0.3s ease",
                 }}
@@ -312,9 +336,12 @@ const data = JSON.parse(text);
                     fontSize: "0.95rem",
                   }}
                 >
-                  {cat.label} <span style={{ fontSize: "0.8rem", color: isJustUpdated ? "#4caf50" : "#ae7159" }}>(عرض المنتجات)</span>
+                  {cat.label}{" "}
+                  <span style={{ fontSize: "0.8rem", color: isJustUpdated ? "#4caf50" : "#ae7159" }}>
+                    (عرض المنتجات)
+                  </span>
                 </button>
-                {/* ✅ زر تفريغ الكاش */}
+
                 <button
                   onClick={() => clearCategoryCache(cat)}
                   disabled={isClearing}
@@ -332,6 +359,7 @@ const data = JSON.parse(text);
                 >
                   {isClearing ? "⏳..." : "🗑️ تفريغ"}
                 </button>
+
                 <button
                   onClick={() => refreshCategory(cat)}
                   disabled={isRefreshing}
@@ -344,6 +372,7 @@ const data = JSON.parse(text);
                     fontWeight: 700,
                     cursor: isRefreshing ? "not-allowed" : "pointer",
                   }}
+                  title="إعادة قراءة أحدث بيانات الكاش"
                 >
                   {isRefreshing ? "⏳..." : "🔄 تحديث"}
                 </button>
@@ -362,7 +391,7 @@ const data = JSON.parse(text);
         onImport={importProduct}
         onAddToCart={addToCart}
         importingId={importingId}
-        cartIds={new Set(cart.map(p => p.id))}
+        cartIds={new Set(cart.map((p) => p.id))}
       />
 
       <SyncCart
