@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-admin";
-import { publishProductToFacebook } from "@/lib/facebook";
+import { publishProductToFacebook, deleteFacebookPost } from "@/lib/facebook";
 
 export async function POST(req: NextRequest) {
   try {
@@ -34,6 +34,43 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ success: true, log });
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : "خطأ في الخادم";
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
+}
+
+export async function DELETE(req: NextRequest) {
+  try {
+    const { logId } = await req.json();
+    if (!logId) {
+      return NextResponse.json({ error: "معرف السجل مطلوب" }, { status: 400 });
+    }
+
+    const { data: log, error } = await supabaseAdmin
+      .from("facebook_publish_logs")
+      .select("id, fb_post_id, status")
+      .eq("id", logId)
+      .single();
+
+    if (error || !log) {
+      return NextResponse.json({ error: "السجل غير موجود" }, { status: 404 });
+    }
+
+    if (log.status === "success" && log.fb_post_id) {
+      await deleteFacebookPost(log.fb_post_id);
+    }
+
+    const { error: deleteErr } = await supabaseAdmin
+      .from("facebook_publish_logs")
+      .delete()
+      .eq("id", logId);
+
+    if (deleteErr) {
+      return NextResponse.json({ error: deleteErr.message }, { status: 500 });
+    }
+
+    return NextResponse.json({ success: true });
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : "فشل حذف المنشور";
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }

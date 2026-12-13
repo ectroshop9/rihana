@@ -11,12 +11,12 @@ export async function GET() {
         .from("facebook_publish_logs")
         .select("*")
         .order("created_at", { ascending: false })
-        .limit(30),
+        .limit(50),
       supabaseAdmin
         .from("products")
         .select("id, ar_name, name, price, image_url, is_active")
         .order("created_at", { ascending: false })
-        .limit(50),
+        .limit(500),
     ]);
 
     return NextResponse.json({

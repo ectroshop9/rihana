@@ -66,6 +66,21 @@ export async function publishProductToFacebook(
 ) {
   const config = await getFacebookConfig();
 
+  // منع التكرار في النشر التلقائي إذا سبق نشر المنتج بنجاح
+  if (triggerType === "auto") {
+    const { data: existingSuccess } = await supabaseAdmin
+      .from("facebook_publish_logs")
+      .select("id, fb_post_url")
+      .eq("product_id", product.id)
+      .eq("status", "success")
+      .limit(1)
+      .maybeSingle();
+
+    if (existingSuccess) {
+      return null;
+    }
+  }
+
   // إذا كان النشر تلقائياً والميزة غير مفعلة أو المنتج غير نشط، نتوقف بصمت
   if (triggerType === "auto" && (!config.fb_auto_publish || product.is_active === false)) {
     return null;
@@ -162,4 +177,25 @@ export async function publishProductToFacebook(
 
     return log;
   }
+}
+
+export async function deleteFacebookPost(fbPostId: string) {
+  const config = await getFacebookConfig();
+  if (!config.fb_access_token) {
+    throw new Error("رمز الوصول (Access Token) غير متوفر لحذف المنشور");
+  }
+
+  const endpoint = `https://graph.facebook.com/${GRAPH_VERSION}/${encodeURIComponent(fbPostId)}?access_token=${encodeURIComponent(config.fb_access_token)}`;
+  const res = await fetch(endpoint, { method: "DELETE" });
+  const json = await res.json();
+
+  if (!res.ok || json.error) {
+    const code = json.error?.code;
+    // إذا كان المنشور محذوفاً مسبقاً من فيسبوك (100 / 210 / 803) نكمل حذف السجل محلياً
+    if (code !== 100 && code !== 210 && code !== 803) {
+      throw new Error(json.error?.message || "تعذر حذف المنشور من فيسبوك");
+    }
+  }
+
+  return true;
 }
