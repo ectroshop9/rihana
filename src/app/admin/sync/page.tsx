@@ -11,6 +11,7 @@ type CachedProduct = {
   sku: string;
   name: string;
   price: string;
+  category?: string | null;
   category_id: number;
   image_url?: string | null;
   stock_status?: string;
@@ -36,12 +37,13 @@ export default function SyncPage() {
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [importingCartIds, setImportingCartIds] = useState<Set<number>>(new Set());
 
-  const fetchProducts = useCallback(async (catId: number) => {
+  const fetchProducts = useCallback(async (cat: Category) => {
     try {
+      const escapedName = cat.name.replace(/"/g, '\\"');
       const { data, error } = await supabase
         .from("ultimate_products_cache")
-        .select("id, sku, name, price, category_id, image_url, stock_status, fetched_at")
-        .eq("category_id", catId)
+        .select("id, sku, name, price, category, category_id, image_url, stock_status, fetched_at")
+        .or(`category_id.eq.${cat.id},category.eq."${escapedName}"`)
         .order("name");
       if (error) throw new Error(error.message);
 
@@ -91,7 +93,7 @@ export default function SyncPage() {
 
   const handleCategoryClick = async (cat: Category) => {
     setSelectedCat(cat);
-    await fetchProducts(cat.id);
+    await fetchProducts(cat);
     setIsModalOpen(true);
   };
 
@@ -101,7 +103,7 @@ export default function SyncPage() {
     setJustUpdatedCatName(null);
     setStatus(null);
     try {
-      const rows = await fetchProducts(cat.id);
+      const rows = await fetchProducts(cat);
       setJustUpdatedCatName(cat.name);
       setTimeout(() => setJustUpdatedCatName(null), 3000);
 
@@ -137,7 +139,7 @@ export default function SyncPage() {
       setStatus({ type: "success", text: `🗑️ تم تفريغ كاش ${cat.label}.` });
 
       if (selectedCat?.id === cat.id) {
-        await fetchProducts(cat.id);
+        await fetchProducts(cat);
       }
     } catch (err: any) {
       setStatus({ type: "error", text: `❌ فشل التفريغ: ${err.message}` });

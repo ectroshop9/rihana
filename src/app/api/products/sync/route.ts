@@ -8,8 +8,14 @@ type SyncRow = {
   image_url: string | null;
   stock_status: "available" | "out_of_stock";
   category: string;
-  category_id: unknown;
+  category_id: number | null;
   fetched_at: string;
+};
+
+type CategoryRef = {
+  id: number;
+  name: string;
+  label: string | null;
 };
 
 export async function POST(req: NextRequest) {
@@ -45,6 +51,41 @@ export async function POST(req: NextRequest) {
     const supabase = createClient(supabaseUrl, serviceRoleKey);
     const fetchedAt = new Date().toISOString();
 
+    const { data: categoriesData } = await supabase
+      .from("categories")
+      .select("id, name, label");
+
+    const categories: CategoryRef[] = Array.isArray(categoriesData)
+      ? categoriesData
+      : [];
+
+    const resolveCategoryId = (
+      rawCategory: string,
+      rawCategoryId: unknown
+    ): number | null => {
+      const numericId =
+        typeof rawCategoryId === "number"
+          ? rawCategoryId
+          : typeof rawCategoryId === "string" && /^\d+$/.test(rawCategoryId.trim())
+          ? Number(rawCategoryId.trim())
+          : null;
+
+      if (numericId !== null && categories.some((c) => c.id === numericId)) {
+        return numericId;
+      }
+
+      const normalized = rawCategory.trim().toLowerCase();
+      if (!normalized) return numericId;
+
+      const matched = categories.find(
+        (c) =>
+          c.name.trim().toLowerCase() === normalized ||
+          (c.label && c.label.trim().toLowerCase() === normalized)
+      );
+
+      return matched ? matched.id : numericId;
+    };
+
     const rows: SyncRow[] = products
       .map((item: Record<string, unknown>): SyncRow => {
         const rawCategory =
@@ -56,6 +97,11 @@ export async function POST(req: NextRequest) {
             ? String(item.category_id).trim()
             : "عام";
 
+        const resolvedCatId = resolveCategoryId(
+          rawCategory || "عام",
+          item.category_id
+        );
+
         return {
           sku: String(item.sku ?? "").trim(),
           name: String(item.name ?? "غير معروف").trim(),
@@ -64,7 +110,7 @@ export async function POST(req: NextRequest) {
           stock_status:
             item.stock_status === "out_of_stock" ? "out_of_stock" : "available",
           category: rawCategory || "عام",
-          category_id: item.category_id ?? null,
+          category_id: resolvedCatId,
           fetched_at: fetchedAt,
         };
       })
