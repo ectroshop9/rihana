@@ -7,6 +7,7 @@ type SyncRow = {
   price: string | null;
   image_url: string | null;
   stock_status: "available" | "out_of_stock";
+  category: string;
   category_id: unknown;
   fetched_at: string;
 };
@@ -45,16 +46,28 @@ export async function POST(req: NextRequest) {
     const fetchedAt = new Date().toISOString();
 
     const rows: SyncRow[] = products
-      .map((item: Record<string, unknown>): SyncRow => ({
-        sku: String(item.sku ?? "").trim(),
-        name: String(item.name ?? "غير معروف").trim(),
-        price: item.price ? String(item.price).trim() : null,
-        image_url: item.image_url ? String(item.image_url).trim() : null,
-        stock_status:
-          item.stock_status === "out_of_stock" ? "out_of_stock" : "available",
-        category_id: item.category_id ?? null,
-        fetched_at: fetchedAt,
-      }))
+      .map((item: Record<string, unknown>): SyncRow => {
+        const rawCategory =
+          typeof item.category === "string" && item.category.trim()
+            ? item.category.trim()
+            : typeof item.category_name === "string" && item.category_name.trim()
+            ? item.category_name.trim()
+            : item.category_id !== undefined && item.category_id !== null
+            ? String(item.category_id).trim()
+            : "عام";
+
+        return {
+          sku: String(item.sku ?? "").trim(),
+          name: String(item.name ?? "غير معروف").trim(),
+          price: item.price ? String(item.price).trim() : null,
+          image_url: item.image_url ? String(item.image_url).trim() : null,
+          stock_status:
+            item.stock_status === "out_of_stock" ? "out_of_stock" : "available",
+          category: rawCategory || "عام",
+          category_id: item.category_id ?? null,
+          fetched_at: fetchedAt,
+        };
+      })
       .filter((row: SyncRow) => row.sku.length > 0);
 
     if (rows.length === 0) {
