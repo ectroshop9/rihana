@@ -58,11 +58,44 @@ export interface ProductForFacebook {
   image_url?: string | null;
   description?: string | null;
   is_active?: boolean | null;
+  stock?: number | null;
+}
+
+export interface PublishOptions {
+  customCaption?: string;
+  scheduledPublishTime?: number; // Unix timestamp in seconds
+}
+
+export function buildDefaultProductCaption(
+  product: ProductForFacebook,
+  config: FacebookConfigData
+): string {
+  const baseUrl = config.fb_store_url.replace(/\/+$/, "");
+  const productUrl = baseUrl ? `${baseUrl}/product/${product.id}` : "";
+
+  const lines: string[] = [
+    config.fb_caption_header,
+    "",
+    `🛍️ ${product.ar_name || product.name}`,
+  ];
+
+  if (product.size) lines.push(`📏 الحجم / السعة: ${product.size}`);
+  lines.push(`💰 السعر: ${product.price} دج`);
+  if (product.badge) lines.push(`🏷️ ${product.badge}`);
+  if (product.description) {
+    lines.push("", product.description.trim());
+  }
+  if (productUrl) {
+    lines.push("", "🛒 اطلبيه الآن مباشرة من المتجر:", productUrl);
+  }
+
+  return lines.join("\n").trim();
 }
 
 export async function publishProductToFacebook(
   product: ProductForFacebook,
-  triggerType: "auto" | "manual" | "retry" = "auto"
+  triggerType: "auto" | "manual" | "retry" = "auto",
+  options: PublishOptions = {}
 ) {
   const config = await getFacebookConfig();
 
@@ -93,41 +126,40 @@ export async function publishProductToFacebook(
 
   const baseUrl = config.fb_store_url.replace(/\/+$/, "");
   const productUrl = baseUrl ? `${baseUrl}/product/${product.id}` : "";
+  const caption =
+    options.customCaption && options.customCaption.trim().length > 0
+      ? options.customCaption.trim()
+      : buildDefaultProductCaption(product, config);
 
-  const lines: string[] = [
-    config.fb_caption_header,
-    "",
-    `🛍️ ${product.ar_name || product.name}`,
-  ];
-
-  if (product.size) lines.push(`📏 الحجم / السعة: ${product.size}`);
-  lines.push(`💰 السعر: ${product.price} دج`);
-  if (product.badge) lines.push(`🏷️ ${product.badge}`);
-  if (product.description) {
-    lines.push("", product.description.trim());
-  }
-  if (productUrl) {
-    lines.push("", "🛒 اطلبيه الآن مباشرة من المتجر:", productUrl);
-  }
-
-  const caption = lines.join("\n").trim();
+  const isScheduled =
+    typeof options.scheduledPublishTime === "number" &&
+    Number.isFinite(options.scheduledPublishTime) &&
+    options.scheduledPublishTime > 0;
 
   try {
-    // إذا توفرت صورة ننشر في /photos، وإلا ننشر كمنشور نصي/رابط في /feed
     const hasImage = Boolean(product.image_url && product.image_url.startsWith("http"));
     const endpoint = hasImage
       ? `https://graph.facebook.com/${GRAPH_VERSION}/${encodeURIComponent(config.fb_page_id)}/photos`
       : `https://graph.facebook.com/${GRAPH_VERSION}/${encodeURIComponent(config.fb_page_id)}/feed`;
 
-    const payload: Record<string, string> = hasImage
+    const scheduleFields: Record<string, string | boolean | number> = isScheduled
+      ? {
+          published: false,
+          scheduled_publish_time: Math.floor(options.scheduledPublishTime!),
+        }
+      : {};
+
+    const payload: Record<string, string | boolean | number> = hasImage
       ? {
           url: product.image_url!,
           caption,
+          ...scheduleFields,
           access_token: config.fb_access_token,
         }
       : {
           message: caption,
-          ...(productUrl ? { link: productUrl } : {}),
+          ...(productUrl && !isScheduled ? { link: productUrl } : {}),
+          ...scheduleFields,
           access_token: config.fb_access_token,
         };
 
@@ -146,6 +178,10 @@ export async function publishProductToFacebook(
     const fbPostId: string = json.post_id || json.id || "";
     const fbPostUrl = fbPostId ? `https://www.facebook.com/${fbPostId}` : null;
 
+    const scheduledLabel = isScheduled
+      ? `مجدول (${new Date(options.scheduledPublishTime! * 1000).toLocaleString("ar-DZ")})`
+      : null;
+
     const { data: log } = await supabaseAdmin
       .from("facebook_publish_logs")
       .insert({
@@ -155,6 +191,7 @@ export async function publishProductToFacebook(
         status: "success",
         fb_post_id: fbPostId,
         fb_post_url: fbPostUrl,
+        error_message: scheduledLabel,
       })
       .select()
       .single();
@@ -191,11 +228,40 @@ export async function deleteFacebookPost(fbPostId: string) {
 
   if (!res.ok || json.error) {
     const code = json.error?.code;
-    // إذا كان المنشور محذوفاً مسبقاً من فيسبوك (100 / 210 / 803) نكمل حذف السجل محلياً
     if (code !== 100 && code !== 210 && code !== 803) {
       throw new Error(json.error?.message || "تعذر حذف المنشور من فيسبوك");
     }
   }
 
   return true;
+}
+
+export interface PostEngagementStats {
+  likes: number;
+  comments: number;
+  shares: number;
+}
+
+export async function getFacebookPostInsights(fbPostId: string): Promise<PostEngagementStats> {
+  const config = await getFacebookConfig();
+  if (!config.fb_access_token) {
+    throw new Error("رمز الوصول غير متوفر");
+  }
+
+  const fields = encodeURIComponent(
+    "likes.summary(true),comments.summary(true),shares"
+  );
+  const endpoint = `https://graph.facebook.com/${GRAPH_VERSION}/${encodeURIComponent(fbPostId)}?fields=${fields}&access_token=${encodeURIComponent(config.fb_access_token)}`;
+  const res = await fetch(endpoint, { cache: "no-store" });
+  const json = await res.json();
+
+  if (!res.ok || json.error) {
+    throw new Error(json.error?.message || "تعذر جلب إحصائيات المنشور");
+  }
+
+  return {
+    likes: Number(json.likes?.summary?.total_count ?? 0),
+    comments: Number(json.comments?.summary?.total_count ?? 0),
+    shares: Number(json.shares?.count ?? 0),
+  };
 }

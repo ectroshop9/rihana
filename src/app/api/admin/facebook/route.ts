@@ -14,7 +14,7 @@ export async function GET() {
         .limit(50),
       supabaseAdmin
         .from("products")
-        .select("id, ar_name, name, price, image_url, is_active")
+        .select("id, ar_name, name, price, image_url, is_active, stock, size, badge, description")
         .order("created_at", { ascending: false })
         .limit(500),
     ]);
@@ -48,7 +48,6 @@ export async function POST(req: NextRequest) {
       fb_caption_header: String(body.fb_caption_header || "").trim(),
     };
 
-    // نحدث التوكن فقط إذا أدخل المشرف توكن جديداً
     if (body.fb_access_token && String(body.fb_access_token).trim().length > 0) {
       entries.fb_access_token = String(body.fb_access_token).trim();
       entries.fb_connection_status = "unknown";
