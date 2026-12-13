@@ -1,6 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 
+type SyncRow = {
+  sku: string;
+  name: string;
+  price: string | null;
+  image_url: string | null;
+  stock_status: "available" | "out_of_stock";
+  category_id: unknown;
+  fetched_at: string;
+};
+
 export async function POST(req: NextRequest) {
   try {
     const syncSecret = process.env.SYNC_SECRET;
@@ -34,15 +44,18 @@ export async function POST(req: NextRequest) {
     const supabase = createClient(supabaseUrl, serviceRoleKey);
     const fetchedAt = new Date().toISOString();
 
-    const rows = products.map((item: Record<string, unknown>) => ({
-      sku: String(item.sku ?? "").trim(),
-      name: String(item.name ?? "غير معروف").trim(),
-      price: item.price ? String(item.price).trim() : null,
-      image_url: item.image_url ? String(item.image_url).trim() : null,
-      stock_status: item.stock_status === "out_of_stock" ? "out_of_stock" : "available",
-      category_id: item.category_id ?? null,
-      fetched_at: fetchedAt,
-    })).filter((row) => row.sku.length > 0);
+    const rows: SyncRow[] = products
+      .map((item: Record<string, unknown>): SyncRow => ({
+        sku: String(item.sku ?? "").trim(),
+        name: String(item.name ?? "غير معروف").trim(),
+        price: item.price ? String(item.price).trim() : null,
+        image_url: item.image_url ? String(item.image_url).trim() : null,
+        stock_status:
+          item.stock_status === "out_of_stock" ? "out_of_stock" : "available",
+        category_id: item.category_id ?? null,
+        fetched_at: fetchedAt,
+      }))
+      .filter((row: SyncRow) => row.sku.length > 0);
 
     if (rows.length === 0) {
       return NextResponse.json(
