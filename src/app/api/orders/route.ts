@@ -1,6 +1,34 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzPLruf0yrqNE-CWRjS7GI9xYRy7Gre8DUkGYhevcRSJeQn4DdtdxjEduMDifuZMZO_mA/exec";
+
+async function sendOrderToGoogleSheet(order: any) {
+  const payload = {
+    "الاسم بالكامل": order.customer_name || "",
+    "رقم الهاتف": order.phone || "",
+    "الولاية البلدية": order.wilaya_name || "",
+    "العنوان": order.address || "",
+    "sku": order.order_number || "",
+    "الكمية": 1,
+    "total": order.total ?? 0,
+    "order id": order.id || "",
+  };
+
+  try {
+    const response = await fetch(SCRIPT_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+      redirect: "follow",
+    });
+    const result = await response.json();
+    console.log("Google Sheets response:", result);
+  } catch (error) {
+    console.error("Failed to send to Google Sheets:", error);
+  }
+}
+
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
@@ -53,6 +81,9 @@ export async function POST(req: NextRequest) {
 
     const { error: itemsError } = await supabaseAdmin.from("order_items").insert(orderItems);
     if (itemsError) console.error("Order items insert error:", itemsError);
+
+    // إرسال الطلب إلى Google Sheets
+    await sendOrderToGoogleSheet(orderData);
 
     return NextResponse.json({ success: true, order: orderData });
   } catch (error) {
