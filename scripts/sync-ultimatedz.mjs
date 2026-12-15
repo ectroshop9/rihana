@@ -24,6 +24,12 @@ function normalizeText(val) {
     .replace(/\s+/g, " ");
 }
 
+async function waitForPageSettle(page, timeoutMs = 3000) {
+  await page.waitForLoadState("domcontentloaded", { timeout: 15000 }).catch(() => {});
+  await page.waitForLoadState("networkidle", { timeout: 10000 }).catch(() => {});
+  await page.waitForTimeout(timeoutMs);
+}
+
 async function getCategoriesFromSupabase() {
   if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) return [];
 
@@ -93,7 +99,6 @@ async function applyCategorySelection(page, categoryName) {
   const selected = await page.evaluate((target) => {
     const norm = (s) => String(s || "").trim().toLowerCase().replace(/\s+/g, " ");
 
-    // إلغاء تحديد أي checkbox تصنيف سابق أولاً
     const allCatBoxes = Array.from(
       document.querySelectorAll('input[type="checkbox"][name^="category"]')
     );
@@ -144,7 +149,6 @@ async function applyCategorySelection(page, categoryName) {
       return false;
     }
 
-    // النقر على زر Rechercher إن وجد لتطبيق الفلتر
     const buttons = Array.from(document.querySelectorAll("button, input[type='submit']"));
     const searchBtn = buttons.find((b) => norm(b.textContent || b.value) === "rechercher");
     if (searchBtn instanceof HTMLElement) {
@@ -156,23 +160,34 @@ async function applyCategorySelection(page, categoryName) {
   }, targetNorm);
 
   if (selected) {
-    await page.waitForLoadState("domcontentloaded").catch(() => {});
-    await page.waitForTimeout(2500);
+    await waitForPageSettle(page, 2500);
   }
   return selected;
 }
 
 async function scrollAndExtract(page, category) {
-  await page.evaluate(async () => {
-    for (let y = 0; y <= document.body.scrollHeight; y += 800) {
-      window.scrollTo(0, y);
-      await new Promise((r) => setTimeout(r, 100));
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      await page.waitForSelector(".products__box", { timeout: 8000 }).catch(() => {});
+      await page.evaluate(async () => {
+        for (let y = 0; y <= document.body.scrollHeight; y += 800) {
+          window.scrollTo(0, y);
+          await new Promise((r) => setTimeout(r, 100));
+        }
+        window.scrollTo(0, 0);
+      });
+      await page.waitForTimeout(800);
+      return await extractBoxesOnPage(page, category);
+    } catch (err) {
+      const msg = String(err?.message || err);
+      if (msg.includes("Execution context was destroyed") && attempt < 3) {
+        await waitForPageSettle(page, 2000);
+        continue;
+      }
+      throw err;
     }
-    window.scrollTo(0, 0);
-  });
-  await page.waitForTimeout(1000);
-
-  return extractBoxesOnPage(page, category);
+  }
+  return [];
 }
 
 async function scrapeCategoryStream(page, maxPages, category, collectedBySku) {
@@ -182,7 +197,7 @@ async function scrapeCategoryStream(page, maxPages, category, collectedBySku) {
     waitUntil: "domcontentloaded",
     timeout: 45000,
   });
-  await page.waitForTimeout(3000);
+  await waitForPageSettle(page, 2000);
 
   const applied = await applyCategorySelection(page, category.name);
   if (!applied && category.label) {
@@ -209,8 +224,7 @@ async function scrapeCategoryStream(page, maxPages, category, collectedBySku) {
       if (!moved) {
         break;
       }
-      await page.waitForLoadState("domcontentloaded").catch(() => {});
-      await page.waitForTimeout(2500);
+      await waitForPageSettle(page, 2500);
     }
 
     const items = await scrollAndExtract(page, category);
@@ -256,7 +270,7 @@ async function scrapeGeneralStream(page, maxPages, collectedBySku) {
     const url = p === 1 ? baseUrl : `${baseUrl}?page=${p}`;
 
     await page.goto(url, { waitUntil: "domcontentloaded", timeout: 45000 });
-    await page.waitForTimeout(2500);
+    await waitForPageSettle(page, 2000);
 
     const items = await scrollAndExtract(page, null);
     if (items.length === 0) {
