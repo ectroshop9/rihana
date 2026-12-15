@@ -46,8 +46,8 @@ async function extractBoxesOnPage(page, category) {
       const img = box.querySelector("img.products__thumb");
       const name = box.querySelector(".products__title")?.textContent?.trim() || "غير معروف";
       const sku = box.querySelector(".products__ref")?.textContent?.trim() || "";
-      const price =
-        box.querySelector(".products__price")?.textContent?.trim().replace(/\s+/g, "") || "";
+      const priceEl = box.querySelector(".products__price");
+      const price = priceEl?.textContent?.trim().replace(/\s+/g, "") || "";
 
       let image_url = img?.getAttribute("src") || img?.getAttribute("data-src") || "";
       if (image_url && !image_url.startsWith("http")) {
@@ -84,7 +84,7 @@ async function scrapeProductsFromPage(page, url, category = null, applyCategoryF
   await page.waitForTimeout(3500);
 
   if (applyCategoryFilter && category?.name) {
-    const catLocator = page.locator(`a, button, label, span`).filter({ hasText: category.name }).first();
+    const catLocator = page.locator("a, button, label, span").filter({ hasText: category.name }).first();
     if ((await catLocator.count()) > 0) {
       await catLocator.click().catch(() => {});
       await page.waitForTimeout(2500);
@@ -229,6 +229,15 @@ async function run() {
 
   if (allProducts.length === 0) {
     throw new Error("No products scraped. Check cookies or page selectors.");
+  }
+
+  const pricedProducts = allProducts.filter((p) => /\d/.test(String(p.price || "")));
+  console.log(`Products with visible prices: ${pricedProducts.length}/${allProducts.length}`);
+
+  if (pricedProducts.length === 0) {
+    throw new Error(
+      "Session expired or prices hidden (0 products have prices). Update ULTIMATEDZ_SESSION and ULTIMATEDZ_XSRF_TOKEN in GitHub Secrets."
+    );
   }
 
   const chunkSize = 200;
