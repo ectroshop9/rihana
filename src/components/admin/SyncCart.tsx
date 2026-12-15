@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 type Category = { id: number; name: string; label: string };
 type CartItem = {
@@ -22,17 +22,72 @@ type Props = {
   categories: Category[];
 };
 
-export default function SyncCart({ isOpen, onClose, items, onRemove, onCheckout, importingIds, categories }: Props) {
+function CartThumb({ src, alt }: { src?: string | null; alt: string }) {
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    setFailed(false);
+  }, [src]);
+
+  if (!src || failed) {
+    return (
+      <div
+        style={{
+          width: "100%",
+          height: "100%",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          color: "#8b6472",
+          fontSize: "0.65rem",
+          fontWeight: 700,
+          background: "#f2e8dc",
+          textAlign: "center",
+        }}
+      >
+        بلا صورة
+      </div>
+    );
+  }
+
+  return (
+    <img
+      src={src}
+      alt={alt}
+      referrerPolicy="no-referrer"
+      onError={() => setFailed(true)}
+      style={{ width: "100%", height: "100%", objectFit: "cover" }}
+    />
+  );
+}
+
+export default function SyncCart({
+  isOpen,
+  onClose,
+  items,
+  onRemove,
+  onCheckout,
+  importingIds,
+  categories,
+}: Props) {
   const [isCheckingOut, setIsCheckingOut] = useState(false);
   const [targetCategoryId, setTargetCategoryId] = useState<number | "">("");
+  const [cartNotice, setCartNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (isOpen) {
+      setCartNotice(null);
+    }
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
   const handleCheckout = async () => {
     if (!targetCategoryId) {
-      console.log("يرجى اختيار التصنيف أولاً.");
+      setCartNotice("يرجى اختيار التصنيف المستهدف أولاً قبل استيراد السلة.");
       return;
     }
+    setCartNotice(null);
     setIsCheckingOut(true);
     try {
       await onCheckout(Number(targetCategoryId));
@@ -82,11 +137,34 @@ export default function SyncCart({ isOpen, onClose, items, onRemove, onCheckout,
           </h2>
           <button
             onClick={onClose}
-            style={{ background: "transparent", border: "none", fontSize: "1.5rem", cursor: "pointer", color: "#6c4654" }}
+            style={{
+              background: "transparent",
+              border: "none",
+              fontSize: "1.5rem",
+              cursor: "pointer",
+              color: "#6c4654",
+            }}
           >
             ✕
           </button>
         </div>
+
+        {cartNotice && (
+          <div
+            style={{
+              margin: "12px 20px 0",
+              padding: "10px 14px",
+              borderRadius: "8px",
+              background: "#fef3c7",
+              color: "#92400e",
+              border: "1px solid #fcd34d",
+              fontWeight: 700,
+              fontSize: "0.85rem",
+            }}
+          >
+            ⚠️ {cartNotice}
+          </div>
+        )}
 
         <div style={{ padding: "20px", overflowY: "auto", flex: 1 }}>
           {items.length === 0 ? (
@@ -106,14 +184,33 @@ export default function SyncCart({ isOpen, onClose, items, onRemove, onCheckout,
                     padding: "10px",
                   }}
                 >
-                  <div style={{ width: "50px", height: "50px", background: "#f2e8dc", borderRadius: "6px", overflow: "hidden", flexShrink: 0 }}>
-                    {item.image_url && <img src={item.image_url} alt={item.name} style={{ width: "100%", height: "100%", objectFit: "cover" }} />}
+                  <div
+                    style={{
+                      width: "50px",
+                      height: "50px",
+                      background: "#f2e8dc",
+                      borderRadius: "6px",
+                      overflow: "hidden",
+                      flexShrink: 0,
+                    }}
+                  >
+                    <CartThumb src={item.image_url} alt={item.name} />
                   </div>
                   <div style={{ flex: 1 }}>
-                    <div style={{ fontWeight: 700, color: "#2f101e", fontSize: "0.9rem" }}>{item.name}</div>
-                    <div style={{ fontSize: "0.75rem", color: "#ae7159", fontWeight: 700 }}>{item.price} DZD</div>
-                    <div style={{ fontSize: "0.7rem", fontWeight: 700, color: item.stock_status === 'out_of_stock' ? "#b91c1c" : "#2e7d32" }}>
-                      {item.stock_status === 'out_of_stock' ? "❌ غير متوفر" : "✅ متوفر"}
+                    <div style={{ fontWeight: 700, color: "#2f101e", fontSize: "0.9rem" }}>
+                      {item.name}
+                    </div>
+                    <div style={{ fontSize: "0.75rem", color: "#ae7159", fontWeight: 700 }}>
+                      {item.price} DZD
+                    </div>
+                    <div
+                      style={{
+                        fontSize: "0.7rem",
+                        fontWeight: 700,
+                        color: item.stock_status === "out_of_stock" ? "#b91c1c" : "#2e7d32",
+                      }}
+                    >
+                      {item.stock_status === "out_of_stock" ? "❌ غير متوفر" : "✅ متوفر"}
                     </div>
                   </div>
                   <button
@@ -141,7 +238,10 @@ export default function SyncCart({ isOpen, onClose, items, onRemove, onCheckout,
         <div style={{ padding: "16px 20px", borderTop: "1px solid #e8cba6" }}>
           <select
             value={targetCategoryId}
-            onChange={(e) => setTargetCategoryId(e.target.value ? Number(e.target.value) : "")}
+            onChange={(e) => {
+              setTargetCategoryId(e.target.value ? Number(e.target.value) : "");
+              setCartNotice(null);
+            }}
             style={{
               width: "100%",
               padding: "10px",
@@ -155,7 +255,9 @@ export default function SyncCart({ isOpen, onClose, items, onRemove, onCheckout,
           >
             <option value="">-- اختر التصنيف --</option>
             {categories.map((c) => (
-              <option key={c.id} value={c.id}>{c.label}</option>
+              <option key={c.id} value={c.id}>
+                {c.label}
+              </option>
             ))}
           </select>
           <button
