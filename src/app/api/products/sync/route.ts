@@ -18,6 +18,28 @@ type CategoryRef = {
   label: string | null;
 };
 
+const CATEGORY_ALIASES: Record<string, string[]> = {
+  "complément alimentaire": ["complement alimentaire", "مكملات غذائية"],
+  "pack complément alimentaire": [
+    "pack complement alimentaire",
+    "حزم مكملات غذائية",
+    "باقات مكملات غذائية",
+  ],
+  "cosmétique bio et naturel": [
+    "cosmetique bio et naturel",
+    "مستحضرات تجميل طبيعية",
+  ],
+  "pack cosmétique": ["pack cosmetique", "حزم تجميل", "باقات تجميل"],
+  "outils de travail": ["outils de travail", "أدوات عمل"],
+  "make up": ["makeup", "مكياج"],
+  parfums: ["parfum", "عطور"],
+  home: ["maison", "المنزل", "العناية المنزلية"],
+};
+
+function normalizeText(value: string): string {
+  return value.trim().toLowerCase().replace(/\s+/g, " ");
+}
+
 export async function POST(req: NextRequest) {
   try {
     const syncSecret = process.env.SYNC_SECRET;
@@ -74,16 +96,30 @@ export async function POST(req: NextRequest) {
         return numericId;
       }
 
-      const normalized = rawCategory.trim().toLowerCase();
+      const normalized = normalizeText(rawCategory);
       if (!normalized) return numericId;
 
-      const matched = categories.find(
+      const directMatch = categories.find(
         (c) =>
-          c.name.trim().toLowerCase() === normalized ||
-          (c.label && c.label.trim().toLowerCase() === normalized)
+          normalizeText(c.name) === normalized ||
+          (c.label && normalizeText(c.label) === normalized)
       );
+      if (directMatch) return directMatch.id;
 
-      return matched ? matched.id : numericId;
+      for (const [canonical, aliases] of Object.entries(CATEGORY_ALIASES)) {
+        const candidates = [canonical, ...aliases].map(normalizeText);
+        if (candidates.includes(normalized)) {
+          const aliasMatch = categories.find((c) => {
+            const catNames = [c.name, c.label]
+              .filter((v): v is string => Boolean(v))
+              .map(normalizeText);
+            return catNames.some((n) => candidates.includes(n));
+          });
+          if (aliasMatch) return aliasMatch.id;
+        }
+      }
+
+      return numericId;
     };
 
     const rows: SyncRow[] = products

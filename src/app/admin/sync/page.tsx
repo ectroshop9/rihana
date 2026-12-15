@@ -25,6 +25,40 @@ const ALL_CACHE_CATEGORY: Category = {
   label: "جميع منتجات الكاش",
 };
 
+const CATEGORY_FILTER_ALIASES: Record<string, string[]> = {
+  "complément alimentaire": ["complement alimentaire", "مكملات غذائية"],
+  "pack complément alimentaire": [
+    "pack complement alimentaire",
+    "حزم مكملات غذائية",
+    "باقات مكملات غذائية",
+  ],
+  "cosmétique bio et naturel": [
+    "cosmetique bio et naturel",
+    "مستحضرات تجميل طبيعية",
+  ],
+  "pack cosmétique": ["pack cosmetique", "حزم تجميل", "باقات تجميل"],
+  "outils de travail": ["outils de travail", "أدوات عمل"],
+  "make up": ["makeup", "مكياج"],
+  parfums: ["parfum", "عطور"],
+  home: ["maison", "المنزل", "العناية المنزلية"],
+};
+
+function normalizeCategoryKey(val: string): string {
+  return val.trim().toLowerCase().replace(/\s+/g, " ");
+}
+
+function getCategoryTerms(cat: Category): string[] {
+  const base = [cat.name, cat.label].filter(Boolean).map(normalizeCategoryKey);
+  const terms = new Set<string>(base);
+  for (const [canonical, aliases] of Object.entries(CATEGORY_FILTER_ALIASES)) {
+    const group = [canonical, ...aliases].map(normalizeCategoryKey);
+    if (base.some((b) => group.includes(b))) {
+      for (const g of group) terms.add(g);
+    }
+  }
+  return Array.from(terms);
+}
+
 function getErrorMessage(err: unknown): string {
   return err instanceof Error ? err.message : "حدث خطأ غير متوقع";
 }
@@ -61,23 +95,23 @@ export default function SyncPage() {
         if (error) throw new Error(error.message);
         rows = (data as CachedProduct[] | null) ?? [];
       } else {
-        const escapedName = cat.name.replace(/"/g, '\\"');
         const { data, error } = await supabase
           .from("ultimate_products_cache")
           .select("id, sku, name, price, category, category_id, image_url, stock_status, fetched_at")
-          .or(`category_id.eq.${cat.id},category.eq."${escapedName}"`)
           .order("name");
         if (error) throw new Error(error.message);
-        rows = (data as CachedProduct[] | null) ?? [];
+        const allRows = (data as CachedProduct[] | null) ?? [];
+        const terms = new Set(getCategoryTerms(cat));
+
+        rows = allRows.filter((row) => {
+          if (row.category_id === cat.id) return true;
+          if (row.category && terms.has(normalizeCategoryKey(row.category))) return true;
+          return false;
+        });
 
         // إذا لم توجد منتجات مرتبطة مباشرة بهذا التصنيف، نعرض جميع منتجات الكاش لتفادي إخفاء المنتجات المسحوبة
         if (rows.length === 0) {
-          const { data: allData, error: allErr } = await supabase
-            .from("ultimate_products_cache")
-            .select("id, sku, name, price, category, category_id, image_url, stock_status, fetched_at")
-            .order("name");
-          if (allErr) throw new Error(allErr.message);
-          rows = (allData as CachedProduct[] | null) ?? [];
+          rows = allRows;
           if (rows.length > 0) {
             usedFallbackAll = true;
           }
@@ -464,6 +498,7 @@ export default function SyncPage() {
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         categoryLabel={selectedCat?.label ?? ""}
+        selectedCategoryId={selectedCat?.id && selectedCat.id !== 0 ? selectedCat.id : null}
         products={products}
         categories={categories}
         onImport={importProduct}

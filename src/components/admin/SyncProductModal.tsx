@@ -8,6 +8,7 @@ type CachedProduct = {
   sku: string;
   name: string;
   price: string;
+  category?: string | null;
   category_id: number;
   image_url?: string | null;
   stock_status?: string;
@@ -17,6 +18,7 @@ type Props = {
   isOpen: boolean;
   onClose: () => void;
   categoryLabel: string;
+  selectedCategoryId?: number | null;
   products: CachedProduct[];
   categories: Category[];
   onImport: (prod: CachedProduct, targetCategoryId: number) => Promise<void>;
@@ -67,6 +69,7 @@ export default function SyncProductModal({
   isOpen,
   onClose,
   categoryLabel,
+  selectedCategoryId = null,
   products,
   categories,
   onImport,
@@ -81,14 +84,34 @@ export default function SyncProductModal({
   useEffect(() => {
     if (isOpen) {
       setModalNotice(null);
+      if (
+        typeof selectedCategoryId === "number" &&
+        selectedCategoryId > 0 &&
+        categories.some((c) => c.id === selectedCategoryId)
+      ) {
+        setTargetCategoryId(selectedCategoryId);
+      } else {
+        setTargetCategoryId("");
+      }
     }
-  }, [isOpen, categoryLabel]);
+  }, [isOpen, categoryLabel, selectedCategoryId, categories]);
+
+  const categoryById = useMemo(() => {
+    const map = new Map<number, Category>();
+    for (const c of categories) {
+      map.set(c.id, c);
+    }
+    return map;
+  }, [categories]);
 
   const filteredProducts = useMemo(() => {
     if (!search.trim()) return products;
     const s = search.toLowerCase();
     return products.filter(
-      (p) => p.name.toLowerCase().includes(s) || p.sku.toLowerCase().includes(s)
+      (p) =>
+        p.name.toLowerCase().includes(s) ||
+        p.sku.toLowerCase().includes(s) ||
+        (p.category && p.category.toLowerCase().includes(s))
     );
   }, [products, search]);
 
@@ -171,7 +194,7 @@ export default function SyncProductModal({
         >
           <input
             type="text"
-            placeholder="🔍 ابحث بالاسم أو SKU..."
+            placeholder="🔍 ابحث بالاسم أو SKU أو التصنيف..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             style={{
@@ -197,13 +220,13 @@ export default function SyncProductModal({
               fontSize: "0.9rem",
               fontFamily: "inherit",
               background: "#fff",
-              minWidth: "160px",
+              minWidth: "180px",
             }}
           >
             <option value="">-- التصنيف المستهدف --</option>
             {categories.map((c) => (
               <option key={c.id} value={c.id}>
-                {c.label}
+                {c.label} ({c.name})
               </option>
             ))}
           </select>
@@ -260,6 +283,9 @@ export default function SyncProductModal({
                 const inCart = cartIds.has(prod.id);
                 const isImporting = importingId === prod.id;
                 const isOutOfStock = prod.stock_status === "out_of_stock";
+                const matchedCat = categoryById.get(prod.category_id);
+                const catDisplay =
+                  prod.category || (matchedCat ? matchedCat.label : null) || "غير مصنّف";
 
                 return (
                   <div
@@ -288,6 +314,9 @@ export default function SyncProductModal({
                     </div>
                     <div style={{ fontWeight: 800, color: "#2f101e", fontSize: "0.9rem" }}>
                       {prod.name}
+                    </div>
+                    <div style={{ fontSize: "0.75rem", color: "#4a1c2e", fontWeight: 700 }}>
+                      التصنيف: {catDisplay}
                     </div>
                     <div style={{ fontSize: "0.8rem", color: "#6c4654" }}>SKU: {prod.sku}</div>
                     <div style={{ fontSize: "0.9rem", color: "#ae7159", fontWeight: 700 }}>
