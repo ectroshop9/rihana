@@ -1,0 +1,802 @@
+[
+  {
+    "code": "1",
+    "wilaya": "[1] Adrar",
+    "dhd_min": null,
+    "stop_desk_min": 910,
+    "home_min": 1230,
+    "all_stop_desk": [
+      910
+    ],
+    "all_home": [
+      1230
+    ],
+    "dhd_items": []
+  },
+  {
+    "code": "2",
+    "wilaya": "[2] Chlef",
+    "dhd_min": null,
+    "stop_desk_min": 460,
+    "home_min": 880,
+    "all_stop_desk": [
+      460
+    ],
+    "all_home": [
+      880
+    ],
+    "dhd_items": []
+  },
+  {
+    "code": "3",
+    "wilaya": "[3] Laghouat",
+    "dhd_min": null,
+    "stop_desk_min": 560,
+    "home_min": 980,
+    "all_stop_desk": [
+      560
+    ],
+    "all_home": [
+      980
+    ],
+    "dhd_items": []
+  },
+  {
+    "code": "4",
+    "wilaya": "[4] Oum El Bouaghi",
+    "dhd_min": null,
+    "stop_desk_min": 460,
+    "home_min": 880,
+    "all_stop_desk": [
+      460
+    ],
+    "all_home": [
+      880
+    ],
+    "dhd_items": []
+  },
+  {
+    "code": "5",
+    "wilaya": "[5] Batna",
+    "dhd_min": null,
+    "stop_desk_min": 460,
+    "home_min": 930,
+    "all_stop_desk": [
+      460
+    ],
+    "all_home": [
+      930
+    ],
+    "dhd_items": []
+  },
+  {
+    "code": "6",
+    "wilaya": "[6] Bejaia",
+    "dhd_min": null,
+    "stop_desk_min": 460,
+    "home_min": 830,
+    "all_stop_desk": [
+      460
+    ],
+    "all_home": [
+      830
+    ],
+    "dhd_items": []
+  },
+  {
+    "code": "7",
+    "wilaya": "[7] Biskra",
+    "dhd_min": null,
+    "stop_desk_min": 560,
+    "home_min": 980,
+    "all_stop_desk": [
+      560
+    ],
+    "all_home": [
+      980
+    ],
+    "dhd_items": []
+  },
+  {
+    "code": "8",
+    "wilaya": "[8] Bechar",
+    "dhd_min": null,
+    "stop_desk_min": 660,
+    "home_min": 1030,
+    "all_stop_desk": [
+      660
+    ],
+    "all_home": [
+      1030
+    ],
+    "dhd_items": []
+  },
+  {
+    "code": "9",
+    "wilaya": "[9] Blida",
+    "dhd_min": null,
+    "stop_desk_min": 410,
+    "home_min": 630,
+    "all_stop_desk": [
+      410
+    ],
+    "all_home": [
+      630
+    ],
+    "dhd_items": []
+  },
+  {
+    "code": "10",
+    "wilaya": "[10] Bouira",
+    "dhd_min": null,
+    "stop_desk_min": 460,
+    "home_min": 730,
+    "all_stop_desk": [
+      460
+    ],
+    "all_home": [
+      730
+    ],
+    "dhd_items": []
+  },
+  {
+    "code": "11",
+    "wilaya": "[11] Tamanrasset",
+    "dhd_min": null,
+    "stop_desk_min": 1060,
+    "home_min": 1530,
+    "all_stop_desk": [
+      1060
+    ],
+    "all_home": [
+      1530
+    ],
+    "dhd_items": []
+  },
+  {
+    "code": "12",
+    "wilaya": "[12] Tebessa",
+    "dhd_min": null,
+    "stop_desk_min": 510,
+    "home_min": 930,
+    "all_stop_desk": [
+      510
+    ],
+    "all_home": [
+      930
+    ],
+    "dhd_items": []
+  },
+  {
+    "code": "13",
+    "wilaya": "[13] Tlemcen",
+    "dhd_min": null,
+    "stop_desk_min": 510,
+    "home_min": 930,
+    "all_stop_desk": [
+      510
+    ],
+    "all_home": [
+      930
+    ],
+    "dhd_items": []
+  },
+  {
+    "code": "14",
+    "wilaya": "[14] Tiaret",
+    "dhd_min": null,
+    "stop_desk_min": 460,
+    "home_min": 880,
+    "all_stop_desk": [
+      460
+    ],
+    "all_home": [
+      880
+    ],
+    "dhd_items": []
+  },
+  {
+    "code": "15",
+    "wilaya": "[15] Tizi Ouzou",
+    "dhd_min": null,
+    "stop_desk_min": 460,
+    "home_min": 780,
+    "all_stop_desk": [
+      460
+    ],
+    "all_home": [
+      780
+    ],
+    "dhd_items": []
+  },
+  {
+    "code": "16",
+    "wilaya": "[16] Alger",
+    "dhd_min": null,
+    "stop_desk_min": 310,
+    "home_min": 400,
+    "all_stop_desk": [
+      310
+    ],
+    "all_home": [
+      400
+    ],
+    "dhd_items": []
+  },
+  {
+    "code": "17",
+    "wilaya": "[17] Djelfa",
+    "dhd_min": null,
+    "stop_desk_min": 510,
+    "home_min": 980,
+    "all_stop_desk": [
+      510
+    ],
+    "all_home": [
+      980
+    ],
+    "dhd_items": []
+  },
+  {
+    "code": "18",
+    "wilaya": "[18] Jijel",
+    "dhd_min": null,
+    "stop_desk_min": 460,
+    "home_min": 930,
+    "all_stop_desk": [
+      460
+    ],
+    "all_home": [
+      930
+    ],
+    "dhd_items": []
+  },
+  {
+    "code": "19",
+    "wilaya": "[19] Setif",
+    "dhd_min": null,
+    "stop_desk_min": 460,
+    "home_min": 830,
+    "all_stop_desk": [
+      460
+    ],
+    "all_home": [
+      830
+    ],
+    "dhd_items": []
+  },
+  {
+    "code": "20",
+    "wilaya": "[20] Saida",
+    "dhd_min": null,
+    "stop_desk_min": 510,
+    "home_min": 930,
+    "all_stop_desk": [
+      510
+    ],
+    "all_home": [
+      930
+    ],
+    "dhd_items": []
+  },
+  {
+    "code": "21",
+    "wilaya": "[21] Skikda",
+    "dhd_min": null,
+    "stop_desk_min": 460,
+    "home_min": 930,
+    "all_stop_desk": [
+      460
+    ],
+    "all_home": [
+      930
+    ],
+    "dhd_items": []
+  },
+  {
+    "code": "22",
+    "wilaya": "[22] Sidi Bel Abbes",
+    "dhd_min": 460,
+    "stop_desk_min": 460,
+    "home_min": 930,
+    "all_stop_desk": [
+      460
+    ],
+    "all_home": [
+      930
+    ],
+    "dhd_items": [
+      {
+        "commune": "Ben Badis (StopDesk) (DHD) [460.00 DZD]",
+        "price": 460,
+        "isStopDesk": true
+      }
+    ]
+  },
+  {
+    "code": "23",
+    "wilaya": "[23] Annaba",
+    "dhd_min": null,
+    "stop_desk_min": 460,
+    "home_min": 880,
+    "all_stop_desk": [
+      460
+    ],
+    "all_home": [
+      880
+    ],
+    "dhd_items": []
+  },
+  {
+    "code": "24",
+    "wilaya": "[24] Guelma",
+    "dhd_min": null,
+    "stop_desk_min": 460,
+    "home_min": 930,
+    "all_stop_desk": [
+      460
+    ],
+    "all_home": [
+      930
+    ],
+    "dhd_items": []
+  },
+  {
+    "code": "25",
+    "wilaya": "[25] Constantine",
+    "dhd_min": null,
+    "stop_desk_min": null,
+    "home_min": 460,
+    "all_stop_desk": [],
+    "all_home": [
+      460,
+      830
+    ],
+    "dhd_items": []
+  },
+  {
+    "code": "26",
+    "wilaya": "[26] Medea",
+    "dhd_min": null,
+    "stop_desk_min": 460,
+    "home_min": 830,
+    "all_stop_desk": [
+      460
+    ],
+    "all_home": [
+      830
+    ],
+    "dhd_items": []
+  },
+  {
+    "code": "27",
+    "wilaya": "[27] Mostaganem",
+    "dhd_min": null,
+    "stop_desk_min": 460,
+    "home_min": 930,
+    "all_stop_desk": [
+      460
+    ],
+    "all_home": [
+      930
+    ],
+    "dhd_items": []
+  },
+  {
+    "code": "28",
+    "wilaya": "[28] Msila",
+    "dhd_min": null,
+    "stop_desk_min": 510,
+    "home_min": 880,
+    "all_stop_desk": [
+      510
+    ],
+    "all_home": [
+      880
+    ],
+    "dhd_items": []
+  },
+  {
+    "code": "29",
+    "wilaya": "[29] Mascara",
+    "dhd_min": null,
+    "stop_desk_min": 460,
+    "home_min": 930,
+    "all_stop_desk": [
+      460
+    ],
+    "all_home": [
+      930
+    ],
+    "dhd_items": []
+  },
+  {
+    "code": "30",
+    "wilaya": "[30] Ouargla",
+    "dhd_min": null,
+    "stop_desk_min": 610,
+    "home_min": 980,
+    "all_stop_desk": [
+      610
+    ],
+    "all_home": [
+      980
+    ],
+    "dhd_items": []
+  },
+  {
+    "code": "31",
+    "wilaya": "[31] Oran",
+    "dhd_min": null,
+    "stop_desk_min": 460,
+    "home_min": 460,
+    "all_stop_desk": [
+      460
+    ],
+    "all_home": [
+      460,
+      830
+    ],
+    "dhd_items": []
+  },
+  {
+    "code": "32",
+    "wilaya": "[32] El Bayadh",
+    "dhd_min": null,
+    "stop_desk_min": 610,
+    "home_min": 1030,
+    "all_stop_desk": [
+      610
+    ],
+    "all_home": [
+      1030
+    ],
+    "dhd_items": []
+  },
+  {
+    "code": "33",
+    "wilaya": "[33] Illizi (DHD)",
+    "dhd_min": 800,
+    "stop_desk_min": 800,
+    "home_min": 1380,
+    "all_stop_desk": [
+      800
+    ],
+    "all_home": [
+      1380
+    ],
+    "dhd_items": [
+      {
+        "commune": "Illizi (StopDesk DHD) [800.00 DZD]",
+        "price": 800,
+        "isStopDesk": true
+      }
+    ]
+  },
+  {
+    "code": "34",
+    "wilaya": "[34] Bordj Bou Arreridj",
+    "dhd_min": null,
+    "stop_desk_min": 460,
+    "home_min": 830,
+    "all_stop_desk": [
+      460
+    ],
+    "all_home": [
+      830
+    ],
+    "dhd_items": []
+  },
+  {
+    "code": "35",
+    "wilaya": "[35] Boumerdes",
+    "dhd_min": null,
+    "stop_desk_min": 460,
+    "home_min": 730,
+    "all_stop_desk": [
+      460
+    ],
+    "all_home": [
+      730
+    ],
+    "dhd_items": []
+  },
+  {
+    "code": "36",
+    "wilaya": "[36] El Tarf",
+    "dhd_min": null,
+    "stop_desk_min": 460,
+    "home_min": 880,
+    "all_stop_desk": [
+      460
+    ],
+    "all_home": [
+      880
+    ],
+    "dhd_items": []
+  },
+  {
+    "code": "37",
+    "wilaya": "[37] Tindouf (DHD)",
+    "dhd_min": null,
+    "stop_desk_min": null,
+    "home_min": 1380,
+    "all_stop_desk": [],
+    "all_home": [
+      1380
+    ],
+    "dhd_items": []
+  },
+  {
+    "code": "38",
+    "wilaya": "[38] Tissemsilt",
+    "dhd_min": null,
+    "stop_desk_min": 530,
+    "home_min": 930,
+    "all_stop_desk": [
+      530
+    ],
+    "all_home": [
+      930
+    ],
+    "dhd_items": []
+  },
+  {
+    "code": "39",
+    "wilaya": "[39] El Oued",
+    "dhd_min": null,
+    "stop_desk_min": 610,
+    "home_min": 980,
+    "all_stop_desk": [
+      610
+    ],
+    "all_home": [
+      980
+    ],
+    "dhd_items": []
+  },
+  {
+    "code": "40",
+    "wilaya": "[40] Khenchela",
+    "dhd_min": null,
+    "stop_desk_min": 530,
+    "home_min": 930,
+    "all_stop_desk": [
+      530
+    ],
+    "all_home": [
+      930
+    ],
+    "dhd_items": []
+  },
+  {
+    "code": "41",
+    "wilaya": "[41] Souk Ahras",
+    "dhd_min": null,
+    "stop_desk_min": 460,
+    "home_min": 930,
+    "all_stop_desk": [
+      460
+    ],
+    "all_home": [
+      930
+    ],
+    "dhd_items": []
+  },
+  {
+    "code": "42",
+    "wilaya": "[42] Tipaza",
+    "dhd_min": null,
+    "stop_desk_min": 460,
+    "home_min": 730,
+    "all_stop_desk": [
+      460
+    ],
+    "all_home": [
+      730
+    ],
+    "dhd_items": []
+  },
+  {
+    "code": "43",
+    "wilaya": "[43] Mila",
+    "dhd_min": null,
+    "stop_desk_min": 460,
+    "home_min": 930,
+    "all_stop_desk": [
+      460
+    ],
+    "all_home": [
+      930
+    ],
+    "dhd_items": []
+  },
+  {
+    "code": "44",
+    "wilaya": "[44] Ain Defla",
+    "dhd_min": null,
+    "stop_desk_min": 460,
+    "home_min": 930,
+    "all_stop_desk": [
+      460
+    ],
+    "all_home": [
+      930
+    ],
+    "dhd_items": []
+  },
+  {
+    "code": "45",
+    "wilaya": "[45] Naama",
+    "dhd_min": null,
+    "stop_desk_min": 610,
+    "home_min": 1030,
+    "all_stop_desk": [
+      610
+    ],
+    "all_home": [
+      1030
+    ],
+    "dhd_items": []
+  },
+  {
+    "code": "46",
+    "wilaya": "[46] Ain Temouchent",
+    "dhd_min": null,
+    "stop_desk_min": 460,
+    "home_min": 930,
+    "all_stop_desk": [
+      460
+    ],
+    "all_home": [
+      930
+    ],
+    "dhd_items": []
+  },
+  {
+    "code": "47",
+    "wilaya": "[47] Ghardaia",
+    "dhd_min": null,
+    "stop_desk_min": 560,
+    "home_min": 980,
+    "all_stop_desk": [
+      560
+    ],
+    "all_home": [
+      980
+    ],
+    "dhd_items": []
+  },
+  {
+    "code": "48",
+    "wilaya": "[48] Relizane",
+    "dhd_min": null,
+    "stop_desk_min": 460,
+    "home_min": 930,
+    "all_stop_desk": [
+      460
+    ],
+    "all_home": [
+      930
+    ],
+    "dhd_items": []
+  },
+  {
+    "code": "49",
+    "wilaya": "[49] Timimoun",
+    "dhd_min": null,
+    "stop_desk_min": 970,
+    "home_min": 1330,
+    "all_stop_desk": [
+      970
+    ],
+    "all_home": [
+      1330
+    ],
+    "dhd_items": []
+  },
+  {
+    "code": "50",
+    "wilaya": "[50] Bordj Baji Mokhtar (Anderson)",
+    "dhd_min": null,
+    "stop_desk_min": null,
+    "home_min": 1550,
+    "all_stop_desk": [],
+    "all_home": [
+      1550
+    ],
+    "dhd_items": []
+  },
+  {
+    "code": "51",
+    "wilaya": "[51] Ouled Djellal",
+    "dhd_min": null,
+    "stop_desk_min": 560,
+    "home_min": 980,
+    "all_stop_desk": [
+      560
+    ],
+    "all_home": [
+      980
+    ],
+    "dhd_items": []
+  },
+  {
+    "code": "52",
+    "wilaya": "[52] Beni Abbes",
+    "dhd_min": null,
+    "stop_desk_min": 1030,
+    "home_min": 1130,
+    "all_stop_desk": [
+      1030
+    ],
+    "all_home": [
+      1130
+    ],
+    "dhd_items": []
+  },
+  {
+    "code": "53",
+    "wilaya": "[53] In Salah",
+    "dhd_min": null,
+    "stop_desk_min": 1230,
+    "home_min": 1530,
+    "all_stop_desk": [
+      1230
+    ],
+    "all_home": [
+      1530
+    ],
+    "dhd_items": []
+  },
+  {
+    "code": "54",
+    "wilaya": "[54] In Guezzam (ZR)",
+    "dhd_min": null,
+    "stop_desk_min": null,
+    "home_min": 1530,
+    "all_stop_desk": [],
+    "all_home": [
+      1530
+    ],
+    "dhd_items": []
+  },
+  {
+    "code": "55",
+    "wilaya": "[55] Touggourt",
+    "dhd_min": null,
+    "stop_desk_min": 610,
+    "home_min": 980,
+    "all_stop_desk": [
+      610
+    ],
+    "all_home": [
+      980
+    ],
+    "dhd_items": []
+  },
+  {
+    "code": "57",
+    "wilaya": "[57] El Meghaier",
+    "dhd_min": null,
+    "stop_desk_min": null,
+    "home_min": 1190,
+    "all_stop_desk": [],
+    "all_home": [
+      1190
+    ],
+    "dhd_items": []
+  },
+  {
+    "code": "58",
+    "wilaya": "[58] El Menia",
+    "dhd_min": null,
+    "stop_desk_min": null,
+    "home_min": 1190,
+    "all_stop_desk": [],
+    "all_home": [
+      1190
+    ],
+    "dhd_items": []
+  }
+]

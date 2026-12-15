@@ -27,13 +27,35 @@ export default function CheckoutForm() {
   const [loading, setLoading] = useState(false);
 
   const loadInitialCheckoutData = useCallback(async () => {
-    const [u, { data: wilayasData }] = await Promise.all([
+    const [u, { data: wilayasData }, { data: activeMethods }] = await Promise.all([
       getCurrentUser(),
       supabase.from("wilayas").select("wilaya_id, wilaya_name_arabic").order("wilaya_id"),
+      supabase
+        .from("shipping_methods")
+        .select("wilaya_id")
+        .eq("company", "DHD")
+        .eq("is_active", true),
     ]);
     setUser(u);
     if (u?.username) setName(u.username);
-    if (wilayasData) setWilayas(wilayasData);
+
+    const activeWilayaIds = new Set(
+      (activeMethods || []).map((row: { wilaya_id: number }) => Number(row.wilaya_id))
+    );
+    const filteredWilayas = (wilayasData || []).filter((w: Wilaya) =>
+      activeWilayaIds.has(Number(w.wilaya_id))
+    );
+
+    setWilayas(filteredWilayas);
+    setSelectedWilaya((prev) => {
+      if (prev && !activeWilayaIds.has(Number(prev))) {
+        setSelectedCommune(null);
+        setCommunes([]);
+        setShippingData(null);
+        return null;
+      }
+      return prev;
+    });
   }, []);
 
   const loadWilayaShipping = useCallback(async (wilayaId: number, currentDeliveryType: string) => {

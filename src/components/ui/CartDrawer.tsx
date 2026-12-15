@@ -8,8 +8,7 @@ export default function CartDrawer() {
   const { cart, updateQty, removeFromCart, cartSubtotal, getProduct } = useCart();
   const { isCartOpen, closeCart, openModal, showToast } = useUI();
 
-  const shipping = cartSubtotal >= 10000 ? 0 : 600;
-  const total = cartSubtotal + shipping;
+  const total = cartSubtotal;
 
   const handleCheckout = () => {
     if (cart.length === 0) {
@@ -58,8 +57,8 @@ export default function CartDrawer() {
         </div>
         <div className="drawer-footer">
           <div className="summary-row"><span>المجموع الفرعي:</span><strong>{cartSubtotal.toLocaleString("fr-DZ")} دج</strong></div>
-          <div className="summary-row"><span>التوصيل التقديري:</span><strong>{shipping === 0 ? "مجاني" : `${shipping.toLocaleString("fr-DZ")} دج`}</strong></div>
-          <div className="summary-row summary-total"><span>الإجمالي:</span><strong>{total.toLocaleString("fr-DZ")} دج</strong></div>
+          <div className="summary-row"><span>التوصيل:</span><span style={{ fontSize: "0.84rem", color: "#6c4654" }}>يُحسب حسب الولاية</span></div>
+          <div className="summary-row summary-total"><span>مجموع المنتجات:</span><strong>{total.toLocaleString("fr-DZ")} دج</strong></div>
           <button
             type="button"
             className="rose-pill-btn"
