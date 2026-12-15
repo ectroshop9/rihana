@@ -19,6 +19,12 @@ type CachedProduct = {
 };
 type StatusMessage = { type: "success" | "error"; text: string } | null;
 
+const ALL_CACHE_CATEGORY: Category = {
+  id: 0,
+  name: "all",
+  label: "جميع منتجات الكاش",
+};
+
 function getErrorMessage(err: unknown): string {
   return err instanceof Error ? err.message : "حدث خطأ غير متوقع";
 }
@@ -34,6 +40,7 @@ export default function SyncPage() {
   const [importingId, setImportingId] = useState<number | null>(null);
   const [status, setStatus] = useState<StatusMessage>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [totalCacheCount, setTotalCacheCount] = useState<number>(0);
 
   const [lastSyncAt, setLastSyncAt] = useState<string | null>(null);
 
@@ -43,15 +50,40 @@ export default function SyncPage() {
 
   const fetchProducts = useCallback(async (cat: Category) => {
     try {
-      const escapedName = cat.name.replace(/"/g, '\\"');
-      const { data, error } = await supabase
-        .from("ultimate_products_cache")
-        .select("id, sku, name, price, category, category_id, image_url, stock_status, fetched_at")
-        .or(`category_id.eq.${cat.id},category.eq."${escapedName}"`)
-        .order("name");
-      if (error) throw new Error(error.message);
+      let rows: CachedProduct[] = [];
+      let usedFallbackAll = false;
 
-      const rows = (data as CachedProduct[] | null) ?? [];
+      if (cat.id === 0) {
+        const { data, error } = await supabase
+          .from("ultimate_products_cache")
+          .select("id, sku, name, price, category, category_id, image_url, stock_status, fetched_at")
+          .order("name");
+        if (error) throw new Error(error.message);
+        rows = (data as CachedProduct[] | null) ?? [];
+      } else {
+        const escapedName = cat.name.replace(/"/g, '\\"');
+        const { data, error } = await supabase
+          .from("ultimate_products_cache")
+          .select("id, sku, name, price, category, category_id, image_url, stock_status, fetched_at")
+          .or(`category_id.eq.${cat.id},category.eq."${escapedName}"`)
+          .order("name");
+        if (error) throw new Error(error.message);
+        rows = (data as CachedProduct[] | null) ?? [];
+
+        // إذا لم توجد منتجات مرتبطة مباشرة بهذا التصنيف، نعرض جميع منتجات الكاش لتفادي إخفاء المنتجات المسحوبة
+        if (rows.length === 0) {
+          const { data: allData, error: allErr } = await supabase
+            .from("ultimate_products_cache")
+            .select("id, sku, name, price, category, category_id, image_url, stock_status, fetched_at")
+            .order("name");
+          if (allErr) throw new Error(allErr.message);
+          rows = (allData as CachedProduct[] | null) ?? [];
+          if (rows.length > 0) {
+            usedFallbackAll = true;
+          }
+        }
+      }
+
       setProducts(rows);
 
       const latest = rows
@@ -61,18 +93,18 @@ export default function SyncPage() {
         .pop();
       if (latest) setLastSyncAt(latest);
 
-      return rows;
+      return { rows, usedFallbackAll };
     } catch (err: unknown) {
       setProducts([]);
       setStatus({ type: "error", text: `❌ خطأ في تحميل المنتجات: ${getErrorMessage(err)}` });
-      return [];
+      return { rows: [], usedFallbackAll: false };
     }
   }, []);
 
   const loadCategoriesAndSync = useCallback(async () => {
     setLoadingCats(true);
     try {
-      const [{ data: cats, error: catErr }, { data: latestRow }] = await Promise.all([
+      const [{ data: cats, error: catErr }, { data: latestRow }, { count }] = await Promise.all([
         supabase.from("categories").select("id, name, label").order("id"),
         supabase
           .from("ultimate_products_cache")
@@ -81,11 +113,13 @@ export default function SyncPage() {
           .order("fetched_at", { ascending: false })
           .limit(1)
           .maybeSingle(),
+        supabase.from("ultimate_products_cache").select("id", { count: "exact", head: true }),
       ]);
 
       if (catErr) throw new Error(catErr.message);
       setCategories((cats as Category[] | null) ?? []);
       if (latestRow?.fetched_at) setLastSyncAt(latestRow.fetched_at);
+      if (typeof count === "number") setTotalCacheCount(count);
     } catch (err: unknown) {
       setStatus({ type: "error", text: `❌ خطأ في تحميل التصنيفات: ${getErrorMessage(err)}` });
     } finally {
@@ -102,7 +136,13 @@ export default function SyncPage() {
 
   const handleCategoryClick = async (cat: Category) => {
     setSelectedCat(cat);
-    await fetchProducts(cat);
+    const { rows, usedFallbackAll } = await fetchProducts(cat);
+    if (usedFallbackAll) {
+      setStatus({
+        type: "success",
+        text: `ℹ️ لا توجد منتجات مخصصة للتصنيف "${cat.label}" بعد؛ تم عرض جميع منتجات الكاش (${rows.length} منتج) لتتمكن من اختيار واستيراد أي منتج.`,
+      });
+    }
     setIsModalOpen(true);
   };
 
@@ -112,7 +152,7 @@ export default function SyncPage() {
     setJustUpdatedCatName(null);
     setStatus(null);
     try {
-      const rows = await fetchProducts(cat);
+      const { rows, usedFallbackAll } = await fetchProducts(cat);
       setJustUpdatedCatName(cat.name);
       setTimeout(() => setJustUpdatedCatName(null), 3000);
 
@@ -120,7 +160,9 @@ export default function SyncPage() {
       setIsModalOpen(true);
       setStatus({
         type: "success",
-        text: `✅ تم جلب أحدث بيانات الكاش للتصنيف "${cat.label}" (${rows.length} منتج). يتم تحديث المصدر تلقائياً عبر GitHub Actions.`,
+        text: usedFallbackAll
+          ? `✅ تم جلب أحدث بيانات الكاش (${rows.length} منتج عام متاح للاختيار والاستيراد). يتم تحديث المصدر تلقائياً عبر GitHub Actions.`
+          : `✅ تم جلب أحدث بيانات الكاش للتصنيف "${cat.label}" (${rows.length} منتج). يتم تحديث المصدر تلقائياً عبر GitHub Actions.`,
       });
     } catch (err: unknown) {
       setStatus({ type: "error", text: `❌ فشل جلب الكاش: ${getErrorMessage(err)}` });
@@ -147,6 +189,7 @@ export default function SyncPage() {
 
       setStatus({ type: "success", text: `🗑️ تم تفريغ كاش ${cat.label}.` });
 
+      await loadCategoriesAndSync();
       if (selectedCat?.id === cat.id) {
         await fetchProducts(cat);
       }
@@ -199,6 +242,7 @@ export default function SyncPage() {
 
   const checkoutCart = async (targetCategoryId: number) => {
     const newImportingIds = new Set(importingCartIds);
+    let successCount = 0;
 
     for (const prod of cart) {
       newImportingIds.add(prod.id);
@@ -221,6 +265,7 @@ export default function SyncPage() {
         if (!text) throw new Error("الخادم أرجع استجابة فارغة");
         const data = JSON.parse(text);
         if (!res.ok || data.error) throw new Error(data.error);
+        successCount += 1;
       } catch (err: unknown) {
         console.error(`فشل استيراد ${prod.name}:`, err);
       } finally {
@@ -229,7 +274,13 @@ export default function SyncPage() {
       }
     }
 
-    setStatus({ type: "success", text: `✅ تم استيراد ${cart.length} منتجاً من السلة.` });
+    setStatus({
+      type: successCount > 0 ? "success" : "error",
+      text:
+        successCount === cart.length
+          ? `✅ تم استيراد ${successCount} منتجاً من السلة.`
+          : `⚠️ تم استيراد ${successCount} من أصل ${cart.length} منتجاً من السلة.`,
+    });
     setCart([]);
     setIsCartOpen(false);
   };
@@ -255,11 +306,27 @@ export default function SyncPage() {
             🔄 استيراد المنتجات
           </h1>
           <p style={{ fontSize: "0.85rem", color: "#6c4654", marginTop: "4px" }}>
-            المزامنة التلقائية تعمل عبر GitHub Actions — آخر تحديث للكاش: <strong>{formattedLastSync}</strong>
+            المزامنة التلقائية تعمل عبر GitHub Actions — آخر تحديث للكاش: <strong>{formattedLastSync}</strong> · إجمالي الكاش: <strong>{totalCacheCount}</strong> منتج
           </p>
         </div>
 
-        <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
+        <div style={{ display: "flex", gap: "10px", alignItems: "center", flexWrap: "wrap" }}>
+          <button
+            onClick={() => void handleCategoryClick(ALL_CACHE_CATEGORY)}
+            style={{
+              background: "#fffaf3",
+              color: "#2f101e",
+              border: "1px solid #e8cba6",
+              padding: "9px 14px",
+              borderRadius: "8px",
+              fontWeight: 700,
+              cursor: "pointer",
+              fontSize: "0.85rem",
+            }}
+          >
+            📦 كل الكاش ({totalCacheCount})
+          </button>
+
           <div
             style={{
               padding: "6px 14px",
