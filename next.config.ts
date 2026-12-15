@@ -30,6 +30,11 @@ const nextConfig: NextConfig = {
         hostname: "iylussirkqhvdosmougb.supabase.co",
         pathname: "/storage/v1/object/public/**",
       },
+      {
+        protocol: "https",
+        hostname: "ultimatedz.com",
+        pathname: "/**",
+      },
     ],
   },
   async headers() {
@@ -43,7 +48,7 @@ const nextConfig: NextConfig = {
           {
             key: "Content-Security-Policy",
             value:
-              "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://challenges.cloudflare.com https://heyzine.com https://connect.facebook.net https://analytics.tiktok.com https://www.googletagmanager.com https://www.googleadservices.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://iylussirkqhvdosmougb.supabase.co https://images.unsplash.com https://cdn.heyzine.com https://www.facebook.com; connect-src 'self' https://iylussirkqhvdosmougb.supabase.co wss://iylussirkqhvdosmougb.supabase.co https://challenges.cloudflare.com https://www.facebook.com https://analytics.tiktok.com https://www.googletagmanager.com https://www.googleadservices.com; frame-src 'self' https://challenges.cloudflare.com https://heyzine.com https://www.facebook.com;",
+              "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://challenges.cloudflare.com https://heyzine.com https://connect.facebook.net https://analytics.tiktok.com https://www.googletagmanager.com https://www.googleadservices.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https: https://iylussirkqhvdosmougb.supabase.co https://images.unsplash.com https://cdn.heyzine.com https://www.facebook.com https://ultimatedz.com; connect-src 'self' https://iylussirkqhvdosmougb.supabase.co wss://iylussirkqhvdosmougb.supabase.co https://challenges.cloudflare.com https://www.facebook.com https://analytics.tiktok.com https://www.googletagmanager.com https://www.googleadservices.com; frame-src 'self' https://challenges.cloudflare.com https://heyzine.com https://www.facebook.com;",
           },
           { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
         ],
