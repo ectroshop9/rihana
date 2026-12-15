@@ -90,67 +90,79 @@ async function applyCategorySelection(page, categoryName) {
   const targetNorm = normalizeText(categoryName);
   if (!targetNorm) return false;
 
-  const clicked = await page.evaluate((target) => {
+  const selected = await page.evaluate((target) => {
     const norm = (s) => String(s || "").trim().toLowerCase().replace(/\s+/g, " ");
-    const candidates = Array.from(document.querySelectorAll("label, a, button, span, li"));
 
-    // أولاً: مطابقة دقيقة للنص
-    let match = candidates.find((el) => {
-      if (el.children.length > 3) return false;
-      return norm(el.textContent) === target;
-    });
-
-    // ثانياً: احتواء النص إذا لم توجد مطابقة دقيقة
-    if (!match) {
-      match = candidates.find((el) => {
-        if (el.children.length > 3) return false;
-        const txt = norm(el.textContent);
-        return txt.length > 0 && txt.length <= 80 && txt.includes(target);
-      });
-    }
-
-    if (!match) return false;
-
-    const forId = match.getAttribute("for");
-    if (forId) {
-      const input = document.getElementById(forId);
-      if (input instanceof HTMLElement) {
-        input.click();
-        return true;
+    // إلغاء تحديد أي checkbox تصنيف سابق أولاً
+    const allCatBoxes = Array.from(
+      document.querySelectorAll('input[type="checkbox"][name^="category"]')
+    );
+    for (const cb of allCatBoxes) {
+      if (cb instanceof HTMLInputElement && cb.checked) {
+        cb.checked = false;
+        cb.dispatchEvent(new Event("change", { bubbles: true }));
       }
     }
 
-    const innerInput = match.querySelector('input[type="checkbox"], input[type="radio"], a, button');
-    if (innerInput instanceof HTMLElement) {
-      innerInput.click();
+    const labels = Array.from(document.querySelectorAll("label"));
+    let matchedLabel = labels.find((lbl) => norm(lbl.textContent) === target);
+    if (!matchedLabel) {
+      matchedLabel = labels.find((lbl) => {
+        const txt = norm(lbl.textContent);
+        return txt.length > 0 && txt.includes(target);
+      });
+    }
+
+    let checkbox = null;
+    if (matchedLabel) {
+      const forId = matchedLabel.getAttribute("for");
+      if (forId) {
+        checkbox = document.getElementById(forId);
+      }
+      if (!checkbox) {
+        checkbox = matchedLabel.querySelector('input[type="checkbox"]');
+      }
+      if (!checkbox && matchedLabel.parentElement) {
+        checkbox = matchedLabel.parentElement.querySelector('input[type="checkbox"]');
+      }
+    }
+
+    if (checkbox instanceof HTMLInputElement) {
+      checkbox.checked = true;
+      checkbox.dispatchEvent(new Event("input", { bubbles: true }));
+      checkbox.dispatchEvent(new Event("change", { bubbles: true }));
+      if (matchedLabel instanceof HTMLElement) {
+        matchedLabel.click();
+        if (!checkbox.checked) {
+          checkbox.checked = true;
+          checkbox.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+      }
+    } else if (matchedLabel instanceof HTMLElement) {
+      matchedLabel.click();
+    } else {
+      return false;
+    }
+
+    // النقر على زر Rechercher إن وجد لتطبيق الفلتر
+    const buttons = Array.from(document.querySelectorAll("button, input[type='submit']"));
+    const searchBtn = buttons.find((b) => norm(b.textContent || b.value) === "rechercher");
+    if (searchBtn instanceof HTMLElement) {
+      searchBtn.click();
       return true;
     }
 
-    if (match instanceof HTMLElement) {
-      match.click();
-      return true;
-    }
-
-    return false;
+    return true;
   }, targetNorm);
 
-  if (clicked) {
+  if (selected) {
+    await page.waitForLoadState("domcontentloaded").catch(() => {});
     await page.waitForTimeout(2500);
   }
-  return clicked;
+  return selected;
 }
 
-async function scrapeProductsFromPage(page, url, category = null, applyCategoryFilter = false) {
-  await page.goto(url, { waitUntil: "domcontentloaded", timeout: 45000 });
-  await page.waitForTimeout(3000);
-
-  if (applyCategoryFilter && category?.name) {
-    const applied = await applyCategorySelection(page, category.name);
-    if (!applied && category?.label) {
-      await applyCategorySelection(page, category.label);
-    }
-  }
-
+async function scrollAndExtract(page, category) {
   await page.evaluate(async () => {
     for (let y = 0; y <= document.body.scrollHeight; y += 800) {
       window.scrollTo(0, y);
@@ -163,14 +175,45 @@ async function scrapeProductsFromPage(page, url, category = null, applyCategoryF
   return extractBoxesOnPage(page, category);
 }
 
-async function scrapePaginatedStream(page, maxPages, category = null, applyCategoryFilter = false, collectedBySku = new Map()) {
+async function scrapeCategoryStream(page, maxPages, category, collectedBySku) {
   const seenPageSignatures = new Set();
 
-  for (let p = 1; p <= maxPages; p++) {
-    const baseUrl = "https://ultimatedz.com/products";
-    const url = p === 1 ? baseUrl : `${baseUrl}?page=${p}`;
+  await page.goto("https://ultimatedz.com/products", {
+    waitUntil: "domcontentloaded",
+    timeout: 45000,
+  });
+  await page.waitForTimeout(3000);
 
-    const items = await scrapeProductsFromPage(page, url, category, p === 1 && applyCategoryFilter);
+  const applied = await applyCategorySelection(page, category.name);
+  if (!applied && category.label) {
+    await applyCategorySelection(page, category.label);
+  }
+
+  for (let p = 1; p <= maxPages; p++) {
+    if (p > 1) {
+      const moved = await page.evaluate((targetPage) => {
+        const links = Array.from(document.querySelectorAll("a"));
+        const exactLink = links.find((a) => {
+          const txt = (a.textContent || "").trim();
+          if (txt === String(targetPage)) return true;
+          const href = a.getAttribute("href") || "";
+          return href.includes(`page=${targetPage}`);
+        });
+        if (exactLink instanceof HTMLElement) {
+          exactLink.click();
+          return true;
+        }
+        return false;
+      }, p);
+
+      if (!moved) {
+        break;
+      }
+      await page.waitForLoadState("domcontentloaded").catch(() => {});
+      await page.waitForTimeout(2500);
+    }
+
+    const items = await scrollAndExtract(page, category);
     if (items.length === 0) {
       break;
     }
@@ -184,24 +227,64 @@ async function scrapePaginatedStream(page, maxPages, category = null, applyCateg
     let newInThisPage = 0;
     for (const item of items) {
       const existing = collectedBySku.get(item.sku);
-      const isNew = !existing;
-      if (isNew) {
+      if (!existing) {
         newInThisPage += 1;
       }
-
-      const mergedCategory = item.category || existing?.category || null;
-      const mergedCategoryId = item.category_id ?? existing?.category_id ?? null;
-
       collectedBySku.set(item.sku, {
         ...existing,
         ...item,
-        category: mergedCategory,
-        category_id: mergedCategoryId,
+        category: item.category || existing?.category || null,
+        category_id: item.category_id ?? existing?.category_id ?? null,
       });
     }
 
     console.log(
-      `Page ${p}${category ? ` [${category.label || category.name}]` : " [All]"}: ${items.length} items (${newInThisPage} new), total unique: ${collectedBySku.size}`
+      `Page ${p} [${category.label || category.name}]: ${items.length} items (${newInThisPage} new), total unique: ${collectedBySku.size}`
+    );
+
+    if (newInThisPage === 0 && p > 1) {
+      break;
+    }
+  }
+}
+
+async function scrapeGeneralStream(page, maxPages, collectedBySku) {
+  const seenPageSignatures = new Set();
+
+  for (let p = 1; p <= maxPages; p++) {
+    const baseUrl = "https://ultimatedz.com/products";
+    const url = p === 1 ? baseUrl : `${baseUrl}?page=${p}`;
+
+    await page.goto(url, { waitUntil: "domcontentloaded", timeout: 45000 });
+    await page.waitForTimeout(2500);
+
+    const items = await scrollAndExtract(page, null);
+    if (items.length === 0) {
+      break;
+    }
+
+    const signature = items.map((i) => i.sku).join("|");
+    if (seenPageSignatures.has(signature)) {
+      break;
+    }
+    seenPageSignatures.add(signature);
+
+    let newInThisPage = 0;
+    for (const item of items) {
+      const existing = collectedBySku.get(item.sku);
+      if (!existing) {
+        newInThisPage += 1;
+      }
+      collectedBySku.set(item.sku, {
+        ...existing,
+        ...item,
+        category: existing?.category || item.category || null,
+        category_id: existing?.category_id ?? item.category_id ?? null,
+      });
+    }
+
+    console.log(
+      `Page ${p} [All]: ${items.length} items (${newInThisPage} new), total unique: ${collectedBySku.size}`
     );
 
     if (newInThisPage === 0 && p > 1) {
@@ -274,18 +357,16 @@ async function run() {
 
     const page = await context.newPage();
 
-    // أولاً: السحب حسب التصنيفات الثمانية لضمان ربط كل منتج بتصنيفه الصحيح
     if (categories.length > 0) {
       for (const cat of categories) {
         const sizeBefore = collectedBySku.size;
-        await scrapePaginatedStream(page, maxPages, cat, true, collectedBySku);
+        await scrapeCategoryStream(page, maxPages, cat, collectedBySku);
         const addedFromCat = collectedBySku.size - sizeBefore;
         console.log(`Category "${cat.label || cat.name}" finished (+${addedFromCat} new unique items).`);
       }
     }
 
-    // ثانياً: سحب عام تكميلي لالتقاط أي منتجات لم تظهر تحت تصنيف محدد
-    await scrapePaginatedStream(page, maxPages, null, false, collectedBySku);
+    await scrapeGeneralStream(page, maxPages, collectedBySku);
   } finally {
     await browser.close();
   }
