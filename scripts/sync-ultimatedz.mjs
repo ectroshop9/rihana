@@ -17,6 +17,13 @@ if (!SYNC_ENDPOINT_URL || !SYNC_SECRET) {
   throw new Error("Missing SYNC_ENDPOINT_URL or SYNC_SECRET");
 }
 
+function normalizeText(val) {
+  return String(val || "")
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, " ");
+}
+
 async function getCategoriesFromSupabase() {
   if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) return [];
 
@@ -79,15 +86,68 @@ async function extractBoxesOnPage(page, category) {
   }, category);
 }
 
+async function applyCategorySelection(page, categoryName) {
+  const targetNorm = normalizeText(categoryName);
+  if (!targetNorm) return false;
+
+  const clicked = await page.evaluate((target) => {
+    const norm = (s) => String(s || "").trim().toLowerCase().replace(/\s+/g, " ");
+    const candidates = Array.from(document.querySelectorAll("label, a, button, span, li"));
+
+    // أولاً: مطابقة دقيقة للنص
+    let match = candidates.find((el) => {
+      if (el.children.length > 3) return false;
+      return norm(el.textContent) === target;
+    });
+
+    // ثانياً: احتواء النص إذا لم توجد مطابقة دقيقة
+    if (!match) {
+      match = candidates.find((el) => {
+        if (el.children.length > 3) return false;
+        const txt = norm(el.textContent);
+        return txt.length > 0 && txt.length <= 80 && txt.includes(target);
+      });
+    }
+
+    if (!match) return false;
+
+    const forId = match.getAttribute("for");
+    if (forId) {
+      const input = document.getElementById(forId);
+      if (input instanceof HTMLElement) {
+        input.click();
+        return true;
+      }
+    }
+
+    const innerInput = match.querySelector('input[type="checkbox"], input[type="radio"], a, button');
+    if (innerInput instanceof HTMLElement) {
+      innerInput.click();
+      return true;
+    }
+
+    if (match instanceof HTMLElement) {
+      match.click();
+      return true;
+    }
+
+    return false;
+  }, targetNorm);
+
+  if (clicked) {
+    await page.waitForTimeout(2500);
+  }
+  return clicked;
+}
+
 async function scrapeProductsFromPage(page, url, category = null, applyCategoryFilter = false) {
   await page.goto(url, { waitUntil: "domcontentloaded", timeout: 45000 });
-  await page.waitForTimeout(3500);
+  await page.waitForTimeout(3000);
 
   if (applyCategoryFilter && category?.name) {
-    const catLocator = page.locator("a, button, label, span").filter({ hasText: category.name }).first();
-    if ((await catLocator.count()) > 0) {
-      await catLocator.click().catch(() => {});
-      await page.waitForTimeout(2500);
+    const applied = await applyCategorySelection(page, category.name);
+    if (!applied && category?.label) {
+      await applyCategorySelection(page, category.label);
     }
   }
 
@@ -98,7 +158,7 @@ async function scrapeProductsFromPage(page, url, category = null, applyCategoryF
     }
     window.scrollTo(0, 0);
   });
-  await page.waitForTimeout(1200);
+  await page.waitForTimeout(1000);
 
   return extractBoxesOnPage(page, category);
 }
@@ -123,12 +183,20 @@ async function scrapePaginatedStream(page, maxPages, category = null, applyCateg
 
     let newInThisPage = 0;
     for (const item of items) {
-      if (!collectedBySku.has(item.sku)) {
+      const existing = collectedBySku.get(item.sku);
+      const isNew = !existing;
+      if (isNew) {
         newInThisPage += 1;
       }
+
+      const mergedCategory = item.category || existing?.category || null;
+      const mergedCategoryId = item.category_id ?? existing?.category_id ?? null;
+
       collectedBySku.set(item.sku, {
-        ...collectedBySku.get(item.sku),
+        ...existing,
         ...item,
+        category: mergedCategory,
+        category_id: mergedCategoryId,
       });
     }
 
@@ -206,26 +274,27 @@ async function run() {
 
     const page = await context.newPage();
 
-    // أولاً: سحب جميع المنتجات من الصفحات العامة حتى النهاية
-    await scrapePaginatedStream(page, maxPages, null, false, collectedBySku);
-
-    // ثانياً: محاولة تغطية كل تصنيف في حال وجود منتجات لا تظهر في القائمة العامة
+    // أولاً: السحب حسب التصنيفات الثمانية لضمان ربط كل منتج بتصنيفه الصحيح
     if (categories.length > 0) {
       for (const cat of categories) {
         const sizeBefore = collectedBySku.size;
         await scrapePaginatedStream(page, maxPages, cat, true, collectedBySku);
         const addedFromCat = collectedBySku.size - sizeBefore;
-        if (addedFromCat > 0) {
-          console.log(`Category "${cat.label || cat.name}" added ${addedFromCat} extra products.`);
-        }
+        console.log(`Category "${cat.label || cat.name}" finished (+${addedFromCat} new unique items).`);
       }
     }
+
+    // ثانياً: سحب عام تكميلي لالتقاط أي منتجات لم تظهر تحت تصنيف محدد
+    await scrapePaginatedStream(page, maxPages, null, false, collectedBySku);
   } finally {
     await browser.close();
   }
 
   const allProducts = Array.from(collectedBySku.values());
-  console.log(`Collected ${allProducts.length} unique products in total.`);
+  const uncategorizedCount = allProducts.filter((p) => !p.category).length;
+  console.log(
+    `Collected ${allProducts.length} unique products in total (${uncategorizedCount} without category).`
+  );
 
   if (allProducts.length === 0) {
     throw new Error("No products scraped. Check cookies or page selectors.");

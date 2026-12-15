@@ -85,7 +85,6 @@ export default function SyncPage() {
   const fetchProducts = useCallback(async (cat: Category) => {
     try {
       let rows: CachedProduct[] = [];
-      let usedFallbackAll = false;
 
       if (cat.id === 0) {
         const { data, error } = await supabase
@@ -108,14 +107,6 @@ export default function SyncPage() {
           if (row.category && terms.has(normalizeCategoryKey(row.category))) return true;
           return false;
         });
-
-        // إذا لم توجد منتجات مرتبطة مباشرة بهذا التصنيف، نعرض جميع منتجات الكاش لتفادي إخفاء المنتجات المسحوبة
-        if (rows.length === 0) {
-          rows = allRows;
-          if (rows.length > 0) {
-            usedFallbackAll = true;
-          }
-        }
       }
 
       setProducts(rows);
@@ -127,7 +118,7 @@ export default function SyncPage() {
         .pop();
       if (latest) setLastSyncAt(latest);
 
-      return { rows, usedFallbackAll };
+      return { rows, usedFallbackAll: false };
     } catch (err: unknown) {
       setProducts([]);
       setStatus({ type: "error", text: `❌ خطأ في تحميل المنتجات: ${getErrorMessage(err)}` });
@@ -170,23 +161,22 @@ export default function SyncPage() {
 
   const handleCategoryClick = async (cat: Category) => {
     setSelectedCat(cat);
-    const { rows, usedFallbackAll } = await fetchProducts(cat);
-    if (usedFallbackAll) {
+    const { rows } = await fetchProducts(cat);
+    if (cat.id !== 0 && rows.length === 0) {
       setStatus({
-        type: "success",
-        text: `ℹ️ لا توجد منتجات مخصصة للتصنيف "${cat.label}" بعد؛ تم عرض جميع منتجات الكاش (${rows.length} منتج) لتتمكن من اختيار واستيراد أي منتج.`,
+        type: "error",
+        text: `⚠️ لا توجد منتجات مرتبطة بالتصنيف "${cat.label}" حالياً في الكاش.`,
       });
     }
     setIsModalOpen(true);
   };
 
-  // إعادة قراءة أحدث بيانات الكاش المحدّثة عبر GitHub Actions
   const refreshCategory = async (cat: Category) => {
     setRefreshingCatName(cat.name);
     setJustUpdatedCatName(null);
     setStatus(null);
     try {
-      const { rows, usedFallbackAll } = await fetchProducts(cat);
+      const { rows } = await fetchProducts(cat);
       setJustUpdatedCatName(cat.name);
       setTimeout(() => setJustUpdatedCatName(null), 3000);
 
@@ -194,9 +184,10 @@ export default function SyncPage() {
       setIsModalOpen(true);
       setStatus({
         type: "success",
-        text: usedFallbackAll
-          ? `✅ تم جلب أحدث بيانات الكاش (${rows.length} منتج عام متاح للاختيار والاستيراد). يتم تحديث المصدر تلقائياً عبر GitHub Actions.`
-          : `✅ تم جلب أحدث بيانات الكاش للتصنيف "${cat.label}" (${rows.length} منتج). يتم تحديث المصدر تلقائياً عبر GitHub Actions.`,
+        text:
+          cat.id === 0
+            ? `✅ تم جلب أحدث بيانات الكاش (${rows.length} منتج).`
+            : `✅ تم جلب أحدث بيانات الكاش للتصنيف "${cat.label}" (${rows.length} منتج).`,
       });
     } catch (err: unknown) {
       setStatus({ type: "error", text: `❌ فشل جلب الكاش: ${getErrorMessage(err)}` });
