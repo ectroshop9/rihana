@@ -59,6 +59,16 @@ function getCategoryTerms(cat: Category): string[] {
   return Array.from(terms);
 }
 
+function doesProductMatchCategory(row: CachedProduct, cat: Category): boolean {
+  if (cat.id === 0) return true;
+  if (row.category_id === cat.id) return true;
+  if (row.category) {
+    const terms = new Set(getCategoryTerms(cat));
+    if (terms.has(normalizeCategoryKey(row.category))) return true;
+  }
+  return false;
+}
+
 function getErrorMessage(err: unknown): string {
   return err instanceof Error ? err.message : "حدث خطأ غير متوقع";
 }
@@ -67,6 +77,7 @@ export default function SyncPage() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [selectedCat, setSelectedCat] = useState<Category | null>(null);
   const [products, setProducts] = useState<CachedProduct[]>([]);
+  const [allCacheRows, setAllCacheRows] = useState<CachedProduct[]>([]);
   const [loadingCats, setLoadingCats] = useState(true);
   const [refreshingCatName, setRefreshingCatName] = useState<string | null>(null);
   const [clearingCatName, setClearingCatName] = useState<string | null>(null);
@@ -84,30 +95,20 @@ export default function SyncPage() {
 
   const fetchProducts = useCallback(async (cat: Category) => {
     try {
-      let rows: CachedProduct[] = [];
+      const { data, error } = await supabase
+        .from("ultimate_products_cache")
+        .select("id, sku, name, price, category, category_id, image_url, stock_status, fetched_at")
+        .order("name");
+      if (error) throw new Error(error.message);
 
-      if (cat.id === 0) {
-        const { data, error } = await supabase
-          .from("ultimate_products_cache")
-          .select("id, sku, name, price, category, category_id, image_url, stock_status, fetched_at")
-          .order("name");
-        if (error) throw new Error(error.message);
-        rows = (data as CachedProduct[] | null) ?? [];
-      } else {
-        const { data, error } = await supabase
-          .from("ultimate_products_cache")
-          .select("id, sku, name, price, category, category_id, image_url, stock_status, fetched_at")
-          .order("name");
-        if (error) throw new Error(error.message);
-        const allRows = (data as CachedProduct[] | null) ?? [];
-        const terms = new Set(getCategoryTerms(cat));
+      const allRows = (data as CachedProduct[] | null) ?? [];
+      setAllCacheRows(allRows);
+      setTotalCacheCount(allRows.length);
 
-        rows = allRows.filter((row) => {
-          if (row.category_id === cat.id) return true;
-          if (row.category && terms.has(normalizeCategoryKey(row.category))) return true;
-          return false;
-        });
-      }
+      const rows =
+        cat.id === 0
+          ? allRows
+          : allRows.filter((row) => doesProductMatchCategory(row, cat));
 
       setProducts(rows);
 
@@ -129,22 +130,29 @@ export default function SyncPage() {
   const loadCategoriesAndSync = useCallback(async () => {
     setLoadingCats(true);
     try {
-      const [{ data: cats, error: catErr }, { data: latestRow }, { count }] = await Promise.all([
-        supabase.from("categories").select("id, name, label").order("id"),
-        supabase
-          .from("ultimate_products_cache")
-          .select("fetched_at")
-          .not("fetched_at", "is", null)
-          .order("fetched_at", { ascending: false })
-          .limit(1)
-          .maybeSingle(),
-        supabase.from("ultimate_products_cache").select("id", { count: "exact", head: true }),
-      ]);
+      const [{ data: cats, error: catErr }, { data: cacheRows, error: cacheErr }] =
+        await Promise.all([
+          supabase.from("categories").select("id, name, label").order("id"),
+          supabase
+            .from("ultimate_products_cache")
+            .select("id, sku, name, price, category, category_id, image_url, stock_status, fetched_at")
+            .order("name"),
+        ]);
 
       if (catErr) throw new Error(catErr.message);
+      if (cacheErr) throw new Error(cacheErr.message);
+
+      const rows = (cacheRows as CachedProduct[] | null) ?? [];
       setCategories((cats as Category[] | null) ?? []);
-      if (latestRow?.fetched_at) setLastSyncAt(latestRow.fetched_at);
-      if (typeof count === "number") setTotalCacheCount(count);
+      setAllCacheRows(rows);
+      setTotalCacheCount(rows.length);
+
+      const latest = rows
+        .map((r) => r.fetched_at)
+        .filter((d): d is string => Boolean(d))
+        .sort()
+        .pop();
+      if (latest) setLastSyncAt(latest);
     } catch (err: unknown) {
       setStatus({ type: "error", text: `❌ خطأ في تحميل التصنيفات: ${getErrorMessage(err)}` });
     } finally {
@@ -410,6 +418,9 @@ export default function SyncPage() {
             const isRefreshing = refreshingCatName === cat.name;
             const isClearing = clearingCatName === cat.name;
             const isJustUpdated = justUpdatedCatName === cat.name;
+            const catProductCount = allCacheRows.filter((row) =>
+              doesProductMatchCategory(row, cat)
+            ).length;
 
             return (
               <div
@@ -441,7 +452,7 @@ export default function SyncPage() {
                 >
                   {cat.label}{" "}
                   <span style={{ fontSize: "0.8rem", color: isJustUpdated ? "#4caf50" : "#ae7159" }}>
-                    (عرض المنتجات)
+                    ({catProductCount} منتج)
                   </span>
                 </button>
 
