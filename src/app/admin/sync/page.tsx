@@ -19,6 +19,10 @@ type CachedProduct = {
 };
 type StatusMessage = { type: "success" | "error"; text: string } | null;
 
+function getErrorMessage(err: unknown): string {
+  return err instanceof Error ? err.message : "حدث خطأ غير متوقع";
+}
+
 export default function SyncPage() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [selectedCat, setSelectedCat] = useState<Category | null>(null);
@@ -47,7 +51,7 @@ export default function SyncPage() {
         .order("name");
       if (error) throw new Error(error.message);
 
-      const rows = data ?? [];
+      const rows = (data as CachedProduct[] | null) ?? [];
       setProducts(rows);
 
       const latest = rows
@@ -58,38 +62,43 @@ export default function SyncPage() {
       if (latest) setLastSyncAt(latest);
 
       return rows;
-    } catch (err: any) {
+    } catch (err: unknown) {
       setProducts([]);
-      setStatus({ type: "error", text: `❌ خطأ في تحميل المنتجات: ${err.message}` });
+      setStatus({ type: "error", text: `❌ خطأ في تحميل المنتجات: ${getErrorMessage(err)}` });
       return [];
     }
   }, []);
 
-  useEffect(() => {
-    (async () => {
-      setLoadingCats(true);
-      try {
-        const [{ data: cats, error: catErr }, { data: latestRow }] = await Promise.all([
-          supabase.from("categories").select("id, name, label").order("id"),
-          supabase
-            .from("ultimate_products_cache")
-            .select("fetched_at")
-            .not("fetched_at", "is", null)
-            .order("fetched_at", { ascending: false })
-            .limit(1)
-            .maybeSingle(),
-        ]);
+  const loadCategoriesAndSync = useCallback(async () => {
+    setLoadingCats(true);
+    try {
+      const [{ data: cats, error: catErr }, { data: latestRow }] = await Promise.all([
+        supabase.from("categories").select("id, name, label").order("id"),
+        supabase
+          .from("ultimate_products_cache")
+          .select("fetched_at")
+          .not("fetched_at", "is", null)
+          .order("fetched_at", { ascending: false })
+          .limit(1)
+          .maybeSingle(),
+      ]);
 
-        if (catErr) throw new Error(catErr.message);
-        setCategories(cats ?? []);
-        if (latestRow?.fetched_at) setLastSyncAt(latestRow.fetched_at);
-      } catch (err: any) {
-        setStatus({ type: "error", text: `❌ خطأ في تحميل التصنيفات: ${err.message}` });
-      } finally {
-        setLoadingCats(false);
-      }
-    })();
+      if (catErr) throw new Error(catErr.message);
+      setCategories((cats as Category[] | null) ?? []);
+      if (latestRow?.fetched_at) setLastSyncAt(latestRow.fetched_at);
+    } catch (err: unknown) {
+      setStatus({ type: "error", text: `❌ خطأ في تحميل التصنيفات: ${getErrorMessage(err)}` });
+    } finally {
+      setLoadingCats(false);
+    }
   }, []);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      void loadCategoriesAndSync();
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [loadCategoriesAndSync]);
 
   const handleCategoryClick = async (cat: Category) => {
     setSelectedCat(cat);
@@ -113,8 +122,8 @@ export default function SyncPage() {
         type: "success",
         text: `✅ تم جلب أحدث بيانات الكاش للتصنيف "${cat.label}" (${rows.length} منتج). يتم تحديث المصدر تلقائياً عبر GitHub Actions.`,
       });
-    } catch (err: any) {
-      setStatus({ type: "error", text: `❌ فشل جلب الكاش: ${err.message}` });
+    } catch (err: unknown) {
+      setStatus({ type: "error", text: `❌ فشل جلب الكاش: ${getErrorMessage(err)}` });
     } finally {
       setRefreshingCatName(null);
     }
@@ -141,8 +150,8 @@ export default function SyncPage() {
       if (selectedCat?.id === cat.id) {
         await fetchProducts(cat);
       }
-    } catch (err: any) {
-      setStatus({ type: "error", text: `❌ فشل التفريغ: ${err.message}` });
+    } catch (err: unknown) {
+      setStatus({ type: "error", text: `❌ فشل التفريغ: ${getErrorMessage(err)}` });
     } finally {
       setClearingCatName(null);
     }
@@ -168,8 +177,8 @@ export default function SyncPage() {
       const data = JSON.parse(text);
       if (!res.ok || data.error) throw new Error(data.error || "فشل الاستيراد");
       setStatus({ type: "success", text: `✅ تم استيراد: ${prod.name}` });
-    } catch (err: any) {
-      setStatus({ type: "error", text: `❌ فشل الاستيراد: ${err.message}` });
+    } catch (err: unknown) {
+      setStatus({ type: "error", text: `❌ فشل الاستيراد: ${getErrorMessage(err)}` });
     } finally {
       setImportingId(null);
     }
@@ -212,7 +221,7 @@ export default function SyncPage() {
         if (!text) throw new Error("الخادم أرجع استجابة فارغة");
         const data = JSON.parse(text);
         if (!res.ok || data.error) throw new Error(data.error);
-      } catch (err: any) {
+      } catch (err: unknown) {
         console.error(`فشل استيراد ${prod.name}:`, err);
       } finally {
         newImportingIds.delete(prod.id);
@@ -325,7 +334,7 @@ export default function SyncPage() {
                 }}
               >
                 <button
-                  onClick={() => handleCategoryClick(cat)}
+                  onClick={() => void handleCategoryClick(cat)}
                   style={{
                     flex: 1,
                     textAlign: "right",
@@ -345,7 +354,7 @@ export default function SyncPage() {
                 </button>
 
                 <button
-                  onClick={() => clearCategoryCache(cat)}
+                  onClick={() => void clearCategoryCache(cat)}
                   disabled={isClearing}
                   style={{
                     background: isClearing ? "#ccc" : "#fde8e8",
@@ -363,7 +372,7 @@ export default function SyncPage() {
                 </button>
 
                 <button
-                  onClick={() => refreshCategory(cat)}
+                  onClick={() => void refreshCategory(cat)}
                   disabled={isRefreshing}
                   style={{
                     background: isRefreshing ? "#ccc" : "#4a1c2e",

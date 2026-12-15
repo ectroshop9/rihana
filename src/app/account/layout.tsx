@@ -128,7 +128,7 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
               {menuItems.find((i) => i.href === pathname)?.label || "حسابي"}
             </h2>
           </div>
-          <a href="/" style={{ fontSize: "0.85rem", color: "#4a1c2e", fontWeight: 700 }}>← المتجر</a>
+          <Link href="/" style={{ fontSize: "0.85rem", color: "#4a1c2e", fontWeight: 700 }}>← المتجر</Link>
         </div>
 
         <div style={{ padding: isMobile ? "12px" : "24px", maxWidth: "800px", margin: "0 auto" }}>

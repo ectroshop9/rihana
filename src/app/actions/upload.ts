@@ -29,10 +29,10 @@ export async function uploadProductImage(formData: FormData) {
     const buffer = Buffer.from(arrayBuffer);
 
     const optimizedBuffer = await sharp(buffer)
-      .resize(1000, 1000, { 
+      .resize(1000, 1000, {
         fit: "cover",          // يقص الصورة لتملأ المربع
         position: "center",    // يقص من المنتصف
-        withoutEnlargement: false 
+        withoutEnlargement: false,
       })
       .webp({ quality: 90 })
       .toBuffer();
@@ -41,7 +41,7 @@ export async function uploadProductImage(formData: FormData) {
     const randomStr = Math.random().toString(36).substring(2, 8);
     const fileName = `products/${timestamp}-${randomStr}.webp`;
 
-    const { data, error } = await supabaseAdmin.storage
+    const { error } = await supabaseAdmin.storage
       .from("product-images")
       .upload(fileName, optimizedBuffer, {
         contentType: "image/webp",

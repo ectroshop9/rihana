@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 
 interface Order {
   id: string;
@@ -28,13 +29,13 @@ export default function AccountOrdersPage() {
   return (
     <div style={{ background: "#fffaf3", borderRadius: "20px", padding: "32px", boxShadow: "0 10px 30px rgba(0,0,0,0.05)" }}>
       <h1 style={{ fontSize: "1.5rem", fontWeight: 800, color: "#2f101e", marginBottom: "24px" }}>طلباتي</h1>
-      
+
       {orders.length === 0 ? (
         <div style={{ textAlign: "center", padding: "20px", color: "#6c4654" }}>
           <p style={{ fontSize: "0.95rem" }}>لا توجد طلبات سابقة.</p>
-          <a href="/" style={{ background: "#4a1c2e", color: "#fff", padding: "10px 24px", borderRadius: "999px", fontWeight: 700, fontSize: "0.9rem", display: "inline-block", marginTop: "12px" }}>
+          <Link href="/" style={{ background: "#4a1c2e", color: "#fff", padding: "10px 24px", borderRadius: "999px", fontWeight: 700, fontSize: "0.9rem", display: "inline-block", marginTop: "12px" }}>
             تسوقي الآن
-          </a>
+          </Link>
         </div>
       ) : (
         <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>

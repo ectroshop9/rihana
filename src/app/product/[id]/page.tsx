@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { useParams } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { useCart } from "@/context/CartContext";
@@ -17,8 +17,20 @@ interface Product {
   description: string | null;
 }
 
-interface Wilaya { wilaya_id: number; wilaya_name_arabic: string; }
-interface Commune { commune_id: number; commune_name_arabic: string; }
+interface Wilaya {
+  wilaya_id: number;
+  wilaya_name_arabic: string;
+}
+
+interface Commune {
+  commune_id: number;
+  commune_name_arabic: string;
+}
+
+interface ShippingInfo {
+  fee: number;
+  id: number;
+}
 
 export default function ProductPage() {
   const params = useParams();
@@ -36,68 +48,93 @@ export default function ProductPage() {
   const [selectedCommune, setSelectedCommune] = useState<number | null>(null);
   const [addressDetails, setAddressDetails] = useState("");
   const [deliveryType, setDeliveryType] = useState("home");
-  const [shippingData, setShippingData] = useState<{fee: number, id: number} | null>(null);
+  const [shippingData, setShippingData] = useState<ShippingInfo | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   const id = params?.id as string;
 
-  useEffect(() => {
-    getCurrentUser().then((u) => {
-      setUser(u);
-      if (u?.username) setName(u.username);
-    });
+  const loadInitialData = useCallback(async () => {
+    const currentUser = await getCurrentUser();
+    setUser(currentUser);
+    if (currentUser?.username) {
+      setName(currentUser.username);
+    }
+
+    const { data: wilayasData } = await supabase
+      .from("wilayas")
+      .select("wilaya_id, wilaya_name_arabic")
+      .order("wilaya_id");
+    if (wilayasData) {
+      setWilayas(wilayasData);
+    }
   }, []);
 
-  useEffect(() => {
-    const fetchProduct = async () => {
-      if (!id) return;
-      const { data } = await supabase.from("products").select("*").eq("id", id).single();
-      if (data) {
-        setProduct(data);
-        trackEvent("ViewContent", { contentIds: [data.id], contentName: data.ar_name, value: data.price, currency: "DZD" });
-      }
-      setLoading(false);
-    };
-    fetchProduct();
-  }, [id]);
-
-  useEffect(() => {
-    const fetchWilayas = async () => {
-      const { data } = await supabase.from("wilayas").select("wilaya_id, wilaya_name_arabic").order("wilaya_id");
-      if (data) setWilayas(data);
-    };
-    fetchWilayas();
+  const loadProduct = useCallback(async (productId: string) => {
+    const { data } = await supabase.from("products").select("*").eq("id", productId).single();
+    if (data) {
+      setProduct(data);
+      trackEvent("ViewContent", {
+        contentIds: [data.id],
+        contentName: data.ar_name,
+        value: data.price,
+        currency: "DZD",
+      });
+    }
+    setLoading(false);
   }, []);
 
-  useEffect(() => {
-    if (!selectedWilaya) { setCommunes([]); setSelectedCommune(null); return; }
-    const fetchCommunes = async () => {
-      const { data } = await supabase.from("communes").select("commune_id, commune_name_arabic").eq("wilaya_id", selectedWilaya);
-      if (data) setCommunes(data);
-    };
-    fetchCommunes();
-  }, [selectedWilaya]);
-
-  useEffect(() => {
-    if (!selectedWilaya) { setShippingData(null); return; }
-    const fetchFee = async () => {
-      const { data } = await supabase
+  const loadWilayaDetails = useCallback(async (wilayaId: number, currentDeliveryType: string) => {
+    const [{ data: communesData }, { data: feeData }] = await Promise.all([
+      supabase
+        .from("communes")
+        .select("commune_id, commune_name_arabic")
+        .eq("wilaya_id", wilayaId),
+      supabase
         .from("shipping_methods")
         .select("id, fee")
-        .eq("wilaya_id", selectedWilaya)
-        .eq("delivery_type", deliveryType)
+        .eq("wilaya_id", wilayaId)
+        .eq("delivery_type", currentDeliveryType)
         .eq("company", "DHD")
         .eq("is_active", true)
-        .single();
-      
-      if (data) {
-        setShippingData({ fee: data.fee, id: data.id });
-      } else {
-        setShippingData(null);
-      }
-    };
-    fetchFee();
-  }, [selectedWilaya, deliveryType]);
+        .single(),
+    ]);
+
+    setCommunes(communesData || []);
+    setShippingData(feeData ? { fee: feeData.fee, id: feeData.id } : null);
+  }, []);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      void loadInitialData();
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [loadInitialData]);
+
+  useEffect(() => {
+    if (!id) return;
+    const timer = setTimeout(() => {
+      void loadProduct(id);
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [id, loadProduct]);
+
+  useEffect(() => {
+    if (!selectedWilaya) return;
+    const timer = setTimeout(() => {
+      void loadWilayaDetails(selectedWilaya, deliveryType);
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [selectedWilaya, deliveryType, loadWilayaDetails]);
+
+  const handleWilayaChange = (value: string) => {
+    const wilayaId = value ? Number(value) : null;
+    setSelectedWilaya(wilayaId);
+    setSelectedCommune(null);
+    if (!wilayaId) {
+      setCommunes([]);
+      setShippingData(null);
+    }
+  };
 
   const handleAddToCart = () => {
     if (!product) return;
@@ -112,7 +149,7 @@ export default function ProductPage() {
       showToast("يرجى ملء جميع الحقول");
       return;
     }
-    
+
     if (!shippingData) {
       showToast("عذراً، سعر التوصيل غير متوفر لهذه الولاية");
       return;
@@ -158,14 +195,26 @@ export default function ProductPage() {
     window.location.href = `/order-success?order=${orderNumber}&name=${encodeURIComponent(name)}&total=${total}&wilaya=${encodeURIComponent(wilayaObj?.wilaya_name_arabic || "")}`;
   };
 
-  if (loading) return <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", background: "#f5eadd", fontSize: "1.5rem", color: "#4a1c2e", fontWeight: "bold" }}>جاري تحميل المنتج...</div>;
-  if (!product) return <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", background: "#f5eadd", fontSize: "1.5rem", color: "#4a1c2e", fontWeight: "bold" }}>المنتج غير موجود</div>;
+  if (loading) {
+    return (
+      <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", background: "#f5eadd", fontSize: "1.5rem", color: "#4a1c2e", fontWeight: "bold" }}>
+        جاري تحميل المنتج...
+      </div>
+    );
+  }
+
+  if (!product) {
+    return (
+      <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", background: "#f5eadd", fontSize: "1.5rem", color: "#4a1c2e", fontWeight: "bold" }}>
+        المنتج غير موجود
+      </div>
+    );
+  }
 
   return (
     <div style={{ minHeight: "100vh", background: "linear-gradient(135deg, #fdfbf7 0%, #f5eadd 100%)", padding: "40px 20px", fontFamily: "inherit" }} dir="rtl">
       <div style={{ maxWidth: "1100px", margin: "0 auto" }}>
         <div style={{ background: "#ffffff", borderRadius: "24px", padding: "30px", boxShadow: "0 15px 40px rgba(74, 28, 46, 0.08)", display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: "40px", alignItems: "start" }}>
-          
           <div style={{ background: "#fdf8f2", borderRadius: "20px", padding: "30px", display: "flex", alignItems: "center", justifyContent: "center", minHeight: "400px", border: "1px solid #f0e3d5", position: "sticky", top: "20px" }}>
             {product.image_url ? (
               <img src={product.image_url} alt={product.ar_name} style={{ width: "100%", maxHeight: "500px", objectFit: "contain" }} />
@@ -181,7 +230,7 @@ export default function ProductPage() {
                 <p style={{ fontSize: "2rem", fontWeight: 900, color: "#8a2b4a" }}>{product.price.toLocaleString("fr-DZ")} دج</p>
               </div>
             </div>
-            
+
             {product.description && (
               <p style={{ fontSize: "1rem", color: "#6c4654", marginBottom: "30px", lineHeight: 1.8, borderBottom: "1px solid #f0e3d5", paddingBottom: "20px" }}>{product.description}</p>
             )}
@@ -197,7 +246,7 @@ export default function ProductPage() {
                 <span style={{ background: "#4a1c2e", color: "#fff", borderRadius: "50%", width: "30px", height: "30px", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "0.9rem" }}>1</span>
                 اطلبي الآن مباشرة
               </h2>
-              
+
               <form onSubmit={handleOrder}>
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "15px", marginBottom: "15px" }}>
                   <div className="form-group">
@@ -213,9 +262,11 @@ export default function ProductPage() {
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "15px", marginBottom: "15px" }}>
                   <div className="form-group">
                     <label style={{ fontSize: "0.9rem", fontWeight: 700, marginBottom: "6px", display: "block" }}>الولاية *</label>
-                    <select value={selectedWilaya || ""} onChange={(e) => setSelectedWilaya(Number(e.target.value))} required style={{ width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid #ddd" }}>
+                    <select value={selectedWilaya || ""} onChange={(e) => handleWilayaChange(e.target.value)} required style={{ width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid #ddd" }}>
                       <option value="">-- اختاري الولاية --</option>
-                      {wilayas.map((w) => <option key={w.wilaya_id} value={w.wilaya_id}>{w.wilaya_name_arabic}</option>)}
+                      {wilayas.map((w) => (
+                        <option key={w.wilaya_id} value={w.wilaya_id}>{w.wilaya_name_arabic}</option>
+                      ))}
                     </select>
                   </div>
                   {selectedWilaya && (
@@ -223,7 +274,9 @@ export default function ProductPage() {
                       <label style={{ fontSize: "0.9rem", fontWeight: 700, marginBottom: "6px", display: "block" }}>البلدية *</label>
                       <select value={selectedCommune || ""} onChange={(e) => setSelectedCommune(Number(e.target.value))} required style={{ width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid #ddd" }}>
                         <option value="">-- اختاري البلدية --</option>
-                        {communes.map((c) => <option key={c.commune_id} value={c.commune_id}>{c.commune_name_arabic}</option>)}
+                        {communes.map((c) => (
+                          <option key={c.commune_id} value={c.commune_id}>{c.commune_name_arabic}</option>
+                        ))}
                       </select>
                     </div>
                   )}
@@ -243,9 +296,18 @@ export default function ProductPage() {
                 </div>
 
                 <div style={{ background: "#fff", color: "#2f101e", padding: "16px", borderRadius: "12px", margin: "20px 0", border: "1px solid #e8cba6" }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "8px", fontSize: "0.95rem" }}><span>سعر المنتج:</span><strong>{product.price.toLocaleString("fr-DZ")} دج</strong></div>
-                  <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "8px", fontSize: "0.95rem" }}><span>تكلفة التوصيل:</span><strong>{shippingData?.fee.toLocaleString("fr-DZ") || 0} دج</strong></div>
-                  <div style={{ display: "flex", justifyContent: "space-between", borderTop: "2px solid #f0e3d5", paddingTop: "12px", marginTop: "8px", fontWeight: 900, color: "#4a1c2e", fontSize: "1.1rem" }}><span>الإجمالي:</span><strong>{(product.price + (shippingData?.fee || 0)).toLocaleString("fr-DZ")} دج</strong></div>
+                  <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "8px", fontSize: "0.95rem" }}>
+                    <span>سعر المنتج:</span>
+                    <strong>{product.price.toLocaleString("fr-DZ")} دج</strong>
+                  </div>
+                  <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "8px", fontSize: "0.95rem" }}>
+                    <span>تكلفة التوصيل:</span>
+                    <strong>{shippingData?.fee.toLocaleString("fr-DZ") || 0} دج</strong>
+                  </div>
+                  <div style={{ display: "flex", justifyContent: "space-between", borderTop: "2px solid #f0e3d5", paddingTop: "12px", marginTop: "8px", fontWeight: 900, color: "#4a1c2e", fontSize: "1.1rem" }}>
+                    <span>الإجمالي:</span>
+                    <strong>{(product.price + (shippingData?.fee || 0)).toLocaleString("fr-DZ")} دج</strong>
+                  </div>
                 </div>
 
                 <button type="submit" className="rose-pill-btn" style={{ width: "100%", padding: "15px", fontSize: "1.1rem", borderRadius: "12px", background: "#4a1c2e", color: "#fff", border: "none", fontWeight: "bold", cursor: "pointer" }} disabled={submitting}>

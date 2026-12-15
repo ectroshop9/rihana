@@ -24,7 +24,8 @@ export async function POST(req: NextRequest) {
 
     if (error) throw error;
     return NextResponse.json({ success: true });
-  } catch (e: any) {
-    return NextResponse.json({ error: e.message }, { status: 500 });
+  } catch (e: unknown) {
+    const message = e instanceof Error ? e.message : "حدث خطأ غير متوقع";
+    return NextResponse.json({ error: message }, { status: 500 });
   }
 }

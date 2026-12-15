@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { supabase } from "@/lib/supabase";
 
 type Category = {
@@ -9,22 +9,28 @@ type Category = {
   label: string;
 };
 
+type ProductItem = {
+  id: string;
+  name: string;
+  ar_name: string;
+  price: number;
+  image_url: string | null;
+  is_active: boolean;
+  category_id: number | null;
+};
+
+type QuizProductLink = {
+  id: number;
+  category_id: number;
+  product_id: string;
+  reason: string | null;
+  priority: number;
+  is_active: boolean;
+};
+
 type ProductRow = {
-  product: {
-    id: string;
-    name: string;
-    ar_name: string;
-    price: number;
-    image_url: string | null;
-    is_active: boolean;
-    category_id: number | null;
-  };
-  link: {
-    id: number;
-    reason: string | null;
-    priority: number;
-    is_active: boolean;
-  } | null;
+  product: ProductItem;
+  link: QuizProductLink | null;
 };
 
 export default function ProductsPage() {
@@ -35,26 +41,27 @@ export default function ProductsPage() {
   const [rowsLoading, setRowsLoading] = useState(false);
   const [saving, setSaving] = useState<string | null>(null);
 
-  useEffect(() => {
-    (async () => {
-      try {
-        const { data, error } = await supabase
-          .from("categories")
-          .select("id, name, label")
-          .eq("is_active", true)
-          .order("id");
-        if (error) throw error;
-        setCategories(data || []);
-        if (data && data.length > 0) setSelectedCat(data[0].id);
-      } catch (e) {
-        console.error(e);
-      } finally {
-        setLoading(false);
+  const loadCategories = useCallback(async () => {
+    try {
+      const { data, error } = await supabase
+        .from("categories")
+        .select("id, name, label")
+        .eq("is_active", true)
+        .order("id");
+      if (error) throw error;
+      const list = (data as Category[] | null) || [];
+      setCategories(list);
+      if (list.length > 0) {
+        setSelectedCat(list[0].id);
       }
-    })();
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
-  const loadRows = async (categoryId: number) => {
+  const loadRows = useCallback(async (categoryId: number) => {
     setRowsLoading(true);
     try {
       const { data: products, error: pErr } = await supabase
@@ -71,9 +78,13 @@ export default function ProductsPage() {
         .eq("category_id", categoryId);
       if (lErr) throw lErr;
 
-      const linkMap = new Map((links || []).map((l: any) => [l.product_id, l]));
+      const typedLinks = (links as QuizProductLink[] | null) || [];
+      const typedProducts = (products as ProductItem[] | null) || [];
+      const linkMap = new Map<string, QuizProductLink>(
+        typedLinks.map((l) => [l.product_id, l])
+      );
 
-      const result: ProductRow[] = (products || []).map((p: any) => ({
+      const result: ProductRow[] = typedProducts.map((p) => ({
         product: p,
         link: linkMap.get(p.id) || null,
       }));
@@ -84,11 +95,22 @@ export default function ProductsPage() {
     } finally {
       setRowsLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    if (selectedCat) loadRows(selectedCat);
-  }, [selectedCat]);
+    const timer = setTimeout(() => {
+      void loadCategories();
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [loadCategories]);
+
+  useEffect(() => {
+    if (!selectedCat) return;
+    const timer = setTimeout(() => {
+      void loadRows(selectedCat);
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [selectedCat, loadRows]);
 
   const toggleLink = async (productId: string, currentlyLinked: boolean) => {
     if (!selectedCat) return;
@@ -178,7 +200,7 @@ export default function ProductsPage() {
       ) : rows.length === 0 ? (
         <div style={{ background: "#fffaf3", padding: "40px", borderRadius: "16px", textAlign: "center", color: "#6c4654" }}>
           <p style={{ fontSize: "1rem", fontWeight: 700, marginBottom: "8px" }}>
-            لا توجد منتجات في تصنيف "{selectedCategoryLabel}"
+            لا توجد منتجات في تصنيف &ldquo;{selectedCategoryLabel}&rdquo;
           </p>
           <p style={{ fontSize: "0.85rem" }}>
             أضف منتجات لهذا التصنيف من صفحة{" "}
@@ -216,13 +238,13 @@ export default function ProductsPage() {
                       type="text"
                       defaultValue={link.reason || ""}
                       placeholder="سبب الاقتراح (اختياري)"
-                      onBlur={(e) => updateReason(product.id, e.target.value, link.priority)}
+                      onBlur={(e) => void updateReason(product.id, e.target.value, link.priority)}
                       style={{ flex: 1, padding: "6px", borderRadius: "6px", border: "1px solid #e8cba6", fontSize: "0.8rem" }}
                     />
                     <input
                       type="number"
                       defaultValue={link.priority}
-                      onBlur={(e) => updateReason(product.id, link.reason || "", Number(e.target.value))}
+                      onBlur={(e) => void updateReason(product.id, link.reason || "", Number(e.target.value))}
                       style={{ width: "70px", padding: "6px", borderRadius: "6px", border: "1px solid #e8cba6", fontSize: "0.8rem" }}
                       title="الأولوية"
                     />
@@ -230,7 +252,7 @@ export default function ProductsPage() {
                 )}
               </div>
               <button
-                onClick={() => toggleLink(product.id, !!link)}
+                onClick={() => void toggleLink(product.id, !!link)}
                 disabled={saving === product.id}
                 style={{
                   background: link ? "#fde8e8" : "#4a1c2e",

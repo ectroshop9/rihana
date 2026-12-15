@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 
 interface Reward {
   id: number;
@@ -52,7 +52,7 @@ export default function AdminRewardsPage() {
   const [editingId, setEditingId] = useState<number | null>(null);
   const [form, setForm] = useState(emptyForm);
 
-  const fetchAll = async () => {
+  const loadAll = useCallback(async () => {
     const [rRes, crRes] = await Promise.all([
       fetch("/api/admin/rewards"),
       fetch("/api/admin/customer-rewards"),
@@ -62,9 +62,14 @@ export default function AdminRewardsPage() {
     setRewards(rData.rewards || []);
     setCustomerRewards(crData.customerRewards || []);
     setLoading(false);
-  };
+  }, []);
 
-  useEffect(() => { fetchAll(); }, []);
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      void loadAll();
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [loadAll]);
 
   const openAdd = () => { setEditingId(null); setForm(emptyForm); setShowModal(true); };
   const openEdit = (r: Reward) => {
@@ -78,19 +83,19 @@ export default function AdminRewardsPage() {
     const method = editingId ? "PATCH" : "POST";
     const url = editingId ? `/api/admin/rewards/${editingId}` : "/api/admin/rewards";
     const res = await fetch(url, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(form) });
-    if (res.ok) { setShowModal(false); fetchAll(); }
+    if (res.ok) { setShowModal(false); void loadAll(); }
     else { const d = await res.json(); console.log(d.error || "حدث خطأ"); }
   };
 
   const handleDelete = async (id: number) => {
     if (!confirm("هل أنت متأكد من حذف هذه المكافأة؟")) return;
     await fetch(`/api/admin/rewards/${id}`, { method: "DELETE" });
-    fetchAll();
+    void loadAll();
   };
 
   const toggleActive = async (r: Reward) => {
     await fetch(`/api/admin/rewards/${r.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ is_active: !r.is_active }) });
-    fetchAll();
+    void loadAll();
   };
 
   if (loading) return <div style={{ textAlign: "center", padding: "40px", color: "#2f101e" }}>جاري التحميل...</div>;

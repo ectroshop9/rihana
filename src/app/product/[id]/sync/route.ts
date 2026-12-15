@@ -68,10 +68,11 @@ export async function POST(req: NextRequest) {
       syncedCount: data?.length ?? rowsToUpsert.length,
       syncedAt: now,
     });
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error("Sync route error:", err);
+    const message = err instanceof Error ? err.message : "حدث خطأ غير متوقع أثناء المزامنة";
     return NextResponse.json(
-      { error: err?.message || "حدث خطأ غير متوقع أثناء المزامنة" },
+      { error: message },
       { status: 500 }
     );
   }

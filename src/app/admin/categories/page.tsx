@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { uploadProductImage } from "@/app/actions/upload";
 
 interface Category {
@@ -29,16 +29,19 @@ export default function AdminCategoriesPage() {
   const [uploading, setUploading] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
 
-  const fetchCategories = async () => {
+  const loadCategories = useCallback(async () => {
     const res = await fetch("/api/admin/categories");
     const data = await res.json();
     setCategories(data.categories || []);
     setLoading(false);
-  };
+  }, []);
 
   useEffect(() => {
-    fetchCategories();
-  }, []);
+    const timer = setTimeout(() => {
+      void loadCategories();
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [loadCategories]);
 
   const openAddModal = () => {
     setEditingId(null);
@@ -94,7 +97,7 @@ export default function AdminCategoriesPage() {
 
     if (res.ok) {
       setShowModal(false);
-      fetchCategories();
+      void loadCategories();
     } else {
       const data = await res.json();
       console.log(data.error || "حدث خطأ");
@@ -104,7 +107,7 @@ export default function AdminCategoriesPage() {
   const handleDelete = async (id: number) => {
     if (!confirm("هل أنت متأكد من حذف هذا التصنيف؟ سيتم إلغاء ربط المنتجات به.")) return;
     await fetch(`/api/admin/categories/${id}`, { method: "DELETE" });
-    fetchCategories();
+    void loadCategories();
   };
 
   const toggleActive = async (cat: Category) => {
@@ -113,7 +116,7 @@ export default function AdminCategoriesPage() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ is_active: !cat.is_active }),
     });
-    fetchCategories();
+    void loadCategories();
   };
 
   if (loading) return <div style={{ textAlign: "center", padding: "40px", color: "#2f101e" }}>جاري التحميل...</div>;

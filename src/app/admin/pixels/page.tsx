@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 
 interface PixelSettings {
   metaPixelIds: string;
@@ -35,7 +35,7 @@ export default function AdminPixelsPage() {
     detail: "",
   });
 
-  const checkLiveStorefront = async (expectedMetaId: string, expectedEnabled: boolean) => {
+  const checkLiveStorefront = useCallback(async (expectedMetaId: string, expectedEnabled: boolean) => {
     setLiveCheck({ status: "checking", detail: "جاري فحص الصفحة الرئيسية للمتجر..." });
     try {
       const res = await fetch(`/?_pixel_check=${Date.now()}`, { cache: "no-store" });
@@ -64,28 +64,36 @@ export default function AdminPixelsPage() {
         detail: "تعذر فحص واجهة المتجر حالياً.",
       });
     }
-  };
+  }, []);
+
+  const loadPixelSettings = useCallback(async () => {
+    try {
+      const res = await fetch("/api/admin/pixel-settings");
+      const data = await res.json();
+      if (data.settings) {
+        const loaded: PixelSettings = {
+          metaPixelIds: data.settings.meta_pixel_id || "",
+          metaEnabled: data.settings.meta_pixel_enabled === "true",
+          tiktokPixelId: data.settings.tiktok_pixel_id || "",
+          tiktokEnabled: data.settings.tiktok_pixel_enabled === "true",
+          googleAdsId: data.settings.google_ads_id || "",
+          googleAdsConversionLabel: data.settings.google_ads_conversion_label || "",
+          googleAdsEnabled: data.settings.google_ads_enabled === "true",
+        };
+        setSettings(loaded);
+        await checkLiveStorefront(loaded.metaPixelIds, loaded.metaEnabled);
+      }
+    } finally {
+      setLoading(false);
+    }
+  }, [checkLiveStorefront]);
 
   useEffect(() => {
-    fetch("/api/admin/pixel-settings")
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.settings) {
-          const loaded: PixelSettings = {
-            metaPixelIds: data.settings.meta_pixel_id || "",
-            metaEnabled: data.settings.meta_pixel_enabled === "true",
-            tiktokPixelId: data.settings.tiktok_pixel_id || "",
-            tiktokEnabled: data.settings.tiktok_pixel_enabled === "true",
-            googleAdsId: data.settings.google_ads_id || "",
-            googleAdsConversionLabel: data.settings.google_ads_conversion_label || "",
-            googleAdsEnabled: data.settings.google_ads_enabled === "true",
-          };
-          setSettings(loaded);
-          checkLiveStorefront(loaded.metaPixelIds, loaded.metaEnabled);
-        }
-        setLoading(false);
-      });
-  }, []);
+    const timer = setTimeout(() => {
+      void loadPixelSettings();
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [loadPixelSettings]);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -198,7 +206,7 @@ export default function AdminPixelsPage() {
 
         <button
           type="button"
-          onClick={() => checkLiveStorefront(settings.metaPixelIds, settings.metaEnabled)}
+          onClick={() => void checkLiveStorefront(settings.metaPixelIds, settings.metaEnabled)}
           disabled={liveCheck.status === "checking"}
           style={{
             background: "#2f101e",

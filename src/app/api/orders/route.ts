@@ -3,7 +3,24 @@ import { supabaseAdmin } from "@/lib/supabase-admin";
 
 const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzPLruf0yrqNE-CWRjS7GI9xYRy7Gre8DUkGYhevcRSJeQn4DdtdxjEduMDifuZMZO_mA/exec";
 
-async function sendOrderToGoogleSheet(order: any) {
+interface OrderRecord {
+  id?: string | number;
+  order_number?: string;
+  customer_name?: string;
+  phone?: string;
+  wilaya_name?: string;
+  address?: string;
+  total?: number | null;
+}
+
+interface IncomingOrderItem {
+  product_id: string | number;
+  product_name: string;
+  price_at_time: number;
+  qty: number;
+}
+
+async function sendOrderToGoogleSheet(order: OrderRecord) {
   const payload = {
     "الاسم بالكامل": order.customer_name || "",
     "رقم الهاتف": order.phone || "",
@@ -37,7 +54,7 @@ export async function POST(req: NextRequest) {
       company_name, delivery_type, address, subtotal, shipping_fee, discount, total, items,
     } = body;
 
-    if (!customer_name || !phone || !address || !items || items.length === 0) {
+    if (!customer_name || !phone || !address || !Array.isArray(items) || items.length === 0) {
       return NextResponse.json({ error: "بيانات الطلب غير مكتملة" }, { status: 400 });
     }
 
@@ -71,7 +88,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "حدث خطأ أثناء حفظ الطلب" }, { status: 500 });
     }
 
-    const orderItems = items.map((item: any) => ({
+    const orderItems = (items as IncomingOrderItem[]).map((item) => ({
       order_id: orderData.id,
       product_id: item.product_id,
       product_name: item.product_name,
@@ -83,7 +100,7 @@ export async function POST(req: NextRequest) {
     if (itemsError) console.error("Order items insert error:", itemsError);
 
     // إرسال الطلب إلى Google Sheets
-    await sendOrderToGoogleSheet(orderData);
+    await sendOrderToGoogleSheet(orderData as OrderRecord);
 
     return NextResponse.json({ success: true, order: orderData });
   } catch (error) {

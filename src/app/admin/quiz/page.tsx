@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 
@@ -8,26 +8,31 @@ export default function QuizAdminPage() {
   const [stats, setStats] = useState({ questions: 0, categories: 0, products: 0 });
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    (async () => {
-      try {
-        const [qRes, cRes, pRes] = await Promise.all([
-          supabase.from("quiz_questions").select("*", { count: "exact", head: true }),
-          supabase.from("categories").select("*", { count: "exact", head: true }).eq("is_active", true),
-          supabase.from("quiz_category_products").select("*", { count: "exact", head: true }).eq("is_active", true),
-        ]);
-        setStats({
-          questions: qRes.count || 0,
-          categories: cRes.count || 0,
-          products: pRes.count || 0,
-        });
-      } catch (e) {
-        console.error(e);
-      } finally {
-        setLoading(false);
-      }
-    })();
+  const loadQuizStats = useCallback(async () => {
+    try {
+      const [qRes, cRes, pRes] = await Promise.all([
+        supabase.from("quiz_questions").select("*", { count: "exact", head: true }),
+        supabase.from("categories").select("*", { count: "exact", head: true }).eq("is_active", true),
+        supabase.from("quiz_category_products").select("*", { count: "exact", head: true }).eq("is_active", true),
+      ]);
+      setStats({
+        questions: qRes.count || 0,
+        categories: cRes.count || 0,
+        products: pRes.count || 0,
+      });
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      void loadQuizStats();
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [loadQuizStats]);
 
   const cards = [
     { href: "/admin/quiz/questions", label: "الأسئلة", icon: "❓", value: stats.questions },

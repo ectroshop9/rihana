@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { uploadProductImage } from "@/app/actions/upload";
 
 interface Product {
@@ -24,7 +25,21 @@ interface Category {
   label: string;
 }
 
-const emptyForm = {
+interface ProductFormState {
+  name: string;
+  ar_name: string;
+  category_id: number;
+  price: number;
+  badge: string;
+  best_seller: boolean;
+  size: string;
+  image_url: string;
+  description: string;
+  stock: number;
+  is_active: boolean;
+}
+
+const EMPTY_FORM: ProductFormState = {
   name: "",
   ar_name: "",
   category_id: 1,
@@ -42,51 +57,166 @@ export default function AdminProductsPage() {
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
+
+  const [searchQuery, setSearchQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"all" | "active" | "hidden" | "low_stock">("all");
+  const [categoryFilter, setCategoryFilter] = useState<string>("all");
+
   const [showModal, setShowModal] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [form, setForm] = useState(emptyForm);
+  const [form, setForm] = useState<ProductFormState>(EMPTY_FORM);
   const [uploading, setUploading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [modalError, setModalError] = useState<string | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
 
-  const fetchData = async () => {
-    const [prodRes, catRes] = await Promise.all([
-      fetch("/api/admin/products"),
-      fetch("/api/admin/categories"),
-    ]);
-    const prodData = await prodRes.json();
-    const catData = await catRes.json();
-    setProducts(prodData.products || []);
-    setCategories(catData.categories || []);
-    setLoading(false);
-  };
+  const [togglingId, setTogglingId] = useState<string | null>(null);
+  const [deletingProduct, setDeletingProduct] = useState<Product | null>(null);
+  const [deletingBusy, setDeletingBusy] = useState(false);
+  const [toast, setToast] = useState<{ text: string; type: "success" | "error" } | null>(null);
+
+  const showToast = useCallback((text: string, type: "success" | "error" = "success") => {
+    setToast({ text, type });
+    setTimeout(() => {
+      setToast((prev) => (prev?.text === text ? null : prev));
+    }, 2800);
+  }, []);
+
+  const closeProductModal = useCallback(() => {
+    if (saving || uploading) return;
+    setShowModal(false);
+    setModalError(null);
+  }, [saving, uploading]);
+
+  const closeDeleteModal = useCallback(() => {
+    if (deletingBusy) return;
+    setDeletingProduct(null);
+  }, [deletingBusy]);
 
   useEffect(() => {
-    fetchData();
+    const checkViewport = () => setIsMobile(window.innerWidth < 768);
+    checkViewport();
+    window.addEventListener("resize", checkViewport);
+    return () => window.removeEventListener("resize", checkViewport);
   }, []);
+
+  const fetchCatalogData = useCallback(
+    async (isManualRefresh = false) => {
+      try {
+        if (isManualRefresh) setRefreshing(true);
+        const [prodRes, catRes] = await Promise.all([
+          fetch("/api/admin/products", { cache: "no-store" }),
+          fetch("/api/admin/categories", { cache: "no-store" }),
+        ]);
+
+        if (!prodRes.ok || !catRes.ok) {
+          throw new Error("فشل تحميل البيانات");
+        }
+
+        const prodData = await prodRes.json();
+        const catData = await catRes.json();
+
+        setProducts(Array.isArray(prodData?.products) ? (prodData.products as Product[]) : []);
+        setCategories(Array.isArray(catData?.categories) ? (catData.categories as Category[]) : []);
+      } catch {
+        showToast("تعذر تحميل المنتجات أو الأقسام.", "error");
+      } finally {
+        setLoading(false);
+        setRefreshing(false);
+      }
+    },
+    [showToast]
+  );
+
+  useEffect(() => {
+    let active = true;
+    const init = async () => {
+      if (!active) return;
+      await fetchCatalogData(false);
+    };
+    void init();
+    return () => {
+      active = false;
+    };
+  }, [fetchCatalogData]);
+
+  useEffect(() => {
+    if (!showModal && !deletingProduct) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      if (deletingProduct) closeDeleteModal();
+      else if (showModal) closeProductModal();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [showModal, deletingProduct, closeDeleteModal, closeProductModal]);
+
+  const categoryMap = useMemo(() => {
+    const map = new Map<number, string>();
+    for (const c of categories) {
+      map.set(c.id, c.label);
+    }
+    return map;
+  }, [categories]);
+
+  const getCategoryLabel = useCallback(
+    (id: number | null) => {
+      if (!id) return "بدون قسم";
+      return categoryMap.get(id) || "بدون قسم";
+    },
+    [categoryMap]
+  );
+
+  const filteredProducts = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return products.filter((p) => {
+      if (statusFilter === "active" && !p.is_active) return false;
+      if (statusFilter === "hidden" && p.is_active) return false;
+      if (statusFilter === "low_stock" && Number(p.stock ?? 0) > 5) return false;
+
+      if (categoryFilter !== "all" && String(p.category_id ?? "") !== categoryFilter) {
+        return false;
+      }
+
+      if (!q) return true;
+      return (
+        (p.ar_name || "").toLowerCase().includes(q) ||
+        (p.name || "").toLowerCase().includes(q) ||
+        (p.badge || "").toLowerCase().includes(q)
+      );
+    });
+  }, [products, searchQuery, statusFilter, categoryFilter]);
 
   const openAddModal = () => {
     setEditingId(null);
-    setForm(emptyForm);
+    setForm({
+      ...EMPTY_FORM,
+      category_id: categories[0]?.id ?? 1,
+    });
     setPreviewUrl(null);
+    setModalError(null);
     setShowModal(true);
   };
 
   const openEditModal = (product: Product) => {
     setEditingId(product.id);
     setForm({
-      name: product.name,
-      ar_name: product.ar_name,
-      category_id: product.category_id || 1,
-      price: product.price,
+      name: product.name || "",
+      ar_name: product.ar_name || "",
+      category_id: product.category_id || categories[0]?.id || 1,
+      price: Number(product.price || 0),
       badge: product.badge || "",
-      best_seller: product.best_seller,
+      best_seller: Boolean(product.best_seller),
       size: product.size || "",
       image_url: product.image_url || "",
       description: product.description || "",
-      stock: product.stock,
-      is_active: product.is_active,
+      stock: Number(product.stock || 0),
+      is_active: Boolean(product.is_active),
     });
-    setPreviewUrl(product.image_url);
+    setPreviewUrl(product.image_url || null);
+    setModalError(null);
     setShowModal(true);
   };
 
@@ -95,228 +225,876 @@ export default function AdminProductsPage() {
     if (!file) return;
 
     setUploading(true);
-    const formData = new FormData();
-    formData.append("file", file);
+    setModalError(null);
 
-    const result = await uploadProductImage(formData);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
 
-    if (result.error) {
-      console.log(result.error);
+      const result = await uploadProductImage(formData);
+      if (result?.error || !result?.url) {
+        setModalError(result?.error || "تعذر رفع صورة المنتج.");
+        return;
+      }
+
+      setForm((prev) => ({ ...prev, image_url: result.url! }));
+      setPreviewUrl(result.url!);
+      showToast("تم رفع الصورة بنجاح.");
+    } catch {
+      setModalError("حدث خطأ أثناء رفع الصورة.");
+    } finally {
       setUploading(false);
-      return;
     }
-
-    setForm((prev) => ({ ...prev, image_url: result.url! }));
-    setPreviewUrl(result.url!);
-    setUploading(false);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (saving || uploading) return;
+
+    if (!form.ar_name.trim() || !form.name.trim() || Number(form.price) <= 0) {
+      setModalError("يرجى إدخال الاسم بالعربية والإنجليزية وسعر أكبر من 0.");
+      return;
+    }
+
+    setSaving(true);
+    setModalError(null);
+
     const method = editingId ? "PATCH" : "POST";
-    const url = editingId ? `/api/admin/products/${editingId}` : "/api/admin/products";
+    const url = editingId
+      ? `/api/admin/products/${encodeURIComponent(editingId)}`
+      : "/api/admin/products";
 
-    const res = await fetch(url, {
-      method,
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(form),
-    });
+    try {
+      const res = await fetch(url, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...form,
+          name: form.name.trim(),
+          ar_name: form.ar_name.trim(),
+          price: Number(form.price),
+          stock: Math.max(0, Number(form.stock) || 0),
+          badge: form.badge.trim() || null,
+          size: form.size.trim() || null,
+          image_url: form.image_url.trim() || null,
+          description: form.description.trim() || null,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
 
-    if (res.ok) {
+      if (!res.ok) {
+        setModalError(data?.error || "تعذر حفظ بيانات المنتج.");
+        return;
+      }
+
       setShowModal(false);
-      fetchData();
-    } else {
-      const data = await res.json();
-      console.log(data.error || "حدث خطأ");
+      setEditingId(null);
+      showToast(editingId ? "تم تحديث المنتج بنجاح." : "تمت إضافة المنتج بنجاح.");
+      await fetchCatalogData(false);
+    } catch {
+      setModalError("حدث خطأ في الاتصال بالخادم.");
+    } finally {
+      setSaving(false);
     }
   };
 
-  const handleDelete = async (id: string) => {
-    if (!confirm("هل أنت متأكد من حذف هذا المنتج؟")) return;
-    await fetch(`/api/admin/products/${id}`, { method: "DELETE" });
-    fetchData();
+  const handleConfirmDelete = async () => {
+    if (!deletingProduct || deletingBusy) return;
+    const target = deletingProduct;
+    setDeletingBusy(true);
+
+    try {
+      const res = await fetch(`/api/admin/products/${encodeURIComponent(target.id)}`, {
+        method: "DELETE",
+      });
+      const data = await res.json().catch(() => ({}));
+
+      if (!res.ok) {
+        showToast(data?.error || "تعذر حذف المنتج.", "error");
+        return;
+      }
+
+      setProducts((prev) => prev.filter((p) => p.id !== target.id));
+      setDeletingProduct(null);
+      showToast(`تم حذف "${target.ar_name}" بنجاح.`);
+    } catch {
+      showToast("حدث خطأ أثناء حذف المنتج.", "error");
+    } finally {
+      setDeletingBusy(false);
+    }
   };
 
   const toggleActive = async (product: Product) => {
-    await fetch(`/api/admin/products/${product.id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ is_active: !product.is_active }),
-    });
-    fetchData();
+    if (togglingId) return;
+    setTogglingId(product.id);
+    const nextActive = !product.is_active;
+
+    try {
+      const res = await fetch(`/api/admin/products/${encodeURIComponent(product.id)}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ is_active: nextActive }),
+      });
+      if (!res.ok) throw new Error("فشل تحديث الحالة");
+
+      setProducts((prev) =>
+        prev.map((item) => (item.id === product.id ? { ...item, is_active: nextActive } : item))
+      );
+      showToast(nextActive ? "تم إظهار المنتج في المتجر." : "تم إخفاء المنتج من المتجر.");
+    } catch {
+      showToast("تعذر تغيير حالة المنتج.", "error");
+    } finally {
+      setTogglingId(null);
+    }
   };
 
-  const getCategoryLabel = (id: number | null) => {
-    if (!id) return "-";
-    return categories.find((c) => c.id === id)?.label || "-";
-  };
+  if (loading) {
+    return (
+      <div style={{ textAlign: "center", padding: "40px", color: "#2f101e", fontWeight: 700 }}>
+        جاري التحميل...
+      </div>
+    );
+  }
 
-  if (loading) return <div style={{ textAlign: "center", padding: "40px", color: "#2f101e" }}>جاري التحميل...</div>;
+  const activeImageSrc = previewUrl || form.image_url || "";
 
   return (
-    <div>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px", flexWrap: "wrap", gap: "12px" }}>
-        <h1 style={{ fontSize: "1.3rem", fontWeight: 800, color: "#2f101e" }}>المنتجات ({products.length})</h1>
-        <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
-          <button onClick={openAddModal} style={{ background: "#4a1c2e", color: "#fff", padding: "10px 20px", borderRadius: "8px", fontWeight: 700, cursor: "pointer", fontSize: "0.9rem" }}>
+    <div style={{ paddingBottom: "28px", color: "#2f101e" }}>
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          marginBottom: "16px",
+          flexWrap: "wrap",
+          gap: "12px",
+        }}
+      >
+        <h1 style={{ fontSize: "1.25rem", fontWeight: 800, margin: 0, color: "#2f101e" }}>
+          المنتجات ({filteredProducts.length} من {products.length})
+        </h1>
+
+        <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+          <button
+            type="button"
+            onClick={openAddModal}
+            style={{
+              background: "#4a1c2e",
+              color: "#fffaf3",
+              padding: "9px 16px",
+              borderRadius: "10px",
+              fontWeight: 700,
+              cursor: "pointer",
+              fontSize: "0.84rem",
+            }}
+          >
             + إضافة منتج
           </button>
-          <a
+
+          <Link
             href="/admin/sync"
             style={{
               background: "#ae7159",
-              color: "#fff",
-              padding: "10px 20px",
-              borderRadius: "8px",
+              color: "#fffaf3",
+              padding: "9px 15px",
+              borderRadius: "10px",
               fontWeight: 700,
-              cursor: "pointer",
-              fontSize: "0.9rem",
+              fontSize: "0.84rem",
               textDecoration: "none",
               display: "inline-flex",
               alignItems: "center",
               gap: "6px",
             }}
           >
-            📥 استيراد منتج
-          </a>
+            استيراد منتج
+          </Link>
+
+          <button
+            type="button"
+            disabled={refreshing}
+            onClick={() => void fetchCatalogData(true)}
+            style={{
+              background: "#fffaf3",
+              border: "1px solid #d8b48a",
+              color: "#2f101e",
+              padding: "9px 13px",
+              borderRadius: "10px",
+              fontWeight: 700,
+              cursor: refreshing ? "wait" : "pointer",
+              fontSize: "0.82rem",
+              opacity: refreshing ? 0.65 : 1,
+            }}
+          >
+            {refreshing ? "جاري التحديث..." : "تحديث"}
+          </button>
         </div>
       </div>
 
-      <div style={{ background: "#fffaf3", borderRadius: "16px", overflow: "hidden", boxShadow: "0 4px 12px rgba(0,0,0,0.05)" }}>
-        <div style={{ overflowX: "auto" }}>
-          <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.85rem", color: "#2f101e" }}>
-            <thead>
-              <tr style={{ background: "#4a1c2e", color: "#fffaf3" }}>
-                <th style={{ padding: "12px", textAlign: "right" }}>الاسم</th>
-                <th style={{ padding: "12px", textAlign: "right" }}>القسم</th>
-                <th style={{ padding: "12px", textAlign: "right" }}>السعر</th>
-                <th style={{ padding: "12px", textAlign: "right" }}>المخزون</th>
-                <th style={{ padding: "12px", textAlign: "right" }}>الحالة</th>
-                <th style={{ padding: "12px", textAlign: "right" }}>إجراءات</th>
-              </tr>
-            </thead>
-            <tbody>
-              {products.map((product) => (
-                <tr key={product.id} style={{ borderBottom: "1px solid #e8cba6" }}>
-                  <td style={{ padding: "12px", fontWeight: 700 }}>{product.ar_name}</td>
-                  <td style={{ padding: "12px" }}>{getCategoryLabel(product.category_id)}</td>
-                  <td style={{ padding: "12px", fontWeight: 700 }}>{product.price.toLocaleString("fr-DZ")} دج</td>
-                  <td style={{ padding: "12px" }}>{product.stock}</td>
-                  <td style={{ padding: "12px" }}>
-                    <button
-                      onClick={() => toggleActive(product)}
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: isMobile ? "1fr" : "2fr 1fr 1fr",
+          gap: "10px",
+          marginBottom: "16px",
+        }}
+      >
+        <input
+          type="text"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          placeholder="ابحث باسم المنتج (عربي / إنجليزي) أو الشارة..."
+          style={{
+            width: "100%",
+            boxSizing: "border-box",
+            padding: "10px 13px",
+            borderRadius: "10px",
+            border: "1px solid #d8b48a",
+            background: "#fffaf3",
+            color: "#2f101e",
+            fontSize: "0.85rem",
+          }}
+        />
+
+        <select
+          value={categoryFilter}
+          onChange={(e) => setCategoryFilter(e.target.value)}
+          style={{
+            width: "100%",
+            padding: "10px 12px",
+            borderRadius: "10px",
+            border: "1px solid #d8b48a",
+            background: "#fffaf3",
+            color: "#2f101e",
+            fontSize: "0.84rem",
+            fontWeight: 600,
+          }}
+        >
+          <option value="all">كل الأقسام</option>
+          {categories.map((c) => (
+            <option key={c.id} value={String(c.id)}>
+              {c.label}
+            </option>
+          ))}
+        </select>
+
+        <select
+          value={statusFilter}
+          onChange={(e) =>
+            setStatusFilter(
+              e.target.value as "all" | "active" | "hidden" | "low_stock"
+            )
+          }
+          style={{
+            width: "100%",
+            padding: "10px 12px",
+            borderRadius: "10px",
+            border: "1px solid #d8b48a",
+            background: "#fffaf3",
+            color: "#2f101e",
+            fontSize: "0.84rem",
+            fontWeight: 600,
+          }}
+        >
+          <option value="all">كل الحالات</option>
+          <option value="active">معروض فقط</option>
+          <option value="hidden">مخفي فقط</option>
+          <option value="low_stock">مخزون منخفض (5 أو أقل)</option>
+        </select>
+      </div>
+
+      {filteredProducts.length === 0 ? (
+        <div
+          style={{
+            background: "#fffaf3",
+            padding: "36px 20px",
+            borderRadius: "16px",
+            textAlign: "center",
+            color: "#6c4654",
+            fontSize: "0.9rem",
+            border: "1px solid #e8cba6",
+          }}
+        >
+          لا توجد منتجات مطابقة لمعايير البحث أو التصفية.
+        </div>
+      ) : (
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: isMobile
+              ? "1fr"
+              : "repeat(auto-fill, minmax(290px, 1fr))",
+            gap: "14px",
+          }}
+        >
+          {filteredProducts.map((product) => {
+            const stockCount = Number(product.stock ?? 0);
+            const isLowStock = stockCount <= 5;
+            const isToggling = togglingId === product.id;
+
+            return (
+              <article
+                key={product.id}
+                style={{
+                  background: "#fffaf3",
+                  border: "1px solid #e8cba6",
+                  borderRadius: "16px",
+                  padding: "14px",
+                  boxShadow: "0 4px 12px rgba(0,0,0,0.04)",
+                  display: "flex",
+                  flexDirection: "column",
+                  justifyContent: "space-between",
+                  gap: "12px",
+                  opacity: product.is_active ? 1 : 0.88,
+                }}
+              >
+                <div>
+                  <div
+                    style={{
+                      display: "flex",
+                      gap: "12px",
+                      alignItems: "flex-start",
+                      marginBottom: "10px",
+                    }}
+                  >
+                    {product.image_url ? (
+                      <img
+                        src={product.image_url}
+                        alt={product.ar_name}
+                        style={{
+                          width: "66px",
+                          height: "66px",
+                          borderRadius: "12px",
+                          objectFit: "cover",
+                          border: "1px solid #e8cba6",
+                          flexShrink: 0,
+                        }}
+                      />
+                    ) : (
+                      <div
+                        style={{
+                          width: "66px",
+                          height: "66px",
+                          borderRadius: "12px",
+                          background: "#f9eedf",
+                          border: "1px solid #e8cba6",
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          fontSize: "0.74rem",
+                          color: "#6c4654",
+                          fontWeight: 700,
+                          flexShrink: 0,
+                        }}
+                      >
+                        بلا صورة
+                      </div>
+                    )}
+
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div
+                        style={{
+                          display: "flex",
+                          justifyContent: "space-between",
+                          alignItems: "flex-start",
+                          gap: "6px",
+                        }}
+                      >
+                        <h2
+                          style={{
+                            margin: 0,
+                            fontSize: "0.98rem",
+                            fontWeight: 800,
+                            color: "#2f101e",
+                            lineHeight: 1.35,
+                          }}
+                        >
+                          {product.ar_name}
+                        </h2>
+
+                        <span
+                          style={{
+                            padding: "4px 10px",
+                            borderRadius: "999px",
+                            fontSize: "0.72rem",
+                            fontWeight: 700,
+                            background: product.is_active ? "#d4f5d4" : "#ffd4d4",
+                            color: product.is_active ? "#246e24" : "#991b1b",
+                            flexShrink: 0,
+                          }}
+                        >
+                          {product.is_active ? "معروض" : "مخفي"}
+                        </span>
+                      </div>
+
+                      <div style={{ fontSize: "0.78rem", color: "#6c4654", marginTop: "3px" }}>
+                        {getCategoryLabel(product.category_id)}
+                        {product.size ? ` • ${product.size}` : ""}
+                      </div>
+
+                      {(product.best_seller || product.badge) && (
+                        <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", marginTop: "6px" }}>
+                          {product.best_seller && (
+                            <span
+                              style={{
+                                background: "#f9eedf",
+                                border: "1px solid #e2c59e",
+                                color: "#4a1c2e",
+                                padding: "2px 8px",
+                                borderRadius: "999px",
+                                fontSize: "0.7rem",
+                                fontWeight: 700,
+                              }}
+                            >
+                              الأكثر مبيعاً
+                            </span>
+                          )}
+                          {product.badge && (
+                            <span
+                              style={{
+                                background: "#fff0e3",
+                                border: "1px solid #e8cba6",
+                                color: "#8a5a36",
+                                padding: "2px 8px",
+                                borderRadius: "999px",
+                                fontSize: "0.7rem",
+                                fontWeight: 700,
+                              }}
+                            >
+                              {product.badge}
+                            </span>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                      background: "#f9eedf",
+                      padding: "9px 12px",
+                      borderRadius: "10px",
+                      fontSize: "0.84rem",
+                      fontVariantNumeric: "tabular-nums",
+                    }}
+                  >
+                    <span style={{ fontWeight: 800, color: "#4a1c2e", fontSize: "0.92rem" }}>
+                      {Number(product.price || 0).toLocaleString("fr-DZ")} دج
+                    </span>
+                    <span
                       style={{
-                        padding: "4px 12px",
-                        borderRadius: "999px",
-                        fontSize: "0.75rem",
                         fontWeight: 700,
-                        background: product.is_active ? "#d4f5d4" : "#ffd4d4",
-                        color: product.is_active ? "#2a7a2a" : "#a33",
-                        cursor: "pointer",
-                        border: "none",
+                        color: isLowStock ? "#b91c1c" : "#2f101e",
                       }}
                     >
-                      {product.is_active ? "معروض" : "مخفي"}
-                    </button>
-                  </td>
-                  <td style={{ padding: "12px", display: "flex", gap: "6px" }}>
-                    <button onClick={() => openEditModal(product)} style={{ background: "#d49873", color: "#fff", padding: "5px 12px", borderRadius: "6px", fontSize: "0.75rem", fontWeight: 700, cursor: "pointer" }}>تعديل</button>
-                    <button onClick={() => handleDelete(product.id)} style={{ background: "#a33", color: "#fff", padding: "5px 12px", borderRadius: "6px", fontSize: "0.75rem", fontWeight: 700, cursor: "pointer" }}>حذف</button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+                      المخزون: {stockCount.toLocaleString("fr-DZ")}
+                    </span>
+                  </div>
+                </div>
+
+                <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+                  <button
+                    type="button"
+                    disabled={isToggling}
+                    onClick={() => void toggleActive(product)}
+                    style={{
+                      flex: 1,
+                      background: product.is_active ? "#f9eedf" : "#d4f5d4",
+                      color: product.is_active ? "#2f101e" : "#1f661f",
+                      border: product.is_active ? "1px solid #d8b48a" : "1px solid #9ad99a",
+                      padding: "8px 10px",
+                      borderRadius: "9px",
+                      fontSize: "0.78rem",
+                      fontWeight: 700,
+                      cursor: isToggling ? "wait" : "pointer",
+                      opacity: isToggling ? 0.65 : 1,
+                    }}
+                  >
+                    {isToggling
+                      ? "جاري التحديث..."
+                      : product.is_active
+                        ? "إخفاء"
+                        : "إظهار"}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => openEditModal(product)}
+                    style={{
+                      flex: 1,
+                      background: "#4a1c2e",
+                      color: "#fffaf3",
+                      padding: "8px 10px",
+                      borderRadius: "9px",
+                      fontSize: "0.78rem",
+                      fontWeight: 700,
+                      cursor: "pointer",
+                    }}
+                  >
+                    تعديل
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setDeletingProduct(product)}
+                    style={{
+                      background: "#ffe5e5",
+                      color: "#991b1b",
+                      border: "1px solid #f5b5b5",
+                      padding: "8px 12px",
+                      borderRadius: "9px",
+                      fontSize: "0.78rem",
+                      fontWeight: 700,
+                      cursor: "pointer",
+                    }}
+                  >
+                    حذف
+                  </button>
+                </div>
+              </article>
+            );
+          })}
         </div>
-      </div>
+      )}
 
       {showModal && (
-        <div onClick={() => setShowModal(false)} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.5)", zIndex: 100, display: "flex", alignItems: "center", justifyContent: "center", padding: "20px" }}>
-          <div onClick={(e) => e.stopPropagation()} style={{ background: "#fffaf3", borderRadius: "16px", padding: "24px", maxWidth: "600px", width: "100%", maxHeight: "90vh", overflow: "auto", color: "#2f101e" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
-              <h2 style={{ fontSize: "1.1rem", fontWeight: 800 }}>{editingId ? "تعديل منتج" : "إضافة منتج جديد"}</h2>
-              <button onClick={() => setShowModal(false)} style={{ fontSize: "1.3rem", background: "transparent", cursor: "pointer" }}>✕</button>
+        <div
+          onClick={closeProductModal}
+          style={{
+            position: "fixed",
+            inset: 0,
+            background: "rgba(0,0,0,0.55)",
+            zIndex: 100,
+            display: "flex",
+            alignItems: isMobile ? "flex-end" : "center",
+            justifyContent: "center",
+            padding: isMobile ? "0" : "20px",
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              background: "#fffaf3",
+              borderRadius: isMobile ? "20px 20px 0 0" : "16px",
+              padding: "22px",
+              maxWidth: "600px",
+              width: "100%",
+              maxHeight: "90vh",
+              overflow: "auto",
+              color: "#2f101e",
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                marginBottom: "14px",
+              }}
+            >
+              <h2 style={{ fontSize: "1.08rem", fontWeight: 800, margin: 0 }}>
+                {editingId ? "تعديل منتج" : "إضافة منتج جديد"}
+              </h2>
+              <button
+                type="button"
+                onClick={closeProductModal}
+                aria-label="إغلاق"
+                style={{
+                  fontSize: "1.15rem",
+                  background: "#f3e5d0",
+                  borderRadius: "8px",
+                  width: "30px",
+                  height: "30px",
+                  cursor: "pointer",
+                }}
+              >
+                ✕
+              </button>
             </div>
+
+            {modalError && (
+              <div
+                style={{
+                  background: "#ffe5e5",
+                  color: "#991b1b",
+                  border: "1px solid #f5b5b5",
+                  padding: "9px 12px",
+                  borderRadius: "9px",
+                  fontSize: "0.82rem",
+                  fontWeight: 700,
+                  marginBottom: "12px",
+                }}
+              >
+                {modalError}
+              </div>
+            )}
 
             <form onSubmit={handleSubmit}>
               <div className="form-group">
                 <label>الاسم بالعربية *</label>
-                <input type="text" required value={form.ar_name} onChange={(e) => setForm({ ...form, ar_name: e.target.value })} />
+                <input
+                  type="text"
+                  required
+                  value={form.ar_name}
+                  disabled={saving}
+                  onChange={(e) => setForm({ ...form, ar_name: e.target.value })}
+                />
               </div>
+
               <div className="form-group">
                 <label>الاسم بالإنجليزية *</label>
-                <input type="text" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+                <input
+                  type="text"
+                  required
+                  value={form.name}
+                  disabled={saving}
+                  onChange={(e) => setForm({ ...form, name: e.target.value })}
+                />
               </div>
+
               <div className="form-group">
                 <label>القسم</label>
-                <select value={form.category_id} onChange={(e) => setForm({ ...form, category_id: Number(e.target.value) })}>
+                <select
+                  value={form.category_id}
+                  disabled={saving}
+                  onChange={(e) => setForm({ ...form, category_id: Number(e.target.value) })}
+                >
                   {categories.map((c) => (
-                    <option key={c.id} value={c.id}>{c.label}</option>
+                    <option key={c.id} value={c.id}>
+                      {c.label}
+                    </option>
                   ))}
                 </select>
               </div>
+
               <div className="form-group">
                 <label>السعر (دج) *</label>
-                <input type="number" required value={form.price} onChange={(e) => setForm({ ...form, price: Number(e.target.value) })} />
-              </div>
-              <div className="form-group">
-                <label>الحجم</label>
-                <input type="text" value={form.size} onChange={(e) => setForm({ ...form, size: e.target.value })} />
-              </div>
-              <div className="form-group">
-                <label>الشارة (مثل: الأكثر مبيعاً)</label>
-                <input type="text" value={form.badge} onChange={(e) => setForm({ ...form, badge: e.target.value })} />
+                <input
+                  type="number"
+                  min={0}
+                  required
+                  value={form.price}
+                  disabled={saving}
+                  onChange={(e) => setForm({ ...form, price: Number(e.target.value) })}
+                />
               </div>
 
-              {/* رفع الصورة */}
+              <div className="form-group">
+                <label>الحجم</label>
+                <input
+                  type="text"
+                  value={form.size}
+                  disabled={saving}
+                  onChange={(e) => setForm({ ...form, size: e.target.value })}
+                />
+              </div>
+
+              <div className="form-group">
+                <label>الشارة (مثل: الأكثر مبيعاً)</label>
+                <input
+                  type="text"
+                  value={form.badge}
+                  disabled={saving}
+                  onChange={(e) => setForm({ ...form, badge: e.target.value })}
+                />
+              </div>
+
               <div className="form-group">
                 <label>صورة المنتج</label>
                 <input
                   type="file"
                   accept="image/jpeg,image/png,image/webp"
-                  onChange={handleImageUpload}
-                  disabled={uploading}
-                  style={{ display: "block", width: "100%", padding: "8px", border: "1px solid #ddd", borderRadius: "8px" }}
+                  onChange={(e) => void handleImageUpload(e)}
+                  disabled={uploading || saving}
+                  style={{
+                    display: "block",
+                    width: "100%",
+                    padding: "8px",
+                    border: "1px solid #ddd",
+                    borderRadius: "8px",
+                    background: "#fff",
+                  }}
                 />
-                {uploading && <p style={{ fontSize: "0.8rem", color: "#d49873", marginTop: "4px" }}>جاري رفع الصورة...</p>}
-                {previewUrl && (
-                  <div style={{ marginTop: "12px" }}>
-                    <img src={previewUrl} alt="Preview" style={{ width: "100px", height: "100px", objectFit: "cover", borderRadius: "8px", border: "1px solid #ddd" }} />
-                  </div>
+                {uploading && (
+                  <p style={{ fontSize: "0.8rem", color: "#9c623d", marginTop: "4px", fontWeight: 700 }}>
+                    جاري رفع الصورة...
+                  </p>
                 )}
-                {!previewUrl && form.image_url && (
-                  <div style={{ marginTop: "12px" }}>
-                    <img src={form.image_url} alt="Preview" style={{ width: "100px", height: "100px", objectFit: "cover", borderRadius: "8px", border: "1px solid #ddd" }} />
+                {activeImageSrc && (
+                  <div style={{ marginTop: "10px" }}>
+                    <img
+                      src={activeImageSrc}
+                      alt="معاينة المنتج"
+                      style={{
+                        width: "100px",
+                        height: "100px",
+                        objectFit: "cover",
+                        borderRadius: "8px",
+                        border: "1px solid #d8b48a",
+                      }}
+                    />
                   </div>
                 )}
               </div>
 
               <div className="form-group">
                 <label>الوصف</label>
-                <textarea rows={3} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
+                <textarea
+                  rows={3}
+                  value={form.description}
+                  disabled={saving}
+                  onChange={(e) => setForm({ ...form, description: e.target.value })}
+                />
               </div>
+
               <div className="form-group">
                 <label>المخزون</label>
-                <input type="number" value={form.stock} onChange={(e) => setForm({ ...form, stock: Number(e.target.value) })} />
+                <input
+                  type="number"
+                  min={0}
+                  value={form.stock}
+                  disabled={saving}
+                  onChange={(e) => setForm({ ...form, stock: Number(e.target.value) })}
+                />
               </div>
+
               <div className="form-group">
                 <label style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                  <input type="checkbox" checked={form.best_seller} onChange={(e) => setForm({ ...form, best_seller: e.target.checked })} />
+                  <input
+                    type="checkbox"
+                    checked={form.best_seller}
+                    disabled={saving}
+                    onChange={(e) => setForm({ ...form, best_seller: e.target.checked })}
+                  />
                   الأكثر مبيعاً
                 </label>
               </div>
+
               <div className="form-group">
                 <label style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                  <input type="checkbox" checked={form.is_active} onChange={(e) => setForm({ ...form, is_active: e.target.checked })} />
+                  <input
+                    type="checkbox"
+                    checked={form.is_active}
+                    disabled={saving}
+                    onChange={(e) => setForm({ ...form, is_active: e.target.checked })}
+                  />
                   معروض في المتجر
                 </label>
               </div>
 
-              <button type="submit" className="rose-pill-btn" style={{ width: "100%", padding: "12px", fontSize: "1rem", marginTop: "8px" }}>
-                {editingId ? "حفظ التعديلات" : "إضافة المنتج"}
+              <button
+                type="submit"
+                disabled={saving || uploading}
+                className="rose-pill-btn"
+                style={{
+                  width: "100%",
+                  padding: "12px",
+                  fontSize: "0.95rem",
+                  marginTop: "8px",
+                  opacity: saving || uploading ? 0.65 : 1,
+                  cursor: saving || uploading ? "wait" : "pointer",
+                }}
+              >
+                {saving ? "جاري الحفظ..." : editingId ? "حفظ التعديلات" : "إضافة المنتج"}
               </button>
             </form>
           </div>
+        </div>
+      )}
+
+      {deletingProduct && (
+        <div
+          onClick={closeDeleteModal}
+          style={{
+            position: "fixed",
+            inset: 0,
+            background: "rgba(0,0,0,0.58)",
+            zIndex: 120,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: "20px",
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              background: "#fffaf3",
+              borderRadius: "16px",
+              padding: "22px",
+              maxWidth: "400px",
+              width: "100%",
+              color: "#2f101e",
+              boxShadow: "0 12px 30px rgba(0,0,0,0.22)",
+            }}
+          >
+            <h3 style={{ fontSize: "1.02rem", fontWeight: 800, margin: "0 0 8px" }}>
+              تأكيد حذف المنتج
+            </h3>
+            <p style={{ fontSize: "0.86rem", lineHeight: 1.6, color: "#573643", margin: "0 0 18px" }}>
+              هل أنت متأكد من حذف المنتج <strong>{deletingProduct.ar_name}</strong> نهائياً؟
+            </p>
+            <div style={{ display: "flex", gap: "8px", justifyContent: "flex-end" }}>
+              <button
+                type="button"
+                disabled={deletingBusy}
+                onClick={closeDeleteModal}
+                style={{
+                  background: "#f3e5d0",
+                  color: "#2f101e",
+                  padding: "8px 14px",
+                  borderRadius: "9px",
+                  fontSize: "0.82rem",
+                  fontWeight: 700,
+                  cursor: "pointer",
+                }}
+              >
+                تراجع
+              </button>
+              <button
+                type="button"
+                disabled={deletingBusy}
+                onClick={() => void handleConfirmDelete()}
+                style={{
+                  background: "#b91c1c",
+                  color: "#fff",
+                  padding: "8px 14px",
+                  borderRadius: "9px",
+                  fontSize: "0.82rem",
+                  fontWeight: 700,
+                  cursor: deletingBusy ? "wait" : "pointer",
+                  opacity: deletingBusy ? 0.65 : 1,
+                }}
+              >
+                {deletingBusy ? "جاري الحذف..." : "حذف نهائي"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {toast && (
+        <div
+          style={{
+            position: "fixed",
+            bottom: "18px",
+            left: "50%",
+            transform: "translateX(-50%)",
+            zIndex: 130,
+            background: toast.type === "error" ? "#991b1b" : "#1f5e24",
+            color: "#fff",
+            padding: "9px 16px",
+            borderRadius: "999px",
+            fontSize: "0.82rem",
+            fontWeight: 700,
+            boxShadow: "0 6px 20px rgba(0,0,0,0.22)",
+            maxWidth: "90vw",
+            textAlign: "center",
+          }}
+        >
+          {toast.text}
         </div>
       )}
     </div>

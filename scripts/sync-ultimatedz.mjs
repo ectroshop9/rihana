@@ -7,7 +7,7 @@ const {
   SYNC_SECRET,
   SUPABASE_URL,
   SUPABASE_SERVICE_ROLE_KEY,
-  MAX_PAGES = "5",
+  MAX_PAGES = "100",
 } = process.env;
 
 if (!ULTIMATEDZ_XSRF_TOKEN || !ULTIMATEDZ_SESSION) {
@@ -37,20 +37,8 @@ async function getCategoriesFromSupabase() {
   return res.json();
 }
 
-async function scrapeProductsFromPage(page, url, categoryId = null) {
-  await page.goto(url, { waitUntil: "domcontentloaded", timeout: 45000 });
-  await page.waitForTimeout(4000);
-
-  await page.evaluate(async () => {
-    for (let y = 0; y <= document.body.scrollHeight; y += 800) {
-      window.scrollTo(0, y);
-      await new Promise((r) => setTimeout(r, 100));
-    }
-    window.scrollTo(0, 0);
-  });
-  await page.waitForTimeout(1500);
-
-  return page.evaluate((catId) => {
+async function extractBoxesOnPage(page, category) {
+  return page.evaluate((cat) => {
     const boxes = document.querySelectorAll(".products__box");
     const results = [];
 
@@ -61,7 +49,7 @@ async function scrapeProductsFromPage(page, url, categoryId = null) {
       const price =
         box.querySelector(".products__price")?.textContent?.trim().replace(/\s+/g, "") || "";
 
-      let image_url = img?.getAttribute("src") || "";
+      let image_url = img?.getAttribute("src") || img?.getAttribute("data-src") || "";
       if (image_url && !image_url.startsWith("http")) {
         image_url = image_url.startsWith("/")
           ? `https://ultimatedz.com${image_url}`
@@ -81,13 +69,77 @@ async function scrapeProductsFromPage(page, url, categoryId = null) {
           price,
           image_url: image_url || null,
           stock_status,
-          category_id: catId,
+          category: cat?.name || null,
+          category_id: cat?.id ?? null,
         });
       }
     });
 
     return results;
-  }, categoryId);
+  }, category);
+}
+
+async function scrapeProductsFromPage(page, url, category = null, applyCategoryFilter = false) {
+  await page.goto(url, { waitUntil: "domcontentloaded", timeout: 45000 });
+  await page.waitForTimeout(3500);
+
+  if (applyCategoryFilter && category?.name) {
+    const catLocator = page.locator(`a, button, label, span`).filter({ hasText: category.name }).first();
+    if ((await catLocator.count()) > 0) {
+      await catLocator.click().catch(() => {});
+      await page.waitForTimeout(2500);
+    }
+  }
+
+  await page.evaluate(async () => {
+    for (let y = 0; y <= document.body.scrollHeight; y += 800) {
+      window.scrollTo(0, y);
+      await new Promise((r) => setTimeout(r, 100));
+    }
+    window.scrollTo(0, 0);
+  });
+  await page.waitForTimeout(1200);
+
+  return extractBoxesOnPage(page, category);
+}
+
+async function scrapePaginatedStream(page, maxPages, category = null, applyCategoryFilter = false, collectedBySku = new Map()) {
+  const seenPageSignatures = new Set();
+
+  for (let p = 1; p <= maxPages; p++) {
+    const baseUrl = "https://ultimatedz.com/products";
+    const url = p === 1 ? baseUrl : `${baseUrl}?page=${p}`;
+
+    const items = await scrapeProductsFromPage(page, url, category, p === 1 && applyCategoryFilter);
+    if (items.length === 0) {
+      break;
+    }
+
+    const signature = items.map((i) => i.sku).join("|");
+    if (seenPageSignatures.has(signature)) {
+      break;
+    }
+    seenPageSignatures.add(signature);
+
+    let newInThisPage = 0;
+    for (const item of items) {
+      if (!collectedBySku.has(item.sku)) {
+        newInThisPage += 1;
+      }
+      collectedBySku.set(item.sku, {
+        ...collectedBySku.get(item.sku),
+        ...item,
+      });
+    }
+
+    console.log(
+      `Page ${p}${category ? ` [${category.label || category.name}]` : " [All]"}: ${items.length} items (${newInThisPage} new), total unique: ${collectedBySku.size}`
+    );
+
+    if (newInThisPage === 0 && p > 1) {
+      break;
+    }
+  }
 }
 
 async function sendBatchToSyncEndpoint(products) {
@@ -115,7 +167,7 @@ async function sendBatchToSyncEndpoint(products) {
 }
 
 async function run() {
-  const maxPages = Math.max(1, Number.parseInt(MAX_PAGES, 10) || 5);
+  const maxPages = Math.max(1, Number.parseInt(MAX_PAGES, 10) || 100);
   const categories = await getCategoriesFromSupabase();
   const collectedBySku = new Map();
 
@@ -154,38 +206,17 @@ async function run() {
 
     const page = await context.newPage();
 
+    // أولاً: سحب جميع المنتجات من الصفحات العامة حتى النهاية
+    await scrapePaginatedStream(page, maxPages, null, false, collectedBySku);
+
+    // ثانياً: محاولة تغطية كل تصنيف في حال وجود منتجات لا تظهر في القائمة العامة
     if (categories.length > 0) {
       for (const cat of categories) {
-        for (let p = 1; p <= maxPages; p++) {
-          const baseUrl = "https://ultimatedz.com/products";
-          const url = p === 1 ? baseUrl : `${baseUrl}?page=${p}`;
-
-          const items = await scrapeProductsFromPage(page, url, cat.id);
-
-          if (p === 1 && cat.name) {
-            const catLocator = page.locator(`text=${cat.name}`).first();
-            if ((await catLocator.count()) > 0) {
-              await catLocator.click().catch(() => {});
-              await page.waitForTimeout(2500);
-            }
-          }
-
-          if (items.length === 0) break;
-          for (const item of items) {
-            collectedBySku.set(item.sku, item);
-          }
-        }
-      }
-    } else {
-      for (let p = 1; p <= maxPages; p++) {
-        const url =
-          p === 1
-            ? "https://ultimatedz.com/products"
-            : `https://ultimatedz.com/products?page=${p}`;
-        const items = await scrapeProductsFromPage(page, url, null);
-        if (items.length === 0) break;
-        for (const item of items) {
-          collectedBySku.set(item.sku, item);
+        const sizeBefore = collectedBySku.size;
+        await scrapePaginatedStream(page, maxPages, cat, true, collectedBySku);
+        const addedFromCat = collectedBySku.size - sizeBefore;
+        if (addedFromCat > 0) {
+          console.log(`Category "${cat.label || cat.name}" added ${addedFromCat} extra products.`);
         }
       }
     }
@@ -194,7 +225,7 @@ async function run() {
   }
 
   const allProducts = Array.from(collectedBySku.values());
-  console.log(`Collected ${allProducts.length} unique products.`);
+  console.log(`Collected ${allProducts.length} unique products in total.`);
 
   if (allProducts.length === 0) {
     throw new Error("No products scraped. Check cookies or page selectors.");

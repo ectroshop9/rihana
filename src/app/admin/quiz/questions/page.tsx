@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
 import { getQuestions, deleteQuestion, QuizQuestion } from "@/lib/quiz";
 
@@ -8,7 +8,7 @@ export default function QuestionsPage() {
   const [questions, setQuestions] = useState<QuizQuestion[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const load = async () => {
+  const loadQuestions = useCallback(async () => {
     setLoading(true);
     try {
       const data = await getQuestions();
@@ -18,16 +18,19 @@ export default function QuestionsPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    load();
-  }, []);
+    const timer = setTimeout(() => {
+      void loadQuestions();
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [loadQuestions]);
 
   const handleDelete = async (id: number) => {
     if (!confirm("حذف هذا السؤال وكل خياراته؟")) return;
     await deleteQuestion(id);
-    load();
+    void loadQuestions();
   };
 
   return (

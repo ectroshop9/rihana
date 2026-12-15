@@ -1,116 +1,86 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 
-export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  if (!supabaseAdmin) return NextResponse.json({ error: "Server error" }, { status: 500 });
+const ALLOWED_STATUSES = ["pending", "confirmed", "shipped", "delivered", "cancelled"];
 
-  const { id } = await params;
-  const { status } = await req.json();
-
-  const validStatuses = ["pending", "confirmed", "shipped", "delivered", "cancelled"];
-  if (!validStatuses.includes(status)) {
-    return NextResponse.json({ error: "حالة غير صالحة" }, { status: 400 });
-  }
-
-  const { data: existingOrder } = await supabaseAdmin
-    .from("orders")
-    .select("id, customer_id, total, status")
-    .eq("id", id)
-    .single();
-
-  if (!existingOrder) return NextResponse.json({ error: "الطلب غير موجود" }, { status: 404 });
-
-  const { error } = await supabaseAdmin.from("orders").update({ status }).eq("id", id);
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-
-  // إضافة النقاط عند التسليم
-  const wasNotDelivered = existingOrder.status !== "delivered";
-  const isNowDelivered = status === "delivered";
-
-  if (wasNotDelivered && isNowDelivered && existingOrder.customer_id) {
-    // 1. جلب الإعدادات من قاعدة البيانات
-    const { data: settingsData } = await supabaseAdmin
-      .from("settings")
-      .select("key, value")
-      .in("key", ["loyalty_percentage", "loyalty_max_points", "loyalty_discount_value"]);
-
-    const settings = settingsData?.reduce((acc, item) => {
-      acc[item.key] = parseFloat(item.value);
-      return acc;
-    }, {} as Record<string, number>) || {};
-
-    const percentage = settings.loyalty_percentage || 5;
-    const maxPoints = settings.loyalty_max_points || 10000;
-    const discountValue = settings.loyalty_discount_value || 500;
-
-    // 2. حساب النقاط المكتسبة
-    const earnedPoints = Math.floor(existingOrder.total * (percentage / 100));
-
-    if (earnedPoints > 0) {
-      const { data: customer } = await supabaseAdmin
-        .from("customers")
-        .select("points_balance")
-        .eq("id", existingOrder.customer_id)
-        .single();
-
-      let currentBalance = customer?.points_balance || 0;
-      let newBalance = currentBalance + earnedPoints;
-
-      // تسجيل النقاط المكتسبة
-      await supabaseAdmin.from("loyalty_transactions").insert({
-        customer_id: existingOrder.customer_id,
-        order_id: existingOrder.id,
-        points: earnedPoints,
-        type: "earned",
-      });
-
-      // 3. التحقق من الوصول للحد الأقصى
-      if (newBalance >= maxPoints) {
-        // أ. إنشاء مكافأة تلقائية بقيمة الخصم من الإعدادات
-        const { data: reward } = await supabaseAdmin
-          .from("rewards")
-          .insert({
-            title: `مكافأة الولاء الكبرى (خصم ${discountValue} دج)`,
-            description: `مكافأة تلقائية عند الوصول إلى ${maxPoints} نقطة`,
-            points_cost: maxPoints,
-            reward_type: "discount",
-            reward_value: discountValue,
-            is_active: true,
-          })
-          .select()
-          .single();
-
-        if (reward) {
-          // ب. منح المكافأة للعميل
-          await supabaseAdmin.from("customer_rewards").insert({
-            customer_id: existingOrder.customer_id,
-            reward_id: reward.id,
-            status: "available",
-          });
-        }
-
-        // ج. تصفير رصيد النقاط (مع الاحتفاظ بالفائض إذا وجد)
-        const excessPoints = newBalance - maxPoints;
-        await supabaseAdmin
-          .from("customers")
-          .update({ points_balance: excessPoints })
-          .eq("id", existingOrder.customer_id);
-
-        // د. تسجيل حركة الاستبدال
-        await supabaseAdmin.from("loyalty_transactions").insert({
-          customer_id: existingOrder.customer_id,
-          points: -maxPoints,
-          type: "redeemed",
-        });
-      } else {
-        // تحديث الرصيد العادي
-        await supabaseAdmin
-          .from("customers")
-          .update({ points_balance: newBalance })
-          .eq("id", existingOrder.customer_id);
-      }
+export async function PATCH(
+  req: NextRequest,
+  context: { params: Promise<{ id: string }> }
+) {
+  try {
+    if (!supabaseAdmin) {
+      return NextResponse.json({ error: "خطأ في إعداد الخادم" }, { status: 500 });
     }
-  }
 
-  return NextResponse.json({ success: true });
+    const { id } = await context.params;
+    const body = await req.json();
+    const status = typeof body?.status === "string" ? body.status : "";
+
+    if (!id || !ALLOWED_STATUSES.includes(status)) {
+      return NextResponse.json(
+        { error: "معرف الطلب أو الحالة غير صالحة" },
+        { status: 400 }
+      );
+    }
+
+    const { data, error } = await supabaseAdmin
+      .from("orders")
+      .update({ status })
+      .eq("id", id)
+      .select()
+      .single();
+
+    if (error) {
+      console.error("Order update error:", error);
+      return NextResponse.json({ error: error.message }, { status: 500 });
+    }
+
+    return NextResponse.json({ success: true, order: data });
+  } catch (error) {
+    console.error("PATCH order error:", error);
+    return NextResponse.json({ error: "فشل تحديث حالة الطلب" }, { status: 500 });
+  }
+}
+
+export async function DELETE(
+  _req: NextRequest,
+  context: { params: Promise<{ id: string }> }
+) {
+  try {
+    if (!supabaseAdmin) {
+      return NextResponse.json({ error: "خطأ في إعداد الخادم" }, { status: 500 });
+    }
+
+    const { id } = await context.params;
+    if (!id) {
+      return NextResponse.json({ error: "معرف الطلب مطلوب" }, { status: 400 });
+    }
+
+    // 1. حذف عناصر الطلب المرتبطة أولاً لتفادي تعارض المفتاح الأجنبي
+    const { error: itemsError } = await supabaseAdmin
+      .from("order_items")
+      .delete()
+      .eq("order_id", id);
+
+    if (itemsError) {
+      console.error("Order items delete error:", itemsError);
+      return NextResponse.json({ error: itemsError.message }, { status: 500 });
+    }
+
+    // 2. حذف الطلب الرئيسي
+    const { error: orderError } = await supabaseAdmin
+      .from("orders")
+      .delete()
+      .eq("id", id);
+
+    if (orderError) {
+      console.error("Order delete error:", orderError);
+      return NextResponse.json({ error: orderError.message }, { status: 500 });
+    }
+
+    return NextResponse.json({ success: true, id });
+  } catch (error) {
+    console.error("DELETE order error:", error);
+    return NextResponse.json({ error: "فشل حذف الطلب" }, { status: 500 });
+  }
 }

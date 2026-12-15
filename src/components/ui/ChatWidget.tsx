@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
-import Link from "next/link";
+import { useState, useRef, useEffect, useCallback } from "react";
+import { useRouter } from "next/navigation";
 
 interface Message {
   id?: string;
@@ -10,17 +10,24 @@ interface Message {
   options?: { label: string; value: string }[];
 }
 
+interface LiveMessageRow {
+  id: string;
+  sender_type: string;
+  content: string;
+}
+
 export default function ChatWidget() {
+  const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
   const [mode, setMode] = useState<"bot" | "live">("bot");
   const [conversationId, setConversationId] = useState<string | null>(null);
-  
+
   // رسالة الترحيب الاحترافية مع زر الاختبار
   const initialMessage: Message = {
     role: "bot",
     text: "أهلاً بكِ في متجر ريحانة للصحة والجمال! 🌸\nأنا مساعدك الشخصي. كيف يمكنني خدمتك اليوم؟",
     options: [
-      { label: "✨ اكتشفي روتينك المثالي", value: "QUIZ" }, // <--- الزر الجديد
+      { label: "✨ اكتشفي روتينك المثالي", value: "QUIZ" },
       { label: "🛍️ تصفح المنتجات", value: "أسعار المنتجات" },
       { label: "📖 كتالوج Ultimate", value: "الكتالوج" },
       { label: "📦 تتبع طلبي", value: "طلباتي" },
@@ -39,44 +46,34 @@ export default function ChatWidget() {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
-  const fetchLiveMessages = async (convId: string) => {
+  const fetchLiveMessages = useCallback(async (convId: string) => {
     const res = await fetch(`/api/chat?id=${convId}`);
     const data = await res.json();
-    if (data.messages) {
-      const dbMessages: Message[] = data.messages.map((m: any) => ({
+    if (Array.isArray(data.messages)) {
+      const dbMessages: Message[] = (data.messages as LiveMessageRow[]).map((m) => ({
         id: m.id,
         role: m.sender_type === "admin" ? "admin" : "user",
-        text: m.content
+        text: m.content,
       }));
       setMessages(dbMessages);
     }
-  };
+  }, []);
 
   useEffect(() => {
     if (mode !== "live" || !conversationId) return;
-    fetchLiveMessages(conversationId);
-    const interval = setInterval(() => { fetchLiveMessages(conversationId); }, 3000);
-    return () => clearInterval(interval);
-  }, [mode, conversationId]);
+    const initialTimer = setTimeout(() => {
+      void fetchLiveMessages(conversationId);
+    }, 0);
+    const interval = setInterval(() => {
+      void fetchLiveMessages(conversationId);
+    }, 3000);
+    return () => {
+      clearTimeout(initialTimer);
+      clearInterval(interval);
+    };
+  }, [mode, conversationId, fetchLiveMessages]);
 
-  const handleOptionClick = async (value: string) => {
-    if (value === "LIVE_CHAT") { setShowForm(true); return; }
-    
-    // التوجيه لصفحة الاختبار
-    if (value === "QUIZ") {
-      window.location.href = "/quiz";
-      return;
-    }
-
-    // التعامل مع الأزرار السريعة الأخرى
-    if (value === "الكتالوج") { window.location.href = "/account/catalog"; return; }
-    if (value === "طلباتي") { window.location.href = "/account/orders"; return; }
-
-    // إذا كان سؤالاً نصياً، أرسله للبوت
-    sendBotMessage(value);
-  };
-
-  const sendBotMessage = async (text: string) => {
+  const sendBotMessage = useCallback(async (text: string) => {
     if (!text.trim() || loading) return;
 
     setMessages((prev) => [...prev, { role: "user", text }]);
@@ -95,6 +92,32 @@ export default function ChatWidget() {
       setMessages((prev) => [...prev, { role: "bot", text: "حدث خطأ، جربي مرة أخرى." }]);
     }
     setLoading(false);
+  }, [loading]);
+
+  const handleOptionClick = (value: string) => {
+    if (value === "LIVE_CHAT") {
+      setShowForm(true);
+      return;
+    }
+
+    // التوجيه لصفحة الاختبار
+    if (value === "QUIZ") {
+      router.push("/quiz");
+      return;
+    }
+
+    // التعامل مع الأزرار السريعة الأخرى
+    if (value === "الكتالوج") {
+      router.push("/account/catalog");
+      return;
+    }
+    if (value === "طلباتي") {
+      router.push("/account/orders");
+      return;
+    }
+
+    // إذا كان سؤالاً نصياً، أرسله للبوت
+    void sendBotMessage(value);
   };
 
   const startLiveChat = async (e: React.FormEvent) => {
@@ -108,11 +131,11 @@ export default function ChatWidget() {
       body: JSON.stringify({ name: customerName, phone: "غير مسجل" }),
     });
     const data = await res.json();
-    
+
     if (data.success) {
       setConversationId(data.conversation.id);
       setMode("live");
-      setMessages([]); 
+      setMessages([]);
       setShowForm(false);
     }
     setLoading(false);
@@ -131,8 +154,8 @@ export default function ChatWidget() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ conversation_id: conversationId, sender_type: "customer", content: msgText }),
     });
-    
-    fetchLiveMessages(conversationId);
+
+    void fetchLiveMessages(conversationId);
   };
 
   const handleBack = () => {
@@ -147,7 +170,7 @@ export default function ChatWidget() {
 
       {isOpen && (
         <div style={{ position: "fixed", bottom: "96px", left: "24px", width: "350px", maxHeight: "550px", background: "#fffaf3", borderRadius: "20px", boxShadow: "0 10px 40px rgba(0,0,0,0.4)", display: "flex", flexDirection: "column", zIndex: 90, overflow: "hidden", border: "1px solid #d9a07b" }}>
-          
+
           <div style={{ background: "#2f101e", color: "#f4d3b8", padding: "16px", fontWeight: 800, display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "2px solid #d9a07b" }}>
             <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
               <div style={{ width: "35px", height: "35px", borderRadius: "50%", background: "#d9a07b", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "1.2rem" }}>🌸</div>
@@ -175,7 +198,7 @@ export default function ChatWidget() {
               messages.map((m, i) => (
                 <div key={i}>
                   <div style={{ alignSelf: m.role === "user" ? "flex-end" : "flex-start", background: m.role === "user" ? "#4a1c2e" : m.role === "admin" ? "#d4f5d4" : "#fff", color: m.role === "user" ? "#fff" : "#2f101e", padding: "10px 14px", borderRadius: "16px", borderBottomRightRadius: m.role === "user" ? "4px" : "16px", borderBottomLeftRadius: m.role === "bot" ? "4px" : "16px", maxWidth: "85%", fontSize: "0.9rem", whiteSpace: "pre-line", marginLeft: m.role === "user" ? "auto" : 0, boxShadow: "0 2px 5px rgba(0,0,0,0.05)" }}>{m.text}</div>
-                  
+
                   {m.options && (
                     <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px", marginTop: "8px" }}>
                       {m.options.map((opt, idx) => (
@@ -193,7 +216,7 @@ export default function ChatWidget() {
           </div>
 
           {!showForm && (
-            <form onSubmit={mode === "bot" ? (e) => { e.preventDefault(); sendBotMessage(input); } : sendLiveMessage} style={{ display: "flex", borderTop: "1px solid #e8cba6", padding: "12px", background: "#fff" }}>
+            <form onSubmit={mode === "bot" ? (e) => { e.preventDefault(); void sendBotMessage(input); } : (e) => { void sendLiveMessage(e); }} style={{ display: "flex", borderTop: "1px solid #e8cba6", padding: "12px", background: "#fff" }}>
               <input type="text" value={input} onChange={(e) => setInput(e.target.value)} placeholder="اكتبي رسالتك هنا..." style={{ flex: 1, border: "1px solid #ddd", outline: "none", padding: "10px 14px", fontSize: "0.9rem", background: "#f5eadd", borderRadius: "20px" }} />
               <button type="submit" disabled={loading} style={{ background: "#4a1c2e", color: "#fff", border: "none", borderRadius: "50%", width: "40px", height: "40px", marginRight: "10px", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>➤</button>
             </form>

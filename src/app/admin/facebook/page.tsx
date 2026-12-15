@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 interface LogItem {
   id: string;
@@ -98,7 +98,7 @@ export default function AdminFacebookPage() {
   const [deletingLogId, setDeletingLogId] = useState<string | null>(null);
   const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
 
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     const res = await fetch("/api/admin/facebook");
     const data = await res.json();
     if (data.settings) {
@@ -113,11 +113,14 @@ export default function AdminFacebookPage() {
     setLogs(data.logs || []);
     setProducts(data.products || []);
     setLoading(false);
-  };
+  }, []);
 
   useEffect(() => {
-    loadData();
-  }, []);
+    const timer = setTimeout(() => {
+      void loadData();
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [loadData]);
 
   const publishedMap = useMemo(() => {
     const map = new Map<string, LogItem>();

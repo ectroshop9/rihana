@@ -1,10 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import {
   QuizQuestion,
-  QuizOption,
   createQuestion,
   updateQuestion,
   createOption,
@@ -13,7 +12,6 @@ import {
   getCategories,
   QuizCategory,
 } from "@/lib/quiz";
-import { useEffect } from "react";
 
 type OptionDraft = {
   id?: number;
@@ -49,7 +47,10 @@ export default function QuestionForm({ question }: Props) {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    getCategories().then(setCategories).catch(console.error);
+    const timer = setTimeout(() => {
+      void getCategories().then(setCategories).catch(console.error);
+    }, 0);
+    return () => clearTimeout(timer);
   }, []);
 
   const addOption = () => {
@@ -69,7 +70,11 @@ export default function QuestionForm({ question }: Props) {
     }
   };
 
-  const updateOptionField = (idx: number, field: keyof OptionDraft, value: any) => {
+  const updateOptionField = <K extends keyof OptionDraft>(
+    idx: number,
+    field: K,
+    value: OptionDraft[K]
+  ) => {
     setOptions(
       options.map((o, i) => (i === idx ? { ...o, [field]: value } : o))
     );
@@ -140,8 +145,9 @@ export default function QuestionForm({ question }: Props) {
 
       router.push("/admin/quiz/questions");
       router.refresh();
-    } catch (e: any) {
-      setError(e.message || "حدث خطأ");
+    } catch (e: unknown) {
+      const message = e instanceof Error ? e.message : "حدث خطأ";
+      setError(message);
     } finally {
       setSaving(false);
     }

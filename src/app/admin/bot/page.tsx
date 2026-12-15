@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 
 interface Knowledge {
   id: number;
@@ -32,16 +32,19 @@ export default function AdminBotPage() {
   const [editingId, setEditingId] = useState<number | null>(null);
   const [form, setForm] = useState(emptyForm);
 
-  const fetchKnowledge = async () => {
+  const loadKnowledge = useCallback(async () => {
     const res = await fetch("/api/admin/bot");
     const data = await res.json();
     setKnowledge(data.knowledge || []);
     setLoading(false);
-  };
+  }, []);
 
   useEffect(() => {
-    fetchKnowledge();
-  }, []);
+    const timer = setTimeout(() => {
+      void loadKnowledge();
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [loadKnowledge]);
 
   const openAddModal = () => {
     setEditingId(null);
@@ -82,7 +85,7 @@ export default function AdminBotPage() {
 
     if (res.ok) {
       setShowModal(false);
-      fetchKnowledge();
+      void loadKnowledge();
     } else {
       const data = await res.json();
       console.log(data.error || "حدث خطأ");
@@ -92,7 +95,7 @@ export default function AdminBotPage() {
   const handleDelete = async (id: number) => {
     if (!confirm("هل أنت متأكد من حذف هذه المعلومة؟")) return;
     await fetch(`/api/admin/bot/${id}`, { method: "DELETE" });
-    fetchKnowledge();
+    void loadKnowledge();
   };
 
   const toggleActive = async (item: Knowledge) => {
@@ -101,7 +104,7 @@ export default function AdminBotPage() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ is_active: !item.is_active }),
     });
-    fetchKnowledge();
+    void loadKnowledge();
   };
 
   if (loading) return <div style={{ textAlign: "center", padding: "40px", color: "#2f101e" }}>جاري التحميل...</div>;
@@ -182,7 +185,7 @@ export default function AdminBotPage() {
                 <label style={{ fontWeight: 700, fontSize: "0.9rem" }}>العنوان *</label>
                 <input type="text" required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="مثال: سياسة الاسترجاع" style={{ width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid #ddd", marginTop: "4px" }} />
               </div>
-              
+
               <div className="form-group">
                 <label style={{ fontWeight: 700, fontSize: "0.9rem" }}>المحتوى (إجابة البوت) *</label>
                 <textarea rows={4} required value={form.content} onChange={(e) => setForm({ ...form, content: e.target.value })} placeholder="اكتب الإجابة التي سيعرضها البوت..." style={{ width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid #ddd", marginTop: "4px", resize: "vertical" }} />

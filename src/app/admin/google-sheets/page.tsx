@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState, useCallback } from "react";
 
 type OrderFieldKey =
   | "order_id" | "customer_name" | "customer_phone" | "wilaya" | "commune"
@@ -133,36 +133,46 @@ export default function AdminGoogleSheetsPage() {
   const [connectionStatus, setConnectionStatus] = useState<"connected" | "disconnected" | "checking">("checking");
   const [banner, setBanner] = useState<{ type: "success" | "error" | "info"; text: string } | null>(null);
 
-  const pushLog = (type: "success" | "error" | "info", text: string) => {
+  const pushLog = useCallback((type: "success" | "error" | "info", text: string) => {
     const now = new Date();
     const time = now.toTimeString().slice(0, 5);
     setActivityLog((prev) => [{ id: createColumnId(), time, text, type }, ...prev].slice(0, 5));
-  };
+  }, []);
 
-  useEffect(() => {
-    fetch("/api/admin/google-sheets", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "get_columns" }) })
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.columns) {
-          const parsed = normalizeColumns(data.columns);
-          setColumns(parsed);
-          setSavedSnapshot(JSON.stringify(parsed));
-          setConnectionStatus("connected");
-          pushLog("info", `تم تحميل ${parsed.length} أعمدة من Google Sheets.`);
-        } else {
-          setColumns(DEFAULT_COLUMNS);
-          setSavedSnapshot(JSON.stringify(DEFAULT_COLUMNS));
-          setConnectionStatus("disconnected");
-        }
-        setLoading(false);
-      })
-      .catch(() => {
+  const loadColumns = useCallback(async () => {
+    try {
+      const res = await fetch("/api/admin/google-sheets", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "get_columns" }),
+      });
+      const data = await res.json();
+      if (data.columns) {
+        const parsed = normalizeColumns(data.columns);
+        setColumns(parsed);
+        setSavedSnapshot(JSON.stringify(parsed));
+        setConnectionStatus("connected");
+        pushLog("info", `تم تحميل ${parsed.length} أعمدة من Google Sheets.`);
+      } else {
         setColumns(DEFAULT_COLUMNS);
         setSavedSnapshot(JSON.stringify(DEFAULT_COLUMNS));
         setConnectionStatus("disconnected");
-        setLoading(false);
-      });
-  }, []);
+      }
+    } catch {
+      setColumns(DEFAULT_COLUMNS);
+      setSavedSnapshot(JSON.stringify(DEFAULT_COLUMNS));
+      setConnectionStatus("disconnected");
+    } finally {
+      setLoading(false);
+    }
+  }, [pushLog]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      void loadColumns();
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [loadColumns]);
 
   const isDirty = useMemo(() => JSON.stringify(columns) !== savedSnapshot, [columns, savedSnapshot]);
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useCart } from "@/context/CartContext";
 import { useUI } from "@/context/UIContext";
 import { supabase } from "@/lib/supabase";
@@ -23,53 +23,64 @@ export default function CheckoutForm() {
   const [selectedCommune, setSelectedCommune] = useState<number | null>(null);
   const [addressDetails, setAddressDetails] = useState("");
   const [deliveryType, setDeliveryType] = useState("home");
-  const [shippingData, setShippingData] = useState<{fee: number, id: number} | null>(null);
+  const [shippingData, setShippingData] = useState<{ fee: number; id: number } | null>(null);
   const [loading, setLoading] = useState(false);
 
-  useEffect(() => {
-    getCurrentUser().then((u) => {
-      setUser(u);
-      if (u?.username) setName(u.username);
-    });
+  const loadInitialCheckoutData = useCallback(async () => {
+    const [u, { data: wilayasData }] = await Promise.all([
+      getCurrentUser(),
+      supabase.from("wilayas").select("wilaya_id, wilaya_name_arabic").order("wilaya_id"),
+    ]);
+    setUser(u);
+    if (u?.username) setName(u.username);
+    if (wilayasData) setWilayas(wilayasData);
   }, []);
 
-  useEffect(() => {
-    const fetchWilayas = async () => {
-      const { data } = await supabase.from("wilayas").select("wilaya_id, wilaya_name_arabic").order("wilaya_id");
-      if (data) setWilayas(data);
-    };
-    fetchWilayas();
-  }, []);
-
-  useEffect(() => {
-    if (!selectedWilaya) { setCommunes([]); setSelectedCommune(null); return; }
-    const fetchCommunes = async () => {
-      const { data } = await supabase.from("communes").select("commune_id, commune_name_arabic").eq("wilaya_id", selectedWilaya).order("commune_name_arabic");
-      if (data) setCommunes(data);
-    };
-    fetchCommunes();
-  }, [selectedWilaya]);
-
-  useEffect(() => {
-    if (!selectedWilaya) { setShippingData(null); return; }
-    const fetchFee = async () => {
-      const { data } = await supabase
+  const loadWilayaShipping = useCallback(async (wilayaId: number, currentDeliveryType: string) => {
+    const [{ data: communesData }, { data: feeData }] = await Promise.all([
+      supabase
+        .from("communes")
+        .select("commune_id, commune_name_arabic")
+        .eq("wilaya_id", wilayaId)
+        .order("commune_name_arabic"),
+      supabase
         .from("shipping_methods")
         .select("id, fee")
-        .eq("wilaya_id", selectedWilaya)
-        .eq("delivery_type", deliveryType)
+        .eq("wilaya_id", wilayaId)
+        .eq("delivery_type", currentDeliveryType)
         .eq("company", "DHD")
         .eq("is_active", true)
-        .single();
-      
-      if (data) {
-        setShippingData({ fee: data.fee, id: data.id });
-      } else {
-        setShippingData(null);
-      }
-    };
-    fetchFee();
-  }, [selectedWilaya, deliveryType]);
+        .single(),
+    ]);
+
+    setCommunes(communesData || []);
+    setShippingData(feeData ? { fee: feeData.fee, id: feeData.id } : null);
+  }, []);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      void loadInitialCheckoutData();
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [loadInitialCheckoutData]);
+
+  useEffect(() => {
+    if (!selectedWilaya) return;
+    const timer = setTimeout(() => {
+      void loadWilayaShipping(selectedWilaya, deliveryType);
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [selectedWilaya, deliveryType, loadWilayaShipping]);
+
+  const handleWilayaChange = (value: string) => {
+    const wilayaId = value ? Number(value) : null;
+    setSelectedWilaya(wilayaId);
+    setSelectedCommune(null);
+    if (!wilayaId) {
+      setCommunes([]);
+      setShippingData(null);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -77,7 +88,7 @@ export default function CheckoutForm() {
       showToast("يرجى ملء جميع الحقول المطلوبة");
       return;
     }
-    
+
     if (!shippingData) {
       showToast("عذراً، سعر التوصيل غير متوفر لهذه الولاية");
       return;
@@ -151,7 +162,7 @@ export default function CheckoutForm() {
 
       <div className="form-group">
         <label htmlFor="custWilaya">الولاية *</label>
-        <select id="custWilaya" value={selectedWilaya || ""} onChange={(e) => setSelectedWilaya(Number(e.target.value))} required>
+        <select id="custWilaya" value={selectedWilaya || ""} onChange={(e) => handleWilayaChange(e.target.value)} required>
           <option value="">-- اختاري الولاية --</option>
           {wilayas.map((w) => <option key={w.wilaya_id} value={w.wilaya_id}>{w.wilaya_name_arabic}</option>)}
         </select>

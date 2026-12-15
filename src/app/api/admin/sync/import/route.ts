@@ -14,24 +14,24 @@ export async function POST(req: NextRequest) {
     const priceInt = Math.round(parseFloat(cleanPrice)) || 0;
 
     // ✅ تعيين المخزون بناءً على stock_status
-    const stockQuantity = stock_status === 'out_of_stock' ? 0 : 10;
+    const stockQuantity = stock_status === "out_of_stock" ? 0 : 10;
 
     let finalImageUrl = null;
 
     if (image_url && image_url.startsWith("http")) {
       try {
         const imgRes = await fetch(image_url);
-        
+
         if (imgRes.ok) {
           const buffer = await imgRes.arrayBuffer();
-          const ext = image_url.split('.').pop()?.split('?')[0] || 'jpg';
+          const ext = image_url.split(".").pop()?.split("?")[0] || "jpg";
           const fileName = `${sku}.${ext}`;
           const filePath = `${fileName}`;
 
           const { error: uploadError } = await supabaseAdmin.storage
             .from("products")
             .upload(filePath, buffer, {
-              contentType: `image/${ext === 'jpg' ? 'jpeg' : ext}`,
+              contentType: `image/${ext === "jpg" ? "jpeg" : ext}`,
               upsert: true,
             });
 
@@ -66,7 +66,7 @@ export async function POST(req: NextRequest) {
           is_active: true,
         })
         .eq("id", existing[0].id);
-      
+
       if (error) throw error;
       return NextResponse.json({ success: true, action: "updated", image: finalImageUrl });
     } else {
@@ -80,12 +80,13 @@ export async function POST(req: NextRequest) {
         stock: stockQuantity, // ✅ تعيين المخزون
         is_active: true,
       });
-      
+
       if (error) throw error;
       return NextResponse.json({ success: true, action: "created", image: finalImageUrl });
     }
-  } catch (e: any) {
+  } catch (e: unknown) {
     console.error("Import error:", e);
-    return NextResponse.json({ error: e.message }, { status: 500 });
+    const message = e instanceof Error ? e.message : "حدث خطأ غير متوقع";
+    return NextResponse.json({ error: message }, { status: 500 });
   }
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 
@@ -11,46 +11,59 @@ type Category = {
   is_active: boolean;
 };
 
+type CategoryLinkRow = {
+  category_id: number | null;
+};
+
 export default function CategoriesPage() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [questionCounts, setQuestionCounts] = useState<Record<number, number>>({});
   const [productCounts, setProductCounts] = useState<Record<number, number>>({});
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    (async () => {
-      try {
-        const { data: cats } = await supabase
-          .from("categories")
-          .select("id, name, label, is_active")
-          .order("id");
-        setCategories(cats || []);
+  const loadQuizCategories = useCallback(async () => {
+    try {
+      const { data: cats } = await supabase
+        .from("categories")
+        .select("id, name, label, is_active")
+        .order("id");
+      setCategories(cats || []);
 
-        const { data: questions } = await supabase
-          .from("quiz_questions")
-          .select("category_id");
-        const qCounts: Record<number, number> = {};
-        (questions || []).forEach((q: any) => {
-          if (q.category_id) qCounts[q.category_id] = (qCounts[q.category_id] || 0) + 1;
-        });
-        setQuestionCounts(qCounts);
+      const { data: questions } = await supabase
+        .from("quiz_questions")
+        .select("category_id");
+      const qCounts: Record<number, number> = {};
+      ((questions as CategoryLinkRow[] | null) || []).forEach((q) => {
+        if (q.category_id) {
+          qCounts[q.category_id] = (qCounts[q.category_id] || 0) + 1;
+        }
+      });
+      setQuestionCounts(qCounts);
 
-        const { data: links } = await supabase
-          .from("quiz_category_products")
-          .select("category_id")
-          .eq("is_active", true);
-        const pCounts: Record<number, number> = {};
-        (links || []).forEach((l: any) => {
+      const { data: links } = await supabase
+        .from("quiz_category_products")
+        .select("category_id")
+        .eq("is_active", true);
+      const pCounts: Record<number, number> = {};
+      ((links as CategoryLinkRow[] | null) || []).forEach((l) => {
+        if (l.category_id) {
           pCounts[l.category_id] = (pCounts[l.category_id] || 0) + 1;
-        });
-        setProductCounts(pCounts);
-      } catch (e) {
-        console.error(e);
-      } finally {
-        setLoading(false);
-      }
-    })();
+        }
+      });
+      setProductCounts(pCounts);
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      void loadQuizCategories();
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [loadQuizCategories]);
 
   return (
     <div style={{ padding: "24px" }}>

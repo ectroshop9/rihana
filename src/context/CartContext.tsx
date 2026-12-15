@@ -1,8 +1,28 @@
 "use client";
 
-import React, { createContext, useContext, useState, useEffect, useMemo, ReactNode } from "react";
+import React, { createContext, useContext, useState, useEffect, useMemo, useCallback, ReactNode } from "react";
 import { Product, CartItem, Order } from "@/types";
 import { supabase } from "@/lib/supabase";
+
+interface ProductRow {
+  id: string;
+  name: string;
+  ar_name: string;
+  category_id?: number | string | null;
+  categories?: { label?: string | null } | null;
+  price: number;
+  badge?: string | null;
+  best_seller?: boolean | null;
+  size?: string | null;
+  image_url?: string | null;
+  description?: string | null;
+}
+
+interface StoredCartState {
+  cart?: CartItem[];
+  wishlist?: string[];
+  orders?: Order[];
+}
 
 interface CartContextType {
   cart: CartItem[];
@@ -32,7 +52,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const [productsLoading, setProductsLoading] = useState(true);
   const [isLoaded, setIsLoaded] = useState(false);
 
-  const refreshProducts = async () => {
+  const refreshProducts = useCallback(async () => {
     setProductsLoading(true);
     const { data, error } = await supabase
       .from("products")
@@ -47,7 +67,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
     }
 
     if (data) {
-      const mappedProducts: Product[] = data.map((p: any) => ({
+      const rows = data as ProductRow[];
+      const mappedProducts: Product[] = rows.map((p) => ({
         id: p.id,
         name: p.name,
         arName: p.ar_name,
@@ -63,21 +84,26 @@ export function CartProvider({ children }: { children: ReactNode }) {
       setProducts(mappedProducts);
     }
     setProductsLoading(false);
-  };
+  }, []);
 
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem("rihana_store_v1");
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed.cart)) setCart(parsed.cart);
-        if (Array.isArray(parsed.wishlist)) setWishlist(parsed.wishlist);
-        if (Array.isArray(parsed.orders)) setOrders(parsed.orders);
+    const timer = setTimeout(() => {
+      try {
+        const saved = localStorage.getItem("rihana_store_v1");
+        if (saved) {
+          const parsed = JSON.parse(saved) as StoredCartState;
+          if (Array.isArray(parsed.cart)) setCart(parsed.cart);
+          if (Array.isArray(parsed.wishlist)) setWishlist(parsed.wishlist);
+          if (Array.isArray(parsed.orders)) setOrders(parsed.orders);
+        }
+      } catch {
+        // تجاهل أخطاء التخزين المحلي التالف
       }
-    } catch (e) {}
-    setIsLoaded(true);
-    refreshProducts();
-  }, []);
+      setIsLoaded(true);
+      void refreshProducts();
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [refreshProducts]);
 
   useEffect(() => {
     if (isLoaded) {
@@ -89,7 +115,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     setCart((prev) => {
       const existing = prev.find((item) => item.id === id);
       if (existing) {
-        return prev.map((item) => item.id === id ? { ...item, qty: item.qty + qty } : item);
+        return prev.map((item) => (item.id === id ? { ...item, qty: item.qty + qty } : item));
       }
       return [...prev, { id, qty }];
     });
@@ -97,13 +123,15 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const updateQty = (id: string, delta: number) => {
     setCart((prev) => {
-      return prev.map((item) => {
-        if (item.id === id) {
-          const newQty = item.qty + delta;
-          return newQty > 0 ? { ...item, qty: newQty } : item;
-        }
-        return item;
-      }).filter((item) => item.qty > 0);
+      return prev
+        .map((item) => {
+          if (item.id === id) {
+            const newQty = item.qty + delta;
+            return newQty > 0 ? { ...item, qty: newQty } : item;
+          }
+          return item;
+        })
+        .filter((item) => item.qty > 0);
     });
   };
 
@@ -112,7 +140,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   };
 
   const toggleWishlist = (id: string) => {
-    setWishlist((prev) => 
+    setWishlist((prev) =>
       prev.includes(id) ? prev.filter((i) => i !== id) : [...prev, id]
     );
   };
@@ -123,14 +151,17 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const clearCart = () => setCart([]);
 
-  const getProduct = (id: string) => products.find((p) => p.id === id);
+  const getProduct = useCallback(
+    (id: string) => products.find((p) => p.id === id),
+    [products]
+  );
 
   const cartSubtotal = useMemo(() => {
     return cart.reduce((sum, item) => {
       const p = getProduct(item.id);
       return sum + (p ? p.price * item.qty : 0);
     }, 0);
-  }, [cart, products]);
+  }, [cart, getProduct]);
 
   const cartCount = useMemo(() => {
     return cart.reduce((sum, item) => sum + item.qty, 0);

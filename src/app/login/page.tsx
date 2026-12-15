@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Turnstile } from "nextjs-turnstile";
 import { registerUser, loginUser } from "@/lib/auth";
@@ -113,7 +114,7 @@ export default function LoginPage() {
           </button>
         </div>
         <div style={{ textAlign: "center", marginTop: "16px" }}>
-          <a href="/" style={{ fontSize: "0.82rem", color: "#6c4654" }}>← العودة إلى المتجر</a>
+          <Link href="/" style={{ fontSize: "0.82rem", color: "#6c4654" }}>← العودة إلى المتجر</Link>
         </div>
       </div>
     </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { supabase } from "@/lib/supabase";
 
 const SETTING_KEYS = [
@@ -11,26 +11,41 @@ const SETTING_KEYS = [
   { key: "quiz_disclaimer_result", label: "إخلاء المسؤولية (النتيجة)", type: "textarea" },
 ] as const;
 
+type SettingRow = {
+  key: string;
+  value: string;
+};
+
 export default function SettingsPage() {
   const [values, setValues] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
 
-  useEffect(() => {
-    (async () => {
+  const loadSettings = useCallback(async () => {
+    try {
       const { data, error } = await supabase
         .from("settings")
         .select("key, value")
         .like("key", "quiz_%");
       if (!error && data) {
         const map: Record<string, string> = {};
-        data.forEach((s: any) => (map[s.key] = s.value));
+        (data as SettingRow[]).forEach((s) => {
+          map[s.key] = s.value;
+        });
         setValues(map);
       }
+    } finally {
       setLoading(false);
-    })();
+    }
   }, []);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      void loadSettings();
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [loadSettings]);
 
   const handleChange = (key: string, value: string) => {
     setValues((prev) => ({ ...prev, [key]: value }));
@@ -47,8 +62,9 @@ export default function SettingsPage() {
           .upsert({ key, value }, { onConflict: "key" });
       }
       setMessage("✅ تم الحفظ بنجاح");
-    } catch (e: any) {
-      setMessage("❌ خطأ: " + e.message);
+    } catch (e: unknown) {
+      const errMsg = e instanceof Error ? e.message : "حدث خطأ غير متوقع";
+      setMessage("❌ خطأ: " + errMsg);
     } finally {
       setSaving(false);
       setTimeout(() => setMessage(""), 3000);

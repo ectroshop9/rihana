@@ -31,6 +31,33 @@ export type QuizQuestion = {
   quiz_options: QuizOption[];
 };
 
+type RawQuizQuestionRow = Omit<QuizQuestion, "quiz_options"> & {
+  quiz_options: QuizOption[] | null;
+};
+
+export type CatalogProduct = {
+  id: string;
+  name: string;
+  ar_name: string;
+  price: number;
+  image_url: string | null;
+  is_active: boolean;
+};
+
+export type CategoryProductLinkRow = {
+  id: number;
+  category_id: number;
+  product_id: string;
+  reason: string | null;
+  priority: number;
+  is_active: boolean;
+};
+
+type SettingRow = {
+  key: string;
+  value: string;
+};
+
 // ============================================
 // الأسئلة
 // ============================================
@@ -40,10 +67,11 @@ export async function getQuestions(): Promise<QuizQuestion[]> {
     .select("*, quiz_options(*)")
     .order("sort_order");
   if (error) throw error;
-  return (data || []).map((q: any) => ({
+  const rows = (data as RawQuizQuestionRow[] | null) || [];
+  return rows.map((q) => ({
     ...q,
-    quiz_options: (q.quiz_options || []).sort(
-      (a: QuizOption, b: QuizOption) => a.sort_order - b.sort_order
+    quiz_options: [...(q.quiz_options || [])].sort(
+      (a, b) => a.sort_order - b.sort_order
     ),
   }));
 }
@@ -55,7 +83,7 @@ export async function getQuestion(id: number): Promise<QuizQuestion | null> {
     .eq("id", id)
     .single();
   if (error) return null;
-  return data;
+  return data as QuizQuestion;
 }
 
 export async function createQuestion(text: string, sort_order: number) {
@@ -128,7 +156,7 @@ export async function getCategories(): Promise<QuizCategory[]> {
     .select("*")
     .order("sort_order");
   if (error) throw error;
-  return data || [];
+  return (data as QuizCategory[] | null) || [];
 }
 
 export async function updateCategory(id: number, updates: Partial<QuizCategory>) {
@@ -142,21 +170,8 @@ export async function updateCategory(id: number, updates: Partial<QuizCategory>)
 // ============================================
 // ربط المنتجات بالفئات
 // ============================================
-export type LinkedProduct = {
-  id: number;
-  category_id: number;
-  product_id: string;
-  reason: string | null;
-  priority: number;
-  is_active: boolean;
-  products: {
-    id: string;
-    name: string;
-    ar_name: string;
-    price: number;
-    image_url: string | null;
-    is_active: boolean;
-  };
+export type LinkedProduct = CategoryProductLinkRow & {
+  products: CatalogProduct;
 };
 
 export async function getProductsForCategory(categoryId: number) {
@@ -173,9 +188,11 @@ export async function getProductsForCategory(categoryId: number) {
     .eq("category_id", categoryId);
   if (lErr) throw lErr;
 
-  const linkMap = new Map((links || []).map((l: any) => [l.product_id, l]));
+  const linkRows = (links as CategoryProductLinkRow[] | null) || [];
+  const productRows = (allProducts as CatalogProduct[] | null) || [];
+  const linkMap = new Map(linkRows.map((l) => [l.product_id, l]));
 
-  return (allProducts || []).map((p: any) => ({
+  return productRows.map((p) => ({
     product: p,
     link: linkMap.get(p.id) || null,
   }));
@@ -220,7 +237,8 @@ export async function getQuizSettings(): Promise<Record<string, string>> {
     .like("key", "quiz_%");
   if (error) throw error;
   const result: Record<string, string> = {};
-  (data || []).forEach((s: any) => {
+  const rows = (data as SettingRow[] | null) || [];
+  rows.forEach((s) => {
     result[s.key] = s.value;
   });
   return result;

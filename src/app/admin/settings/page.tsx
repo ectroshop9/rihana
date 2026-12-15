@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 
 export default function AdminSettingsPage() {
   const [settings, setSettings] = useState({
@@ -11,20 +11,28 @@ export default function AdminSettingsPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
-    fetch("/api/admin/settings")
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.settings) {
-          setSettings({
-            loyalty_percentage: data.settings.loyalty_percentage || "5",
-            loyalty_max_points: data.settings.loyalty_max_points || "10000",
-            loyalty_discount_value: data.settings.loyalty_discount_value || "500",
-          });
-        }
-        setLoading(false);
-      });
+  const loadSettings = useCallback(async () => {
+    try {
+      const res = await fetch("/api/admin/settings");
+      const data = await res.json();
+      if (data.settings) {
+        setSettings({
+          loyalty_percentage: data.settings.loyalty_percentage || "5",
+          loyalty_max_points: data.settings.loyalty_max_points || "10000",
+          loyalty_discount_value: data.settings.loyalty_discount_value || "500",
+        });
+      }
+    } finally {
+      setLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      void loadSettings();
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [loadSettings]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
