@@ -5,6 +5,7 @@ import React, { useEffect, useMemo, useState, useCallback } from "react";
 type OrderFieldKey =
   | "order_id" | "customer_name" | "customer_phone" | "wilaya" | "commune"
   | "address" | "product_name" | "quantity" | "total_price" | "order_status"
+  | "supplier_status" | "supplier_order_id" | "supplier_note"
   | "notes" | "created_at" | "custom_empty";
 
 interface SheetColumnConfig { id: string; key: OrderFieldKey; label: string; }
@@ -21,7 +22,10 @@ const ORDER_FIELDS: FieldDefinition[] = [
   { key: "product_name", title: "المنتج", sampleValue: "ساعة ذكية Series 9" },
   { key: "quantity", title: "الكمية", sampleValue: "2" },
   { key: "total_price", title: "السعر الإجمالي", sampleValue: "7,400 دج" },
-  { key: "order_status", title: "حالة الطلب", sampleValue: "بانتظار التأكيد" },
+  { key: "order_status", title: "حالة الطلب", sampleValue: "مؤكد" },
+  { key: "supplier_status", title: "حالة المورد", sampleValue: "PENDING" },
+  { key: "supplier_order_id", title: "رقم طلب المورد", sampleValue: "SUP-8841" },
+  { key: "supplier_note", title: "ملاحظة المورد", sampleValue: "" },
   { key: "notes", title: "ملاحظات الزبون", sampleValue: "الاتصال بعد 14:00" },
   { key: "created_at", title: "تاريخ الطلب", sampleValue: "2026-12-14 00:21" },
   { key: "custom_empty", title: "عمود مخصص / فارغ", sampleValue: "—" },
@@ -37,6 +41,9 @@ const DEFAULT_COLUMNS: SheetColumnConfig[] = [
   { id: "col-7", key: "quantity", label: "الكمية" },
   { id: "col-8", key: "total_price", label: "المبلغ الإجمالي" },
   { id: "col-9", key: "order_status", label: "الحالة" },
+  { id: "col-10", key: "supplier_status", label: "حالة المورد" },
+  { id: "col-11", key: "supplier_order_id", label: "رقم طلب المورد" },
+  { id: "col-12", key: "supplier_note", label: "ملاحظة المورد" },
 ];
 
 const PRESET_FULL_CONFIRMATION: Omit<SheetColumnConfig, "id">[] = [
@@ -50,6 +57,9 @@ const PRESET_FULL_CONFIRMATION: Omit<SheetColumnConfig, "id">[] = [
   { key: "quantity", label: "الكمية" },
   { key: "total_price", label: "المبلغ الإجمالي" },
   { key: "order_status", label: "حالة الطلب" },
+  { key: "supplier_status", label: "حالة المورد" },
+  { key: "supplier_order_id", label: "رقم طلب المورد" },
+  { key: "supplier_note", label: "ملاحظة المورد" },
   { key: "notes", label: "ملاحظات" },
   { key: "created_at", label: "التاريخ" },
 ];
@@ -87,6 +97,9 @@ function inferFieldKeyFromLabel(label: string): OrderFieldKey {
   if (["الكمية", "كمية", "quantity", "quarntity", "qty", "count"].includes(normalized)) return "quantity";
   if (["المبلغ الإجمالي", "السعر الإجمالي", "السعر", "total", "total_price", "totalprice", "price", "amount"].includes(normalized)) return "total_price";
   if (["الحالة", "حالة الطلب", "status", "order_status"].includes(normalized)) return "order_status";
+  if (["حالة المورد", "supplier_status", "supplier status"].includes(normalized)) return "supplier_status";
+  if (["رقم طلب المورد", "supplier_order_id", "supplier order id"].includes(normalized)) return "supplier_order_id";
+  if (["ملاحظة المورد", "ملاحظات المورد", "supplier_note", "supplier note"].includes(normalized)) return "supplier_note";
   if (["ملاحظات", "ملاحظة", "ملاحظات الزبون", "notes", "note", "remark"].includes(normalized)) return "notes";
   if (["التاريخ", "تاريخ الطلب", "date", "created_at", "timestamp"].includes(normalized)) return "created_at";
 
@@ -195,8 +208,10 @@ export default function AdminGoogleSheetsPage() {
     if (!activeKeys.includes("customer_phone")) missingEssentials.push("رقم الهاتف");
     if (!activeKeys.includes("order_id")) missingEssentials.push("رقم الطلب (لمنع التكرار)");
     if (!activeKeys.includes("total_price")) missingEssentials.push("السعر الإجمالي");
+    if (!activeKeys.includes("order_status")) missingEssentials.push("حالة الطلب (مطلوبة لالتقاط الطلبات المؤكدة)");
+    if (!activeKeys.includes("supplier_status")) missingEssentials.push("حالة المورد (مطلوبة لمنع تكرار الإرسال للمورد)");
     if (missingEssentials.length > 0) {
-      list.push(`حقول أساسية غير موجودة في الجدول: ${missingEssentials.join("، ")}.`);
+      list.push(`حقول غير موجودة في الجدول: ${missingEssentials.join("، ")}.`);
     }
     return list;
   }, [columns]);
