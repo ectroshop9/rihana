@@ -165,6 +165,7 @@ async function sendOrderToGoogleSheet(
 
   const payload = {
     token,
+    order_id: order.id ? String(order.id) : "",
     order_number: order.order_number || "",
     customer_name: order.customer_name || "",
     phone: normalizePhone(order.phone || ""),
