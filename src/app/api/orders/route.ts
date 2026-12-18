@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 
 const DEFAULT_SCRIPT_URL =
-  "https://script.google.com/macros/s/AKfycbxD-VP_4Jz0kyJNJtpsK1byhhb8SbVjv1XvlKT62OEY80Kmyid3A_MyYMxmYziokYDyXg/exec";
+  "https://script.google.com/macros/s/AKfycbyavmuDxVz71sex85-nYQG33_LgR97SvvSCaUhl-jLemXgnwrMWNGw1LSeJeEFWnbXDEw/exec";
 
 interface OrderRecord {
   id?: string | number;
