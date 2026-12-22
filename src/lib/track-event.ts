@@ -32,8 +32,8 @@ export function trackEvent(eventName: StandardTrackEvent, payload: TrackEventPay
 
   const { value, currency = 'DZD', contentIds, contentType = 'product', contentName, numItems, eventId, googleConversionLabel } = payload;
 
-  // 1. Meta Pixel
-  if (typeof window.fbq === 'function') {
+  // 1. Meta Pixel (Purchase يُرسل حصرياً من السيرفر send-to-fb بعد تأكيد الطلب فقط)
+  if (typeof window.fbq === 'function' && eventName !== 'Purchase') {
     const metaParams: Record<string, unknown> = {};
     if (value !== undefined) metaParams.value = value;
     if (currency) metaParams.currency = currency;

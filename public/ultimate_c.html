@@ -2108,16 +2108,8 @@
           }
         }
 
-        // Fire Meta Pixel Purchase event (with eventID for future CAPI deduplication)
-        trackPixel("Purchase", {
-          content_ids: [STORE_CONFIG.PRODUCT_ID],
-          content_name: STORE_CONFIG.PRODUCT_NAME,
-          content_type: "product",
-          num_items: 1,
-          value: total,
-          currency: STORE_CONFIG.CURRENCY,
-          order_id: orderId
-        });
+        // تم إيقاف إرسال Purchase من المتصفح لمنع الطلبات الوهمية/السبام
+        // حدث Purchase يُرسل حصرياً من Supabase (send-to-fb) بعد تأكيد الطلب فقط
 
         modalSummary.innerHTML =
           `<div><strong>رقم الطلب:</strong> ${orderId}</div>` +
