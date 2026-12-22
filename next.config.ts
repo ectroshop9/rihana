@@ -37,6 +37,27 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  async rewrites() {
+    return [
+      {
+        source: "/serumvitac",
+        destination: "/serumvitac.html",
+      },
+      {
+        source: "/serum-vita-c",
+        destination: "/serumvitac.html",
+      },
+    ];
+  },
+  async redirects() {
+    return [
+      {
+        source: "/serumvitac.html",
+        destination: "/serumvitac",
+        permanent: true,
+      },
+    ];
+  },
   async headers() {
     return [
       {
