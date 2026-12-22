@@ -201,6 +201,36 @@ async function sendOrderToGoogleSheet(
   }
 }
 
+
+function extractFbTracking(
+  req: NextRequest,
+  body: Record<string, unknown>
+): { fbp: string | null; fbc: string | null } {
+  const cookieFbp = req.cookies.get("_fbp")?.value?.trim() || "";
+  const cookieFbc = req.cookies.get("_fbc")?.value?.trim() || "";
+
+  const bodyFbp = typeof body.fbp === "string" ? body.fbp.trim() : "";
+  const bodyFbc = typeof body.fbc === "string" ? body.fbc.trim() : "";
+
+  let refFbc = "";
+  if (!cookieFbc && !bodyFbc) {
+    const referer = req.headers.get("referer") || "";
+    try {
+      const fbclid = new URL(referer).searchParams.get("fbclid")?.trim() || "";
+      if (fbclid) {
+        refFbc = `fb.1.${Date.now()}.${fbclid}`;
+      }
+    } catch {
+      // تجاهل إذا كان referer غير صالح
+    }
+  }
+
+  return {
+    fbp: cookieFbp || bodyFbp || null,
+    fbc: cookieFbc || bodyFbc || refFbc || null,
+  };
+}
+
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
@@ -260,6 +290,7 @@ export async function POST(req: NextRequest) {
         discount: discount || 0,
         total,
         status: "pending",
+        ...extractFbTracking(req, body as Record<string, unknown>),
       })
       .select()
       .single();
