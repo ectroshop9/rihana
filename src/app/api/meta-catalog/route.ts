@@ -60,11 +60,9 @@ export async function GET() {
       continue;
     }
 
-    const stockValue = product.stock_quantity ?? product.stock ?? product.quantity;
-    const stock = stockValue === null || stockValue === undefined ? null : Number(stockValue);
-    const availability = stock !== null && Number.isFinite(stock) && stock <= 0
-      ? "out of stock"
-      : "in stock";
+    // The storefront treats every active product as orderable; its stock
+    // fields are not reliably synced, so do not hide active products here.
+    const availability = "in stock";
 
     lines.push([
       csvCell(product.sku || product.id),
