@@ -1125,3 +1125,37 @@ img {
   font-size: 1.1rem;
   font-weight: 800;
 }
+
+/* --- Mobile header & hero compact fix (phones only) --- */
+@media (max-width: 768px) {
+  .container { padding: 0 12px; }
+  .header-top { flex-wrap: wrap; gap: 8px; padding: 8px 0; }
+  .brand-logo { gap: 7px; }
+  .brand-logo svg { width: 32px; height: 32px; }
+  .brand-logo-title { font-size: 1.3rem; }
+  .brand-logo-sub { display: none; }
+  .brand-logo-ar { font-size: 0.72rem; }
+  .header-actions { gap: 2px; margin-inline-start: auto; }
+  .header-action-btn { padding: 4px 6px; font-size: 0.68rem; }
+  .header-action-btn svg { width: 18px; height: 18px; }
+  .search-bar { order: 3; flex: 1 1 100%; width: 100%; max-width: none; min-width: 0; }
+  .search-bar input { min-width: 0; padding: 9px 14px; font-size: 0.88rem; }
+  .search-bar button { flex-shrink: 0; padding: 9px 14px; }
+  .header-nav { padding: 6px 0; }
+  .nav-inner { flex-wrap: nowrap; overflow-x: auto; gap: 8px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .nav-inner::-webkit-scrollbar { display: none; }
+  .nav-links { flex-wrap: nowrap; gap: 4px; }
+  .nav-link { white-space: nowrap; padding: 5px 10px; font-size: 0.82rem; }
+  .cod-pill { white-space: nowrap; flex-shrink: 0; padding: 5px 12px; font-size: 0.8rem; }
+  .hero-section { padding: 12px 0 8px; }
+  .hero-card { min-height: 0; border-radius: 18px; }
+  .hero-content { padding: 22px 18px 10px; gap: 8px; }
+  .hero-title { font-size: 1.9rem; }
+  .hero-subtitle { font-size: 1rem; }
+  .hero-tagline { font-size: 0.82rem; line-height: 1.5; padding: 5px 12px; border-radius: 18px; max-width: 100%; }
+  .hero-features { flex-direction: row; flex-wrap: wrap; align-items: flex-start; gap: 8px; padding: 4px 18px 18px; }
+  .hero-feature-pill { font-size: 0.78rem; padding: 6px 12px; }
+  .chat-fab { width: 48px !important; height: 48px !important; bottom: 16px !important; left: 16px !important; font-size: 1.15rem !important; }
+  .chat-panel { width: calc(100vw - 32px) !important; left: 16px !important; bottom: 76px !important; }
+  .back-to-top { bottom: 76px; left: 18px; width: 40px; height: 40px; }
+}

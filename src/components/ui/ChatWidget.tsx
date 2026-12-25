@@ -166,10 +166,10 @@ export default function ChatWidget() {
 
   return (
     <>
-      <button type="button" onClick={() => setIsOpen((v) => !v)} style={{ position: "fixed", bottom: "24px", left: "24px", width: "60px", height: "60px", borderRadius: "50%", background: "linear-gradient(135deg, #4a1c2e, #2f101e)", color: "#f4d3b8", border: "2px solid #d9a07b", fontSize: "1.5rem", cursor: "pointer", zIndex: 90, boxShadow: "0 6px 20px rgba(0,0,0,0.3)" }}>💬</button>
+      <button type="button" className="chat-fab" aria-label="المحادثة" onClick={() => setIsOpen((v) => !v)} style={{ position: "fixed", bottom: "24px", left: "24px", width: "60px", height: "60px", borderRadius: "50%", background: "linear-gradient(135deg, #4a1c2e, #2f101e)", color: "#f4d3b8", border: "2px solid #d9a07b", fontSize: "1.5rem", cursor: "pointer", zIndex: 90, boxShadow: "0 6px 20px rgba(0,0,0,0.3)" }}>💬</button>
 
       {isOpen && (
-        <div style={{ position: "fixed", bottom: "96px", left: "24px", width: "350px", maxHeight: "550px", background: "#fffaf3", borderRadius: "20px", boxShadow: "0 10px 40px rgba(0,0,0,0.4)", display: "flex", flexDirection: "column", zIndex: 90, overflow: "hidden", border: "1px solid #d9a07b" }}>
+        <div className="chat-panel" style={{ position: "fixed", bottom: "96px", left: "24px", width: "350px", maxHeight: "550px", background: "#fffaf3", borderRadius: "20px", boxShadow: "0 10px 40px rgba(0,0,0,0.4)", display: "flex", flexDirection: "column", zIndex: 90, overflow: "hidden", border: "1px solid #d9a07b" }}>
 
           <div style={{ background: "#2f101e", color: "#f4d3b8", padding: "16px", fontWeight: 800, display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "2px solid #d9a07b" }}>
             <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
