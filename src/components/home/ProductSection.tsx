@@ -16,6 +16,7 @@ export default function ProductSection() {
   const [selectedCategory, setSelectedCategory] = useState<number | "all">("all");
   const [wishlistOnly, setWishlistOnly] = useState(false);
   const [search, setSearch] = useState("");
+  const [visibleCount, setVisibleCount] = useState(6);
 
   useEffect(() => {
     const fetchCategories = async () => {
@@ -36,6 +37,7 @@ export default function ProductSection() {
       if (!isNaN(catId)) {
         setSelectedCategory(catId);
         setWishlistOnly(false);
+        setVisibleCount(6);
       }
     };
     window.addEventListener("category-select", handler);
@@ -57,6 +59,20 @@ export default function ProductSection() {
       return true;
     });
   }, [products, selectedCategory, wishlistOnly, search, wishlist, categories]);
+
+  const isDefaultView = selectedCategory === "all" && !wishlistOnly && !search.trim();
+  const grouped = useMemo(() => {
+    if (!isDefaultView) return [];
+    const labels = categories.map((c) => c.label);
+    const extra = [...new Set(filtered.map((p) => p.categoryLabel).filter((l) => l && !labels.includes(l)))];
+    return [...labels, ...extra]
+      .map((label) => ({
+        label,
+        categoryId: categories.find((c) => c.label === label)?.id,
+        items: filtered.filter((p) => p.categoryLabel === label),
+      }))
+      .filter((g) => g.items.length > 0);
+  }, [isDefaultView, categories, filtered]);
 
   if (productsLoading) {
     return (
@@ -82,7 +98,7 @@ export default function ProductSection() {
             <button
               type="button"
               className={`filter-pill ${selectedCategory === "all" && !wishlistOnly ? "active" : ""}`}
-              onClick={() => { setSelectedCategory("all"); setWishlistOnly(false); }}
+              onClick={() => { setSelectedCategory("all"); setWishlistOnly(false); setVisibleCount(6); }}
             >
               الكل
             </button>
@@ -91,7 +107,7 @@ export default function ProductSection() {
                 key={c.id}
                 type="button"
                 className={`filter-pill ${selectedCategory === c.id && !wishlistOnly ? "active" : ""}`}
-                onClick={() => { setSelectedCategory(c.id); setWishlistOnly(false); }}
+                onClick={() => { setSelectedCategory(c.id); setWishlistOnly(false); setVisibleCount(6); }}
               >
                 {c.label}
               </button>
@@ -106,19 +122,47 @@ export default function ProductSection() {
           </div>
         </div>
 
-        <div className="products-grid">
-          {filtered.length === 0 ? (
-            <div className="empty-state">
-              <p style={{ fontWeight: 800, fontSize: "1.1rem", marginBottom: "8px" }}>لم يتم العثور على منتجات مطابقة</p>
-              <p style={{ fontSize: "0.9rem", marginBottom: "14px" }}>جربي تغيير كلمة البحث أو عرض جميع الأقسام.</p>
-              <button type="button" className="rose-pill-btn" style={{ padding: "8px 20px" }} onClick={() => { setSelectedCategory("all"); setWishlistOnly(false); setSearch(""); }}>
-                عرض كل المنتجات
-              </button>
+        {filtered.length === 0 ? (
+          <div className="empty-state">
+            <p style={{ fontWeight: 800, fontSize: "1.1rem", marginBottom: "8px" }}>لم يتم العثور على منتجات مطابقة</p>
+            <p style={{ fontSize: "0.9rem", marginBottom: "14px" }}>جربي تغيير كلمة البحث أو عرض جميع الأقسام.</p>
+            <button type="button" className="rose-pill-btn" style={{ padding: "8px 20px" }} onClick={() => { setSelectedCategory("all"); setWishlistOnly(false); setSearch(""); setVisibleCount(6); }}>
+              عرض كل المنتجات
+            </button>
+          </div>
+        ) : isDefaultView && grouped.length > 0 ? (
+          grouped.map((group) => (
+            <div key={group.label} className="category-block">
+              <div className="category-block-header">
+                <h3 className="category-block-title">{group.label}</h3>
+                {group.items.length > 6 && group.categoryId !== undefined && (
+                  <button type="button" className="rose-pill-btn category-view-all" onClick={() => { setSelectedCategory(group.categoryId as number); setVisibleCount(6); document.getElementById("catalog")?.scrollIntoView({ behavior: "smooth" }); }}>
+                    عرض الكل ({group.items.length})
+                  </button>
+                )}
+              </div>
+              <div className="products-grid">
+                {group.items.slice(0, 6).map((product) => <ProductCard key={product.id} product={product} />)}
+              </div>
             </div>
-          ) : (
-            filtered.map((product) => <ProductCard key={product.id} product={product} />)
-          )}
-        </div>
+          ))
+        ) : (
+          <>
+            <div className="products-grid">
+              {filtered.slice(0, visibleCount).map((product) => <ProductCard key={product.id} product={product} />)}
+            </div>
+            {filtered.length > visibleCount && (
+              <div className="show-more-row">
+                <button type="button" className="rose-pill-btn" style={{ padding: "10px 26px" }} onClick={() => setVisibleCount((v) => v + 12)}>
+                  عرض المزيد
+                </button>
+                <button type="button" className="rose-pill-btn" style={{ padding: "10px 26px" }} onClick={() => setVisibleCount(filtered.length)}>
+                  عرض الكل ({filtered.length})
+                </button>
+              </div>
+            )}
+          </>
+        )}
       </div>
     </section>
   );
