@@ -3,16 +3,8 @@
 import { useUI } from "@/context/UIContext";
 
 export default function Footer() {
-  const { openModal, showToast } = useUI();
+  const { openModal } = useUI();
 
-  const handleNewsletter = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const email = (e.currentTarget.elements.namedItem("email") as HTMLInputElement).value;
-    if (email) {
-      showToast("شكراً لاشتراكك! ستصلك أحدث العروض قريباً");
-      e.currentTarget.reset();
-    }
-  };
 
   return (
     <footer className="site-footer">
@@ -24,15 +16,6 @@ export default function Footer() {
             <p style={{ fontSize: "0.9rem", color: "#f3dfc5" }}>
               ريحانة للصحة والجمال — موزع معتمد لشركة Ultimate Health &amp; Beauty. وجهتك الأولى لمنتجات العناية الأصلية والتوصيل السريع لجميع ولايات الجزائر.
             </p>
-          </div>
-
-          <div>
-            <h3 className="footer-heading">تابعينا للاستفادة من آخر العروض</h3>
-            <p style={{ fontSize: "0.86rem", color: "#f3dfc5" }}>اشتركي في نشرتنا البريدية للحصول على تخفيضات حصرية.</p>
-            <form className="newsletter-form" onSubmit={handleNewsletter}>
-              <input type="email" name="email" required placeholder="أدخلي بريدك الإلكتروني" />
-              <button type="submit">إرسال</button>
-            </form>
             <div style={{ display: "flex", gap: "10px", marginTop: "14px" }}>
               <a
                 href="https://www.facebook.com/rihanabeauty.dz"
