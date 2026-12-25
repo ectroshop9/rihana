@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>نموذج التسجيل | ULTIMATE HEALTH &amp; BEAUTY</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23053d24'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-family='Arial' font-weight='900' font-size='36' fill='%23f4c84d'%3EU%3C/text%3E%3C/svg%3E" />
+  <meta name="description" content="سجّل معلوماتك في برنامج التوزيع والشراكة لمنتجات العناية والتجميل من ULTIMATE HEALTH &amp; BEAUTY مع توصيل إلى 58 ولاية." />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --green-deep: #053d24;
+      --green-mid: #085432;
+      --green-bright: #128540;
+      --gold: #d4a438;
+      --gold-bright: #f4c84d;
+      --gold-soft: #fae49a;
+      --text: #102a1d;
+      --muted: #3d5247;
+      --danger: #b91c1c;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Cairo', -apple-system, BlinkMacSystemFont, sans-serif;
+      color: var(--text);
+      background: #e8eeeb;
+      min-height: 100vh;
+      line-height: 1.5;
+      padding: 16px 10px 28px;
+    }
+
+    .poster {
+      max-width: 980px;
+      margin: 0 auto;
+      background: #ffffff;
+      border-radius: 26px;
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(5, 61, 36, 0.16);
+      position: relative;
+      border: 1px solid #d5e0d9;
+    }
+
+    /* Soft pharmacy backdrop */
+    .stage {
+      position: relative;
+      background:
+        radial-gradient(circle at 82% 18%, rgba(212, 164, 56, 0.11) 0%, transparent 40%),
+        radial-gradient(circle at 18% 25%, rgba(8, 84, 50, 0.08) 0%, transparent 42%),
+        linear-gradient(180deg, #fbfcfa 0%, #f1f5f2 100%);
+      padding: 20px 26px 26px;
+    }
+
+    /* Top Brand Row */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 18px;
+      position: relative;
+      z-index: 3;
+    }
+    .brand {
+      direction: ltr;
+      text-align: center;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      line-height: 1;
+    }
+    .brand-main {
+      font-size: 2rem;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      color: var(--green-deep);
+      position: relative;
+    }
+    .brand-main sup {
+      font-size: 0.72rem;
+      vertical-align: super;
+      margin-left: 1px;
+    }
+    .brand-sub {
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.18em;
+      color: var(--green-mid);
+      margin-top: 3px;
+    }
+    .brand-swoosh {
+      width: 150px;
+      height: 10px;
+      margin-top: 2px;
+    }
+    .slogan {
+      text-align: center;
+      color: var(--green-deep);
+      font-size: 1.08rem;
+      font-weight: 900;
+    }
+    .slogan-bar {
+      display: block;
+      height: 4px;
+      width: 140px;
+      margin: 4px auto 0;
+      border-radius: 99px;
+      background: linear-gradient(90deg, transparent 0%, var(--gold) 25%, var(--gold-bright) 75%, transparent 100%);
+    }
+
+    /* Split: Form on RIGHT (RTL 1st col), Man pointing RIGHT on LEFT (RTL 2nd col) */
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.18fr 0.82fr;
+      gap: 6px;
+      align-items: stretch;
+      position: relative;
+      z-index: 2;
+    }
+
+    .right-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      position: relative;
+      z-index: 3;
+    }
+
+    /* Dark Green Headline Box */
+    .headline-box {
+      background: linear-gradient(135deg, var(--green-mid) 0%, var(--green-deep) 100%);
+      border-radius: 24px;
+      padding: 16px 18px;
+      text-align: center;
+      box-shadow: 0 12px 28px rgba(5, 61, 36, 0.22);
+    }
+    .headline-box h1 {
+      font-size: 1.9rem;
+      font-weight: 900;
+      color: #ffffff;
+      line-height: 1.25;
+      margin-bottom: 4px;
+    }
+    .headline-box .hl-gold {
+      font-size: 1.12rem;
+      font-weight: 800;
+      color: #ffe44d;
+      line-height: 1.4;
+    }
+    .headline-box .hl-sub {
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: #eef7f1;
+    }
+
+    /* Gold-bordered Form Card */
+    .form-card {
+      background: #ffffff;
+      border: 3.5px solid var(--gold);
+      border-radius: 22px;
+      padding: 14px 16px 16px;
+      box-shadow: 0 14px 34px rgba(5, 61, 36, 0.14);
+    }
+    .form-head {
+      background: linear-gradient(135deg, var(--green-mid) 0%, var(--green-deep) 100%);
+      color: #fff;
+      border-radius: 14px;
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      font-size: 1.4rem;
+      font-weight: 900;
+      margin-bottom: 14px;
+    }
+    .form-group { margin-bottom: 10px; }
+    .input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .input-icon {
+      position: absolute;
+      right: 12px;
+      width: 20px;
+      height: 20px;
+      color: var(--green-deep);
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .form-control {
+      width: 100%;
+      padding: 11px 42px 11px 14px;
+      border: 1.5px solid #cbd5cf;
+      border-radius: 12px;
+      font-family: inherit;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--green-deep);
+      background: #f4f6f5;
+      outline: none;
+      transition: border-color 0.2s, background 0.2s, box-shadow 0.2s;
+    }
+    .form-control::placeholder { color: #5b6d63; font-weight: 600; }
+    .form-control:focus {
+      background: #ffffff;
+      border-color: var(--green-bright);
+      box-shadow: 0 0 0 3px rgba(18, 133, 64, 0.14);
+    }
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .field-error {
+      display: none;
+      color: var(--danger);
+      font-size: 0.75rem;
+      font-weight: 700;
+      margin-top: 2px;
+      padding-right: 4px;
+    }
+    .field-error.show { display: block; }
+
+    .submit-btn {
+      width: 100%;
+      margin-top: 6px;
+      padding: 13px 18px;
+      border: none;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #169447 0%, #07592a 100%);
+      color: #fff;
+      font-family: inherit;
+      font-size: 1.25rem;
+      font-weight: 900;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      box-shadow: 0 10px 22px rgba(7, 89, 42, 0.34);
+      transition: transform 0.15s ease;
+    }
+    .submit-btn:hover { transform: translateY(-1px); }
+    .submit-btn:disabled { opacity: 0.74; cursor: wait; transform: none; }
+
+    /* 4 Gold-ringed Feature Circles */
+    .features-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      padding-top: 4px;
+    }
+    .feat-item {
+      text-align: center;
+    }
+    .feat-circle {
+      width: 66px;
+      height: 66px;
+      margin: 0 auto 6px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 3px solid var(--gold);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--green-deep);
+      box-shadow: 0 6px 14px rgba(5, 61, 36, 0.09);
+    }
+    .feat-item span {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 900;
+      color: var(--green-deep);
+      line-height: 1.25;
+    }
+
+    /* Gold Brush Highlight Banner */
+    .gold-banner {
+      background: linear-gradient(95deg, #d8a52f 0%, #f5cf60 50%, #d8a52f 100%);
+      border-radius: 16px;
+      padding: 12px 18px;
+      text-align: center;
+      color: var(--green-deep);
+      box-shadow: 0 8px 18px rgba(212, 164, 56, 0.28);
+      border: 1px solid rgba(255, 255, 255, 0.6);
+    }
+    .gold-banner strong {
+      display: block;
+      font-size: 1.25rem;
+      font-weight: 900;
+      line-height: 1.25;
+    }
+    .gold-banner span {
+      display: block;
+      font-size: 0.9rem;
+      font-weight: 800;
+    }
+
+    /* Left Column: Crop empty right side of photo so his pointing hand sits right beside the form */
+    .person-col {
+      position: relative;
+      overflow: hidden;
+      border-radius: 22px;
+      min-height: 560px;
+      background: #f4f7f5;
+    }
+    .person-col img {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: cover;
+      object-position: center 22%;
+    }
+
+    /* Bottom Green Wave Footer */
+    .footer-wave {
+      position: relative;
+      background: linear-gradient(135deg, var(--green-deep) 0%, #074c2c 100%);
+      border-top: 5px solid var(--gold);
+      color: #fff;
+      padding: 18px 24px 20px;
+    }
+    .footer-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .footer-items {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+    .f-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.88rem;
+      font-weight: 800;
+    }
+    .f-divider {
+      width: 1px;
+      height: 28px;
+      background: rgba(255, 255, 255, 0.25);
+    }
+    .gold-seal {
+      width: 96px;
+      height: 96px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #fae596 0%, #e1b23f 55%, #b8841e 100%);
+      border: 4px solid #fff3c4;
+      color: #1c1910;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.28);
+      direction: ltr;
+      flex-shrink: 0;
+    }
+    .gold-seal .seal-brand {
+      font-size: 0.82rem;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      line-height: 1.05;
+    }
+    .gold-seal .seal-sub {
+      font-size: 0.44rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      margin-top: 2px;
+    }
+    .gold-seal .seal-stars {
+      font-size: 0.65rem;
+      margin-top: 2px;
+      letter-spacing: 2px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: var(--green-deep);
+      color: #fff;
+      padding: 10px 20px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      opacity: 0;
+      transition: all 0.25s ease;
+      z-index: 999;
+    }
+    .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+
+    @media (max-width: 560px) {
+      .stage { padding: 16px 14px 20px; }
+      .topbar { flex-direction: column; gap: 6px; margin-bottom: 14px; }
+      .hero-grid { grid-template-columns: 1fr; }
+      .person-col { order: -1; min-height: 360px; max-height: 440px; }
+      .person-col img { width: 100%; height: 100%; object-fit: cover; object-position: center 22%; }
+      .headline-box h1 { font-size: 1.55rem; }
+      .row-2 { grid-template-columns: 1fr; gap: 0; }
+      .features-row { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+      .footer-inner { justify-content: center; text-align: center; }
+      .footer-items { justify-content: center; gap: 12px; }
+      .f-divider { display: none; }
+    }
+  </style>
+  <!-- Meta Pixel -->
+  <script>
+    !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
+    fbq('init','491459063226086');
+    fbq('track','PageView');
+  </script>
+</head>
+<body>
+  <div class="poster">
+    <div class="stage">
+      <!-- Top Brand Row -->
+      <header class="topbar">
+        <div class="brand">
+          <div class="brand-main">ULTIMATE<sup>®</sup></div>
+          <div class="brand-sub">HEALTH &amp; BEAUTY</div>
+          <svg class="brand-swoosh" viewBox="0 0 180 12" fill="none" aria-hidden="true">
+            <path d="M4 9C52 1.5 128 1.5 176 9" stroke="#d4a438" stroke-width="3.2" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="slogan">
+          منتجات عناية وتجميل · جودة وموثوقية
+          <span class="slogan-bar"></span>
+        </div>
+      </header>
+
+      <!-- Main Split: Form RIGHT / Man pointing RIGHT on LEFT -->
+      <main class="hero-grid">
+        <section class="right-panel">
+          <div class="headline-box">
+            <h1>انضم إلى شبكتنا الآن</h1>
+            <div class="hl-gold">في برنامج التوزيع والشراكة</div>
+            <div class="hl-sub">لمنتجات العناية والتجميل</div>
+          </div>
+
+          <div class="form-card">
+            <div class="form-head">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M15 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4Zm0-6a2 2 0 1 1-2 2 2 2 0 0 1 2-2ZM9 14c-3.3 0-6 1.8-6 4v2h12v-2c0-2.2-2.7-4-6-4Zm11-2V9h-2v3h-3v2h3v3h2v-3h3v-2Z"/>
+              </svg>
+              <span>نموذج التسجيل</span>
+            </div>
+
+            <form id="leadForm" novalidate>
+              <!-- Honeypot anti-spam -->
+              <div style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden;" aria-hidden="true">
+                <label for="website">Website</label>
+                <input type="text" id="website" name="website" tabindex="-1" autocomplete="off" />
+              </div>
+              <div class="form-group">
+                <div class="input-wrap">
+                  <span class="input-icon">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 12a5 5 0 1 0-5-5 5 5 0 0 0 5 5Zm0 2c-4.4 0-8 2.2-8 5v1h16v-1c0-2.8-3.6-5-8-5Z"/></svg>
+                  </span>
+                  <input type="text" id="fullName" maxlength="120" class="form-control" placeholder="الاسم الكامل" required />
+                </div>
+                <div class="field-error" id="errName">الرجاء إدخال الاسم الكامل</div>
+              </div>
+
+              <div class="form-group">
+                <div class="input-wrap">
+                  <span class="input-icon">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1 11.4 11.4 0 0 0 .57 3.6 1 1 0 0 1-.25 1Z"/></svg>
+                  </span>
+                  <input type="tel" id="phone" class="form-control" placeholder="رقم الهاتف — مثال: 0550123456" required />
+                </div>
+                <div class="field-error" id="errPhone">الرجاء إدخال رقم هاتف جزائري صحيح (10 أرقام)</div>
+              </div>
+
+              <div class="row-2">
+                <div class="form-group">
+                  <div class="input-wrap">
+                    <span class="input-icon">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 14.5 9 2.5 2.5 0 0 1 12 11.5Z"/></svg>
+                    </span>
+                    <select id="wilaya" class="form-control" required>
+                      <option value="">الولاية</option>
+                    </select>
+                  </div>
+                  <div class="field-error" id="errWilaya">اختر الولاية</div>
+                </div>
+
+                <div class="form-group">
+                  <div class="input-wrap">
+                    <span class="input-icon">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 14.5 9 2.5 2.5 0 0 1 12 11.5Z"/></svg>
+                    </span>
+                    <select id="commune" class="form-control" required>
+                      <option value="">البلدية</option>
+                    </select>
+                  </div>
+                  <div class="field-error" id="errCommune">اختر البلدية</div>
+              <div class="form-group" id="communeOtherWrap" style="display:none;">
+                <div class="input-wrap">
+                  <input type="text" id="communeOther" maxlength="100" class="form-control" placeholder="اكتب اسم البلدية" style="padding-right:16px;" />
+                </div>
+              </div>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <div class="input-wrap">
+                  <span class="input-icon">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 3 10h2v10h5v-6h4v6h5V10h2Z"/></svg>
+                  </span>
+                  <input type="text" id="address" maxlength="250" class="form-control" placeholder="العنوان (اختياري)" />
+                </div>
+              </div>
+
+              <button type="submit" class="submit-btn" id="submitBtn">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M2 21 23 12 2 3v7l15 2-15 2Z"/>
+                </svg>
+                <span>سجّل الآن</span>
+              </button>
+            </form>
+            <p style="font-size:.78rem;line-height:1.7;color:#5b6d63;text-align:center;margin-top:10px">
+              بالتسجيل، توافق على أن يتواصل معك فريق <strong>ريحانة للصحة والجمال</strong>، شريك/موزّع معتمد لشركة Ultimate Health &amp; Beauty، لشرح البرنامج وتأكيد بياناتك. تُستخدم بياناتك لهذا الغرض فقط.
+              <a href="https://www.rihana-beauty.store/privacy-policy" target="_blank" rel="noopener" style="color:#053d24;font-weight:700">سياسة الخصوصية</a> ·
+              <a href="https://www.facebook.com/rihanabeauty.dz" target="_blank" rel="noopener" style="color:#053d24;font-weight:700">فيسبوك</a> ·
+              <a href="https://www.instagram.com/riha.nabio/" target="_blank" rel="noopener" style="color:#053d24;font-weight:700">إنستغرام</a>
+            </p>
+
+          </div>
+
+          <!-- 4 Meta-Compliant Icon Circles -->
+          <div class="features-row">
+            <div class="feat-item">
+              <div class="feat-circle">
+                <svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor"><path d="M9 2h6v2h-1v2l2 3v11a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V9l2-3V4H9Z"/></svg>
+              </div>
+              <span>منتجات<br>عالية الجودة</span>
+            </div>
+            <div class="feat-item">
+              <div class="feat-circle">
+                <svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3a9 9 0 0 0-9 9v5a3 3 0 0 0 3 3h2v-7H5v-1a7 7 0 0 1 14 0v1h-3v7h2a3 3 0 0 0 3-3v-5a9 9 0 0 0-9-9Z"/></svg>
+              </div>
+              <span>دعم<br>ومرافقة</span>
+            </div>
+            <div class="feat-item">
+              <div class="feat-circle">
+                <svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 1 9l11 6 9-4.91V17h2V9ZM5 13.18v4L12 21l7-3.82v-4L12 17Z"/></svg>
+              </div>
+              <span>تكوين<br>ومعلومات</span>
+            </div>
+            <div class="feat-item">
+              <div class="feat-circle">
+                <svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor"><path d="M4 17h3v4H4Zm6-5h3v9h-3Zm6-5h3v14h-3ZM19 3l-5 5-3-3-6 6 1.4 1.4L11 7.8l3 3L20.4 4.4Z"/></svg>
+              </div>
+              <span>خطة توزيع<br>واضحة</span>
+            </div>
+          </div>
+
+          <!-- Meta-Compliant Gold Banner -->
+          <div class="gold-banner">
+            <strong>تواصل معنا للحصول على التفاصيل</strong>
+            <span>سجّل بياناتك وسيرد عليك فريقنا لشرح نظام الشراكة والمنتجات</span>
+          </div>
+        </section>
+
+        <!-- Left Column: Person pointing RIGHT toward the form -->
+        <aside class="person-col">
+          <img src="./images/ultimate-woman-right.jpeg" alt="ممثلة ULTIMATE HEALTH &amp; BEAUTY أمام رياض الفتح تشير إلى نموذج التسجيل" />
+        </aside>
+      </main>
+    </div>
+
+    <!-- Bottom Green & Gold Footer -->
+    <footer class="footer-wave">
+      <div class="footer-inner">
+        <div class="footer-items">
+          <div class="f-item">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="m12 2 8 3v6c0 5-3.4 9.7-8 11-4.6-1.3-8-6-8-11V5l8-3Zm-1.2 13.4 5.6-5.6-1.4-1.4-4.2 4.2-2-2-1.4 1.4 3.4 3.4Z"/></svg>
+            <span>علامة موثوقة</span>
+          </div>
+          <div class="f-divider"></div>
+          <div class="f-item">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M3 6h11v9H3V6Zm12 3h3l3 3v3h-6V9ZM7 17a2 2 0 1 1 0 4 2 2 0 0 1 0-4Zm10 0a2 2 0 1 1 0 4 2 2 0 0 1 0-4Z"/></svg>
+            <span>توصيل إلى 58 ولاية</span>
+          </div>
+          <div class="f-divider"></div>
+          <div class="f-item">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M12 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4Zm-7 8v-1c0-2.8 3.6-4.5 7-4.5s7 1.7 7 4.5v1H5Z"/></svg>
+            <span>شراكة واضحة وشفافة</span>
+          </div>
+        </div>
+
+        <div class="gold-seal" aria-hidden="true">
+          <div class="seal-brand">ULTIMATE</div>
+          <div class="seal-sub">HEALTH &amp; BEAUTY</div>
+          <div class="seal-stars">★★★</div>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (function () {
+      const CONFIG = {
+        LEAD_TYPE: "GENERAL",
+        API_URL: "/api/leads",
+        THANK_YOU_URL: "/thank-you.html",
+        LOCATIONS_URLS: [
+          "/data/algeria_wilayas_dairas_communes.json",
+          "./data/algeria_wilayas_dairas_communes.json",
+          "https://raw.githubusercontent.com/alaeddine3006/Algeria-Cities/main/data/json/algeria_wilayas_dairas_communes.json"
+        ]
+      };
+
+      const FALLBACK_WILAYAS = [
+        { code: "01", name: "أدرار", communes: ["أدرار", "تيميمون", "رقان", "أولف", "زاوية كنتة"] },
+        { code: "02", name: "الشلف", communes: ["الشلف", "تنس", "بوقادير", "وادي الفضة", "أبو الحسن"] },
+        { code: "03", name: "الأغواط", communes: ["الأغواط", "أفلو", "عين ماضي", "قصر الحيران", "حاسي الرمل"] },
+        { code: "04", name: "أم البواقي", communes: ["أم البواقي", "عين البيضاء", "عين مليلة", "مسكيانة"] },
+        { code: "05", name: "باتنة", communes: ["باتنة", "بريكة", "عين التوتة", "أريس", "مروانة", "تازولت"] },
+        { code: "06", name: "بجاية", communes: ["بجاية", "أقبو", "أميزور", "خراطة", "القصر", "سيدي عيش"] },
+        { code: "07", name: "بسكرة", communes: ["بسكرة", "طولقة", "سيدي عقبة", "أورلال", "القنطرة"] },
+        { code: "08", name: "بشار", communes: ["بشار", "العبادلة", "القنادسة", "تاغيت"] },
+        { code: "09", name: "البليدة", communes: ["البليدة", "بوفاريك", "الأربعاء", "موزاية", "أولاد يعيش", "بوعينان"] },
+        { code: "10", name: "البويرة", communes: ["البويرة", "الأخضرية", "سور الغزلان", "عين بسام", "مشدالة"] },
+        { code: "11", name: "تمنراست", communes: ["تمنراست", "تاظروك", "أبالسة", "إين أمقل", "إدلس"] },
+        { code: "12", name: "تبسة", communes: ["تبسة", "بئر العاتر", "الشريعة", "الونزة", "العوينات"] },
+        { code: "13", name: "تلمسان", communes: ["تلمسان", "مغنية", "الغزوات", "منصورة", "شتوان", "الرمشي"] },
+        { code: "14", name: "تيارت", communes: ["تيارت", "فرندة", "قصر الشلالة", "السوقر", "مهدية"] },
+        { code: "15", name: "تيزي وزو", communes: ["تيزي وزو", "عزازقة", "ذراع الميزان", "الأربعاء ناث إيراثن", "تيقزيرت"] },
+        { code: "16", name: "الجزائر", communes: ["الجزائر الوسطى", "باب الزوار", "حيدرة", "الأبيار", "الشراقة", "درارية", "الرويبة", "بئر مراد رايس", "حسين داي"] },
+        { code: "17", name: "الجلفة", communes: ["الجلفة", "عين وسارة", "مسعد", "حاسي بحبح", "الشارف"] },
+        { code: "18", name: "جيجل", communes: ["جيجل", "الطاهير", "الميلية", "العوانة", "زيامة منصورية"] },
+        { code: "19", name: "سطيف", communes: ["سطيف", "العلمة", "عين ولمان", "عين أزال", "بوقاعة", "عين الكبيرة"] },
+        { code: "20", name: "سعيدة", communes: ["سعيدة", "عين الحجر", "أولاد إبراهيم", "يوب"] },
+        { code: "21", name: "سكيكدة", communes: ["سكيكدة", "القل", "عزابة", "تمالوس", "الحروش"] },
+        { code: "22", name: "سيدي بلعباس", communes: ["سيدي بلعباس", "تلاغ", "سفيزف", "بن باديس"] },
+        { code: "23", name: "عنابة", communes: ["عنابة", "البوني", "الحجار", "برحال", "سرايدي"] },
+        { code: "24", name: "قالمة", communes: ["قالمة", "وادي الزناتي", "بوشقوف", "هيليوبوليس"] },
+        { code: "25", name: "قسنطينة", communes: ["قسنطينة", "الخروب", "علي منجلي", "حامة بوزيان", "ديدوش مراد", "عين سمارة"] },
+        { code: "26", name: "المدية", communes: ["المدية", "البرواقية", "قصر البخاري", "تابلاط", "بني سليمان"] },
+        { code: "27", name: "مستغانم", communes: ["مستغانم", "عين تادلس", "سيدي علي", "مازغران", "حاسي ماماش"] },
+        { code: "28", name: "المسيلة", communes: ["المسيلة", "بوسعادة", "سيدي عيسى", "مقرة", "حمام الضلعة"] },
+        { code: "29", name: "معسكر", communes: ["معسكر", "سيق", "تيغنيف", "غريس", "المحمدية"] },
+        { code: "30", name: "ورقلة", communes: ["ورقلة", "حاسي مسعود", "الرويسات", "عين البيضاء"] },
+        { code: "31", name: "وهران", communes: ["وهران", "بئر الجير", "السانيا", "أرزيو", "عين الترك", "قديل"] },
+        { code: "32", name: "البيض", communes: ["البيض", "بوقطب", "الأبيض سيدي الشيخ", "بريزينة"] },
+        { code: "33", name: "إليزي", communes: ["إليزي", "عين أمناس", "الدبداب"] },
+        { code: "34", name: "برج بوعريريج", communes: ["برج بوعريريج", "رأس الوادي", "المنصورة", "مجانة"] },
+        { code: "35", name: "بومرداس", communes: ["بومرداس", "برج منايل", "خميس الخشنة", "دلس", "الثنية", "بودواو"] },
+        { code: "36", name: "الطارف", communes: ["الطارف", "القالة", "الذرعان", "بن مهيدي"] },
+        { code: "37", name: "تندوف", communes: ["تندوف", "أم العسل"] },
+        { code: "38", name: "تيسمسيلت", communes: ["تيسمسيلت", "ثنية الحد", "برج بونعامة", "لرجام"] },
+        { code: "39", name: "الوادي", communes: ["الوادي", "قمار", "الرباح", "الدبيلة", "حاسي خليفة"] },
+        { code: "40", name: "خنشلة", communes: ["خنشلة", "قايس", "ششار", "بابار", "أولاد رشاش"] },
+        { code: "41", name: "سوق أهراس", communes: ["سوق أهراس", "سدراتة", "مداوروش", "تاورة"] },
+        { code: "42", name: "تيبازة", communes: ["تيبازة", "القليعة", "شرشال", "بوسماعيل", "حجوط", "فوكة"] },
+        { code: "43", name: "ميلة", communes: ["ميلة", "شلغوم العيد", "فرجيوة", "تاجنانت", "وادي العثمانية"] },
+        { code: "44", name: "عين الدفلى", communes: ["عين الدفلى", "خميس مليانة", "مليانة", "العطاف", "جندل"] },
+        { code: "45", name: "النعامة", communes: ["النعامة", "مشرية", "عين الصفراء", "مكمن بن عمار"] },
+        { code: "46", name: "عين تموشنت", communes: ["عين تموشنت", "بني صاف", "حمام بوحجر", "العامرية"] },
+        { code: "47", name: "غرداية", communes: ["غرداية", "القرارة", "بريان", "متليلي", "ضاية بن ضحوة"] },
+        { code: "48", name: "غليزان", communes: ["غليزان", "وادي ارهيو", "مازونة", "عمي موسى", "يلل"] },
+        { code: "49", name: "تيميمون", communes: ["تيميمون", "شروين", "أوقروت"] },
+        { code: "50", name: "برج باجي مختار", communes: ["برج باجي مختار", "تيمياوين"] },
+        { code: "51", name: "أولاد جلال", communes: ["أولاد جلال", "سيدي خالد", "الدوسن"] },
+        { code: "52", name: "بني عباس", communes: ["بني عباس", "إيقلي", "الوطاء"] },
+        { code: "53", name: "عين صالح", communes: ["عين صالح", "إين غار", "فقارة الزوى"] },
+        { code: "54", name: "عين قزام", communes: ["عين قزام", "تين زواتين"] },
+        { code: "55", name: "تقرت", communes: ["تقرت", "تماسين", "المقارين", "الحجيرة"] },
+        { code: "56", name: "جانت", communes: ["جانت", "برج الحواس"] },
+        { code: "57", name: "المغير", communes: ["المغير", "جامعة", "سيدي خليل"] },
+        { code: "58", name: "المنيعة", communes: ["المنيعة", "حاسي الفحل", "حاسي القارة"] }
+      ];
+
+      let WILAYAS = FALLBACK_WILAYAS;
+
+      function toAsciiDigits(raw) {
+        return String(raw || "").replace(/[٠-٩]/g, (d) =>
+          String("٠١٢٣٤٥٦٧٨٩".indexOf(d))
+        );
+      }
+
+      function normalizePhone(raw) {
+        let s = toAsciiDigits(raw)
+          .trim()
+          .replace(/^'+/g, "")
+          .replace(/[\s\-().]/g, "");
+        if (s.startsWith("+213")) s = "0" + s.slice(4);
+        else if (s.startsWith("00213")) s = "0" + s.slice(5);
+        else if (s.startsWith("213") && s.length === 12) s = "0" + s.slice(3);
+        s = s.replace(/[^\d]/g, "");
+        if (/^[567]\d{8}$/.test(s)) s = "0" + s;
+        return s;
+      }
+
+      function cleanArabicName(raw, id) {
+        let s = String(raw || "")
+          .replace(/\u0640/g, "")
+          .replace(/\s+\)/g, ")")
+          .trim();
+        // Fix known README artifact (unclosed parenthesis in commune id 862)
+        if (Number(id) === 862 && s.includes("(") && !s.includes(")")) {
+          s = s + ")";
+        }
+        return s;
+      }
+
+      function getCookie(name) {
+        const match = document.cookie.match(new RegExp("(?:^|; )" + name + "=([^;]*)"));
+        return match ? decodeURIComponent(match[1]) : "";
+      }
+
+      function getTrackingParams() {
+        const sp = new URLSearchParams(window.location.search);
+        const fbclid = (sp.get("fbclid") || "").trim();
+        const fbp = getCookie("_fbp");
+        let fbc = getCookie("_fbc");
+        if (!fbc && fbclid) {
+          fbc = "fb.1." + Date.now() + "." + fbclid;
+        }
+        return {
+          utm_source: (sp.get("utm_source") || "").trim(),
+          utm_medium: (sp.get("utm_medium") || "").trim(),
+          utm_campaign: (sp.get("utm_campaign") || "").trim(),
+          utm_content: (sp.get("utm_content") || "").trim(),
+          utm_term: (sp.get("utm_term") || "").trim(),
+          fbclid,
+          fbp,
+          fbc
+        };
+      }
+
+      function normalizeDataset(raw) {
+        if (!raw || !Array.isArray(raw.wilayas) || !Array.isArray(raw.dairas) || !Array.isArray(raw.communes)) {
+          return null;
+        }
+        const dairaToWilaya = new Map();
+        raw.dairas.forEach((d) => dairaToWilaya.set(d.id, d.id_wilaya));
+
+        const grouped = new Map();
+        raw.wilayas.forEach((w) => {
+          const code = String(w.id).padStart(2, "0");
+          const name = cleanArabicName(w.nom_ar || w.nom_fr, 0);
+          grouped.set(w.id, { code, name, communesSet: new Set() });
+        });
+
+        raw.communes.forEach((c) => {
+          const wId = dairaToWilaya.get(c.id_daira);
+          const entry = grouped.get(wId);
+          if (!entry) return;
+          const cname = cleanArabicName(c.nom_ar || c.nom_fr, c.id);
+          if (cname) entry.communesSet.add(cname);
+        });
+
+        return Array.from(grouped.entries())
+          .sort((a, b) => a[0] - b[0])
+          .map(([, entry]) => ({
+            code: entry.code,
+            name: entry.name,
+            communes: Array.from(entry.communesSet).sort((a, b) => a.localeCompare(b, "ar"))
+          }));
+      }
+
+      const wilayaEl = document.getElementById("wilaya");
+      const communeEl = document.getElementById("commune");
+      const communeOtherWrap = document.getElementById("communeOtherWrap");
+      const communeOtherEl = document.getElementById("communeOther");
+      const form = document.getElementById("leadForm");
+      const submitBtn = document.getElementById("submitBtn");
+      const toast = document.getElementById("toast");
+
+      function renderWilayas() {
+        const prev = wilayaEl.value;
+        wilayaEl.innerHTML = '<option value="">الولاية</option>';
+        WILAYAS.forEach((w) => {
+          const opt = document.createElement("option");
+          opt.value = w.code;
+          opt.textContent = w.code + " - " + w.name;
+          wilayaEl.appendChild(opt);
+        });
+        if (prev && WILAYAS.some((w) => w.code === prev)) {
+          wilayaEl.value = prev;
+        }
+      }
+
+      function renderCommunes() {
+        const selected = WILAYAS.find((w) => w.code === wilayaEl.value);
+        communeEl.innerHTML = '<option value="">البلدية</option>';
+        if (selected) {
+          selected.communes.forEach((c) => {
+            const opt = document.createElement("option");
+            opt.value = c;
+            opt.textContent = c;
+            communeEl.appendChild(opt);
+          });
+          const otherOpt = document.createElement("option");
+          otherOpt.value = "__OTHER__";
+          otherOpt.textContent = "أخرى (اكتب اسم البلدية)";
+          communeEl.appendChild(otherOpt);
+        }
+        communeOtherWrap.style.display = "none";
+        communeOtherEl.value = "";
+      }
+
+      async function loadFullDataset() {
+        for (const url of CONFIG.LOCATIONS_URLS) {
+          try {
+            const res = await fetch(url, { cache: "force-cache" });
+            if (!res.ok) continue;
+            const json = await res.json();
+            const parsed = normalizeDataset(json);
+            if (parsed && parsed.length >= 58) {
+              WILAYAS = parsed;
+              renderWilayas();
+              if (wilayaEl.value) renderCommunes();
+              return;
+            }
+          } catch (_) {
+            // Try next source
+          }
+        }
+      }
+
+      renderWilayas();
+      loadFullDataset();
+
+      wilayaEl.addEventListener("change", () => {
+        renderCommunes();
+        clearError("errWilaya");
+      });
+
+      communeEl.addEventListener("change", () => {
+        if (communeEl.value === "__OTHER__") {
+          communeOtherWrap.style.display = "block";
+          communeOtherEl.focus();
+        } else {
+          communeOtherWrap.style.display = "none";
+          communeOtherEl.value = "";
+        }
+        clearError("errCommune");
+      });
+
+      communeOtherEl.addEventListener("input", () => clearError("errCommune"));
+      document.getElementById("fullName").addEventListener("input", () => clearError("errName"));
+      document.getElementById("phone").addEventListener("input", () => clearError("errPhone"));
+
+      function showError(id) { document.getElementById(id).classList.add("show"); }
+      function clearError(id) { document.getElementById(id).classList.remove("show"); }
+      function showToast(msg) {
+        toast.textContent = msg;
+        toast.classList.add("show");
+        setTimeout(() => toast.classList.remove("show"), 3200);
+      }
+
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const fullName = document.getElementById("fullName").value.trim();
+        const phone = normalizePhone(document.getElementById("phone").value);
+        const wilayaObj = WILAYAS.find((w) => w.code === wilayaEl.value);
+        const commune = communeEl.value === "__OTHER__"
+          ? communeOtherEl.value.trim()
+          : communeEl.value.trim();
+        const address = document.getElementById("address").value.trim();
+        const website = (document.getElementById("website")?.value || "").trim();
+
+        let valid = true;
+        if (fullName.length < 3) { showError("errName"); valid = false; }
+        if (!/^0[567]\d{8}$/.test(phone)) { showError("errPhone"); valid = false; }
+        if (!wilayaObj) { showError("errWilaya"); valid = false; }
+        if (!commune) { showError("errCommune"); valid = false; }
+        if (!valid) return;
+
+        submitBtn.disabled = true;
+        const originalHTML = submitBtn.innerHTML;
+        submitBtn.textContent = "جاري حفظ تسجيلك...";
+
+        try {
+          const tracking = getTrackingParams();
+          const res = await fetch(CONFIG.API_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              lead_type: CONFIG.LEAD_TYPE,
+              full_name: fullName,
+              phone,
+              wilaya: wilayaObj.name,
+              commune,
+              address,
+              website,
+              ...tracking
+            })
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok || !data.success) {
+            showToast(data.error || "تعذّر حفظ التسجيل، حاول مرة أخرى");
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = originalHTML;
+            return;
+          }
+          const qs = new URLSearchParams({
+            type: "general",
+            id: String(data.id || "")
+          });
+          window.location.href = CONFIG.THANK_YOU_URL + "?" + qs.toString();
+        } catch (_) {
+          showToast("تعذّر الاتصال بالخادم، تحقق من الإنترنت وحاول مجدداً");
+          submitBtn.disabled = false;
+          submitBtn.innerHTML = originalHTML;
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
