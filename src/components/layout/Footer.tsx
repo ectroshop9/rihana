@@ -37,6 +37,16 @@ export default function Footer() {
               >
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.2" cy="6.8" r="1" fill="currentColor" stroke="none" /></svg>
               </a>
+              <a
+                href="https://www.tiktok.com/@rihanapub"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="تيك توك ريحانة"
+                title="تيك توك ريحانة"
+                style={{ width: "40px", height: "40px", borderRadius: "50%", display: "inline-flex", alignItems: "center", justifyContent: "center", background: "#000", color: "#fff", textDecoration: "none", border: "1px solid rgba(255,255,255,0.35)" }}
+              >
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.6 3c.4 2 1.8 3.5 3.9 3.7v3c-1.5 0-2.9-.5-3.9-1.3v6.4c0 3.4-2.5 5.7-5.8 5.7A5.6 5.6 0 0 1 5 15a5.6 5.6 0 0 1 5.8-5.6c.3 0 .7 0 1 .1v3.2a2.6 2.6 0 0 0-1-.2 2.5 2.5 0 0 0-2.6 2.5 2.5 2.5 0 0 0 2.6 2.5c1.5 0 2.6-1.1 2.6-2.8V3h3.2Z" /></svg>
+              </a>
             </div>
           </div>
 
