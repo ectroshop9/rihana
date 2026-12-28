@@ -7,6 +7,10 @@ import { useCart } from "@/context/CartContext";
 import { useUI } from "@/context/UIContext";
 import { getCurrentUser, AuthUser } from "@/lib/auth";
 import { trackEvent } from "@/lib/track-event";
+import deliveryData from "@/data/delivery-company.json";
+
+interface WilayaCarriers { code: number; carriers: string[]; }
+const WILAYA_CARRIERS = (deliveryData as { wilayas: WilayaCarriers[] }).wilayas;
 
 interface Product {
   id: string;
@@ -48,6 +52,7 @@ export default function ProductPage() {
   const [selectedCommune, setSelectedCommune] = useState<number | null>(null);
   const [addressDetails, setAddressDetails] = useState("");
   const [deliveryType, setDeliveryType] = useState("home");
+  const [carrier, setCarrier] = useState<string>("DHD");
   const [shippingData, setShippingData] = useState<ShippingInfo | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -130,6 +135,8 @@ export default function ProductPage() {
     const wilayaId = value ? Number(value) : null;
     setSelectedWilaya(wilayaId);
     setSelectedCommune(null);
+    const carriers = WILAYA_CARRIERS.find((w) => w.code === wilayaId)?.carriers;
+    if (carriers?.length) setCarrier((prev) => (carriers.includes(prev) ? prev : carriers[0]));
     if (!wilayaId) {
       setCommunes([]);
       setShippingData(null);
@@ -170,9 +177,9 @@ export default function ProductPage() {
         phone: phone,
         shipping_method_id: shippingData.id,
         wilaya_name: wilayaObj?.wilaya_name_arabic || "",
-        company_name: "DHD",
+        company_name: carrier,
         delivery_type: deliveryType,
-        address: `${communeObj?.commune_name_arabic} - ${addressDetails}`,
+        address: `${communeObj?.commune_name_arabic} - ${addressDetails} - شركة التوصيل: ${carrier}`,
         subtotal: product.price,
         shipping_fee: shippingData.fee,
         discount: 0,
@@ -287,6 +294,15 @@ export default function ProductPage() {
                   <select value={deliveryType} onChange={(e) => setDeliveryType(e.target.value)} required style={{ width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid #ddd" }}>
                     <option value="home">توصيل للمنزل</option>
                     <option value="office">توصيل للمكتب</option>
+                  </select>
+                </div>
+
+                <div className="form-group" style={{ marginBottom: "15px" }}>
+                  <label htmlFor="prodCarrier" style={{ fontSize: "0.9rem", fontWeight: 700, marginBottom: "6px", display: "block" }}>شركة التوصيل *</label>
+                  <select id="prodCarrier" value={carrier} onChange={(e) => setCarrier(e.target.value)} required style={{ width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid #ddd" }}>
+                    {(WILAYA_CARRIERS.find((w) => w.code === selectedWilaya)?.carriers || ["DHD", "Anderson", "ZR Express"]).map((c) => (
+                      <option key={c} value={c}>{c}</option>
+                    ))}
                   </select>
                 </div>
 
