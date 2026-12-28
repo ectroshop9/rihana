@@ -27,7 +27,7 @@ export default function TrustBar() {
           <circle cx="18.5" cy="18.5" r="2.5"></circle>
         </svg>
       ),
-      text: "الدفع عند الاستلام لـ 58 ولاية",
+      text: "الدفع عند الاستلام لـ 57 ولاية",
     },
     {
       icon: (

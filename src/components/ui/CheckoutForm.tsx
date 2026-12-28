@@ -3,12 +3,12 @@
 import { useState, useEffect, useCallback } from "react";
 import { useCart } from "@/context/CartContext";
 import { useUI } from "@/context/UIContext";
-import { supabase } from "@/lib/supabase";
+import deliveryData from "@/data/delivery-company.json";
 import { getCurrentUser, AuthUser } from "@/lib/auth";
 import { trackEvent } from "@/lib/track-event";
 
-interface Wilaya { wilaya_id: number; wilaya_name_arabic: string; }
-interface Commune { commune_id: number; commune_name_arabic: string; }
+interface WilayaData { code: number; name_ar: string; home_fee: number; office_fee: number | null; communes: string[]; stopdesk: string[]; carriers: string[]; }
+const WILAYAS = (deliveryData as { wilayas: WilayaData[] }).wilayas;
 
 export default function CheckoutForm() {
   const { cart, cartSubtotal, clearCart, getProduct } = useCart();
@@ -17,66 +17,36 @@ export default function CheckoutForm() {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
-  const [wilayas, setWilayas] = useState<Wilaya[]>([]);
+  const wilayas = WILAYAS;
   const [selectedWilaya, setSelectedWilaya] = useState<number | null>(null);
-  const [communes, setCommunes] = useState<Commune[]>([]);
-  const [selectedCommune, setSelectedCommune] = useState<number | null>(null);
+  const [communes, setCommunes] = useState<string[]>([]);
+  const [selectedCommune, setSelectedCommune] = useState<string>("");
+  const [carrier, setCarrier] = useState<string>("DHD");
   const [addressDetails, setAddressDetails] = useState("");
   const [deliveryType, setDeliveryType] = useState("home");
-  const [shippingData, setShippingData] = useState<{ fee: number; id: number } | null>(null);
+  const [shippingData, setShippingData] = useState<{ fee: number; id: number | null } | null>(null);
   const [loading, setLoading] = useState(false);
 
   const loadInitialCheckoutData = useCallback(async () => {
-    const [u, { data: wilayasData }, { data: activeMethods }] = await Promise.all([
-      getCurrentUser(),
-      supabase.from("wilayas").select("wilaya_id, wilaya_name_arabic").order("wilaya_id"),
-      supabase
-        .from("shipping_methods")
-        .select("wilaya_id")
-        .eq("company", "DHD")
-        .eq("is_active", true),
-    ]);
+    const u = await getCurrentUser();
     setUser(u);
     if (u?.username) setName(u.username);
-
-    const activeWilayaIds = new Set(
-      (activeMethods || []).map((row: { wilaya_id: number }) => Number(row.wilaya_id))
-    );
-    const filteredWilayas = (wilayasData || []).filter((w: Wilaya) =>
-      activeWilayaIds.has(Number(w.wilaya_id))
-    );
-
-    setWilayas(filteredWilayas);
-    setSelectedWilaya((prev) => {
-      if (prev && !activeWilayaIds.has(Number(prev))) {
-        setSelectedCommune(null);
-        setCommunes([]);
-        setShippingData(null);
-        return null;
-      }
-      return prev;
-    });
   }, []);
 
   const loadWilayaShipping = useCallback(async (wilayaId: number, currentDeliveryType: string) => {
-    const [{ data: communesData }, { data: feeData }] = await Promise.all([
-      supabase
-        .from("communes")
-        .select("commune_id, commune_name_arabic")
-        .eq("wilaya_id", wilayaId)
-        .order("commune_name_arabic"),
-      supabase
-        .from("shipping_methods")
-        .select("id, fee")
-        .eq("wilaya_id", wilayaId)
-        .eq("delivery_type", currentDeliveryType)
-        .eq("company", "DHD")
-        .eq("is_active", true)
-        .single(),
-    ]);
-
-    setCommunes(communesData || []);
-    setShippingData(feeData ? { fee: feeData.fee, id: feeData.id } : null);
+    const w = WILAYAS.find((x) => x.code === wilayaId);
+    if (!w) { setCommunes([]); setShippingData(null); return; }
+    setCommunes(w.communes);
+    setCarrier((prev) => (w.carriers.includes(prev) ? prev : w.carriers[0]));
+    const fee = currentDeliveryType === "office" ? w.office_fee : w.home_fee;
+    let methodId: number | null = null;
+    try {
+      const res = await fetch("/api/shipping", { cache: "no-store" });
+      const data = await res.json().catch(() => null);
+      const m = (data?.methods || []).find((x: { wilaya_id: number; delivery_type: string }) => Number(x.wilaya_id) === wilayaId && x.delivery_type === currentDeliveryType);
+      methodId = m?.id ?? null;
+    } catch { /* fee from company data still applies */ }
+    setShippingData(fee === null ? null : { fee, id: methodId });
   }, []);
 
   useEffect(() => {
@@ -97,7 +67,7 @@ export default function CheckoutForm() {
   const handleWilayaChange = (value: string) => {
     const wilayaId = value ? Number(value) : null;
     setSelectedWilaya(wilayaId);
-    setSelectedCommune(null);
+    setSelectedCommune("");
     if (!wilayaId) {
       setCommunes([]);
       setShippingData(null);
@@ -118,9 +88,9 @@ export default function CheckoutForm() {
 
     setLoading(true);
 
-    const wilayaObj = wilayas.find((w) => w.wilaya_id === selectedWilaya);
-    const communeObj = communes.find((c) => c.commune_id === selectedCommune);
-    const fullAddress = `${communeObj?.commune_name_arabic} - ${addressDetails}`;
+    const wilayaObj = wilayas.find((w) => w.code === selectedWilaya);
+    const communeObj = selectedCommune;
+    const fullAddress = `${communeObj} - ${addressDetails} - شركة التوصيل: ${carrier}`;
     const total = cartSubtotal + shippingData.fee;
 
     const items = cart.map((item) => {
@@ -136,8 +106,9 @@ export default function CheckoutForm() {
         customer_name: name.trim(),
         phone: phone.trim(),
         shipping_method_id: shippingData.id,
-        wilaya_name: wilayaObj?.wilaya_name_arabic || "",
-        company_name: "DHD",
+        wilaya_name: wilayaObj?.name_ar || "",
+        commune: selectedCommune,
+        company_name: carrier,
         delivery_type: deliveryType,
         address: fullAddress,
         subtotal: cartSubtotal,
@@ -168,7 +139,7 @@ export default function CheckoutForm() {
     setLoading(false);
     closeAllOverlays();
 
-    window.location.href = `/order-success?order=${orderNumber}&name=${encodeURIComponent(name)}&total=${total}&wilaya=${encodeURIComponent(wilayaObj?.wilaya_name_arabic || "")}`;
+    window.location.href = `/order-success?order=${orderNumber}&name=${encodeURIComponent(name)}&total=${total}&wilaya=${encodeURIComponent(wilayaObj?.name_ar || "")}`;
   };
 
   return (
@@ -186,16 +157,16 @@ export default function CheckoutForm() {
         <label htmlFor="custWilaya">الولاية *</label>
         <select id="custWilaya" value={selectedWilaya || ""} onChange={(e) => handleWilayaChange(e.target.value)} required>
           <option value="">-- اختاري الولاية --</option>
-          {wilayas.map((w) => <option key={w.wilaya_id} value={w.wilaya_id}>{w.wilaya_name_arabic}</option>)}
+          {wilayas.map((w) => <option key={w.code} value={w.code}>{w.code} - {w.name_ar}</option>)}
         </select>
       </div>
 
       {selectedWilaya && (
         <div className="form-group">
           <label htmlFor="custCommune">البلدية *</label>
-          <select id="custCommune" value={selectedCommune || ""} onChange={(e) => setSelectedCommune(Number(e.target.value))} required>
+          <select id="custCommune" value={selectedCommune || ""} onChange={(e) => setSelectedCommune(e.target.value)} required>
             <option value="">-- اختاري البلدية --</option>
-            {communes.map((c) => <option key={c.commune_id} value={c.commune_id}>{c.commune_name_arabic}</option>)}
+            {communes.map((c) => <option key={c} value={c}>{c}</option>)}
           </select>
         </div>
       )}
@@ -205,6 +176,13 @@ export default function CheckoutForm() {
         <select id="custDelivery" value={deliveryType} onChange={(e) => setDeliveryType(e.target.value)} required>
           <option value="home">توصيل للمنزل</option>
           <option value="office">توصيل للمكتب</option>
+        </select>
+      </div>
+
+      <div className="form-group">
+        <label htmlFor="custCarrier">شركة التوصيل *</label>
+        <select id="custCarrier" value={carrier} onChange={(e) => setCarrier(e.target.value)} required>
+          {(wilayas.find((w) => w.code === selectedWilaya)?.carriers || ["DHD", "Anderson", "ZR Express"]).map((c) => <option key={c} value={c}>{c}</option>)}
         </select>
       </div>
 
