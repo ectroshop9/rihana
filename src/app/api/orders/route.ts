@@ -13,6 +13,9 @@ interface OrderRecord {
   commune?: string;
   address?: string;
   total?: number | null;
+  company_name?: string;
+  delivery_type?: string;
+  shipping_fee?: number | null;
 }
 
 interface IncomingOrderItem {
@@ -177,7 +180,12 @@ async function sendOrderToGoogleSheet(
     product_sku: skuSummary,
     quantity: totalQty,
     total: order.total ?? 0,
-    order_status: "بانتظار التأكيد",
+    order_status: "قيد الانتظار",
+    delivery_company: order.company_name || (typeof body.company_name === "string" ? body.company_name : ""),
+    company_name: order.company_name || (typeof body.company_name === "string" ? body.company_name : ""),
+    "شركة التوصيل": order.company_name || (typeof body.company_name === "string" ? body.company_name : ""),
+    delivery_type: order.delivery_type || (typeof body.delivery_type === "string" ? body.delivery_type : ""),
+    shipping_fee: order.shipping_fee ?? (typeof body.shipping_fee === "number" ? body.shipping_fee : 0),
   };
 
   try {
@@ -314,7 +322,15 @@ export async function POST(req: NextRequest) {
     const { error: itemsError } = await supabaseAdmin
       .from("order_items")
       .insert(orderItems);
-    if (itemsError) console.error("Order items insert error:", itemsError);
+    if (itemsError) {
+      console.error("Order items insert error:", itemsError);
+      // لا نترك طلبًا بلا منتجات: نحذف الطلب ونطلب إعادة المحاولة
+      await supabaseAdmin.from("orders").delete().eq("id", orderData.id);
+      return NextResponse.json(
+        { error: "تعذر تسجيل منتجات الطلب، يرجى إعادة المحاولة" },
+        { status: 500 }
+      );
+    }
 
     // إرسال الطلب إلى Google Sheets
     await sendOrderToGoogleSheet(
