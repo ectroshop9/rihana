@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useCart } from "@/context/CartContext";
 import { useUI } from "@/context/UIContext";
 import deliveryData from "@/data/delivery-company.json";
@@ -26,6 +26,9 @@ export default function CheckoutForm() {
   const [deliveryType, setDeliveryType] = useState("home");
   const [shippingData, setShippingData] = useState<{ fee: number; id: number | null } | null>(null);
   const [loading, setLoading] = useState(false);
+  const shippingRequestRef = useRef(0);
+  const currentWilaya = WILAYAS.find((w) => w.code === selectedWilaya);
+  const deliveryFee = currentWilaya ? (deliveryType === "office" ? currentWilaya.office_fee : currentWilaya.home_fee) : null;
 
   const loadInitialCheckoutData = useCallback(async () => {
     const u = await getCurrentUser();
@@ -39,6 +42,9 @@ export default function CheckoutForm() {
     setCommunes(w.communes);
     setCarrier((prev) => (w.carriers.includes(prev) ? prev : w.carriers[0]));
     const fee = currentDeliveryType === "office" ? w.office_fee : w.home_fee;
+    const requestId = ++shippingRequestRef.current;
+    // Show the company fee immediately; never let a slower earlier request overwrite it.
+    setShippingData(fee === null ? null : { fee, id: null });
     let methodId: number | null = null;
     try {
       const res = await fetch("/api/shipping", { cache: "no-store" });
@@ -46,6 +52,7 @@ export default function CheckoutForm() {
       const m = (data?.methods || []).find((x: { wilaya_id: number; delivery_type: string }) => Number(x.wilaya_id) === wilayaId && x.delivery_type === currentDeliveryType);
       methodId = m?.id ?? null;
     } catch { /* fee from company data still applies */ }
+    if (shippingRequestRef.current !== requestId) return;
     setShippingData(fee === null ? null : { fee, id: methodId });
   }, []);
 
@@ -68,6 +75,8 @@ export default function CheckoutForm() {
     const wilayaId = value ? Number(value) : null;
     setSelectedWilaya(wilayaId);
     setSelectedCommune("");
+    const wilayaData = WILAYAS.find((w) => w.code === wilayaId);
+    if (wilayaData && wilayaData.office_fee === null) setDeliveryType("home");
     if (!wilayaId) {
       setCommunes([]);
       setShippingData(null);
@@ -81,7 +90,7 @@ export default function CheckoutForm() {
       return;
     }
 
-    if (!shippingData) {
+    if (deliveryFee === null) {
       showToast("عذراً، سعر التوصيل غير متوفر لهذه الولاية");
       return;
     }
@@ -91,7 +100,7 @@ export default function CheckoutForm() {
     const wilayaObj = wilayas.find((w) => w.code === selectedWilaya);
     const communeObj = selectedCommune;
     const fullAddress = `${communeObj} - ${addressDetails} - شركة التوصيل: ${carrier}`;
-    const total = cartSubtotal + shippingData.fee;
+    const total = cartSubtotal + deliveryFee;
 
     const items = cart.map((item) => {
       const p = getProduct(item.id);
@@ -105,14 +114,14 @@ export default function CheckoutForm() {
         customer_id: user?.id || null,
         customer_name: name.trim(),
         phone: phone.trim(),
-        shipping_method_id: shippingData.id,
+        shipping_method_id: shippingData?.id ?? null,
         wilaya_name: wilayaObj?.name_ar || "",
         commune: selectedCommune,
         company_name: carrier,
         delivery_type: deliveryType,
         address: fullAddress,
         subtotal: cartSubtotal,
-        shipping_fee: shippingData.fee,
+        shipping_fee: deliveryFee,
         discount: 0,
         total: total,
         items,
@@ -175,7 +184,7 @@ export default function CheckoutForm() {
         <label htmlFor="custDelivery">نوع التوصيل *</label>
         <select id="custDelivery" value={deliveryType} onChange={(e) => setDeliveryType(e.target.value)} required>
           <option value="home">توصيل للمنزل</option>
-          <option value="office">توصيل للمكتب</option>
+          <option value="office" disabled={currentWilaya?.office_fee === null}>توصيل للمكتب{currentWilaya?.office_fee === null ? " (غير متاح)" : ""}</option>
         </select>
       </div>
 
@@ -193,8 +202,8 @@ export default function CheckoutForm() {
 
       <div style={{ background: "#f9eedf", color: "#2f101e", padding: "12px 14px", borderRadius: "12px", margin: "14px 0" }}>
         <div className="summary-row"><span>المجموع الفرعي:</span><strong>{cartSubtotal.toLocaleString("fr-DZ")} دج</strong></div>
-        <div className="summary-row"><span>تكلفة التوصيل:</span><strong>{shippingData?.fee.toLocaleString("fr-DZ") || 0} دج</strong></div>
-        <div className="summary-row summary-total"><span>الإجمالي عند الاستلام:</span><strong>{(cartSubtotal + (shippingData?.fee || 0)).toLocaleString("fr-DZ")} دج</strong></div>
+        <div className="summary-row"><span>تكلفة التوصيل:</span><strong>{deliveryFee?.toLocaleString("fr-DZ") || 0} دج</strong></div>
+        <div className="summary-row summary-total"><span>الإجمالي عند الاستلام:</span><strong>{(cartSubtotal + (deliveryFee || 0)).toLocaleString("fr-DZ")} دج</strong></div>
       </div>
 
       <button type="submit" className="rose-pill-btn" style={{ width: "100%", padding: "12px", fontSize: "1rem" }} disabled={loading}>
