@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { useParams } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { useCart } from "@/context/CartContext";
@@ -45,6 +45,9 @@ export default function ProductPage() {
   const [carrier, setCarrier] = useState<string>("DHD");
   const [shippingData, setShippingData] = useState<ShippingInfo | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const shippingRequestRef = useRef(0);
+  const currentWilaya = WILAYAS.find((w) => w.code === selectedWilaya);
+  const deliveryFee = currentWilaya ? (deliveryType === "office" ? currentWilaya.office_fee : currentWilaya.home_fee) : null;
 
   const id = params?.id as string;
 
@@ -77,6 +80,9 @@ export default function ProductPage() {
     setCommunes(w.communes);
     setCarrier((prev) => (w.carriers.includes(prev) ? prev : w.carriers[0]));
     const fee = currentDeliveryType === "office" ? w.office_fee : w.home_fee;
+    const requestId = ++shippingRequestRef.current;
+    // Show the company fee immediately; never let a slower earlier request overwrite it.
+    setShippingData(fee === null ? null : { fee, id: null });
     let methodId: number | null = null;
     try {
       const res = await fetch("/api/shipping", { cache: "no-store" });
@@ -84,6 +90,7 @@ export default function ProductPage() {
       const m = (data?.methods || []).find((x: { wilaya_id: number; delivery_type: string }) => Number(x.wilaya_id) === wilayaId && x.delivery_type === currentDeliveryType);
       methodId = m?.id ?? null;
     } catch { /* fee from company data still applies */ }
+    if (shippingRequestRef.current !== requestId) return;
     setShippingData(fee === null ? null : { fee, id: methodId });
   }, []);
 
@@ -114,8 +121,10 @@ export default function ProductPage() {
     const wilayaId = value ? Number(value) : null;
     setSelectedWilaya(wilayaId);
     setSelectedCommune("");
-    const carriers = WILAYAS.find((w) => w.code === wilayaId)?.carriers;
+    const wilayaData = WILAYAS.find((w) => w.code === wilayaId);
+    const carriers = wilayaData?.carriers;
     if (carriers?.length) setCarrier((prev) => (carriers.includes(prev) ? prev : carriers[0]));
+    if (wilayaData && wilayaData.office_fee === null) setDeliveryType("home");
     if (!wilayaId) {
       setCommunes([]);
       setShippingData(null);
@@ -136,7 +145,7 @@ export default function ProductPage() {
       return;
     }
 
-    if (!shippingData) {
+    if (deliveryFee === null) {
       showToast("عذراً، سعر التوصيل غير متوفر لهذه الولاية");
       return;
     }
@@ -145,7 +154,7 @@ export default function ProductPage() {
 
     const wilayaObj = wilayas.find((w) => w.code === selectedWilaya);
     const communeObj = selectedCommune;
-    const total = product.price + shippingData.fee;
+    const total = product.price + deliveryFee;
 
     const res = await fetch("/api/orders", {
       method: "POST",
@@ -154,14 +163,14 @@ export default function ProductPage() {
         customer_id: user?.id || null,
         customer_name: name,
         phone: phone,
-        shipping_method_id: shippingData.id,
+        shipping_method_id: shippingData?.id ?? null,
         wilaya_name: wilayaObj?.name_ar || "",
         commune: selectedCommune,
         company_name: carrier,
         delivery_type: deliveryType,
         address: `${communeObj} - ${addressDetails} - شركة التوصيل: ${carrier}`,
         subtotal: product.price,
-        shipping_fee: shippingData.fee,
+        shipping_fee: deliveryFee,
         discount: 0,
         total: total,
         items: [{ product_id: product.id, product_name: product.ar_name || product.name, price_at_time: product.price, qty: 1 }],
@@ -273,7 +282,7 @@ export default function ProductPage() {
                   <label style={{ fontSize: "0.9rem", fontWeight: 700, marginBottom: "6px", display: "block" }}>نوع التوصيل *</label>
                   <select value={deliveryType} onChange={(e) => setDeliveryType(e.target.value)} required style={{ width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid #ddd" }}>
                     <option value="home">توصيل للمنزل</option>
-                    <option value="office">توصيل للمكتب</option>
+                    <option value="office" disabled={currentWilaya?.office_fee === null}>توصيل للمكتب{currentWilaya?.office_fee === null ? " (غير متاح)" : ""}</option>
                   </select>
                 </div>
 
@@ -298,11 +307,11 @@ export default function ProductPage() {
                   </div>
                   <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "8px", fontSize: "0.95rem" }}>
                     <span>تكلفة التوصيل:</span>
-                    <strong>{shippingData?.fee.toLocaleString("fr-DZ") || 0} دج</strong>
+                    <strong>{deliveryFee?.toLocaleString("fr-DZ") || 0} دج</strong>
                   </div>
                   <div style={{ display: "flex", justifyContent: "space-between", borderTop: "2px solid #f0e3d5", paddingTop: "12px", marginTop: "8px", fontWeight: 900, color: "#4a1c2e", fontSize: "1.1rem" }}>
                     <span>الإجمالي:</span>
-                    <strong>{(product.price + (shippingData?.fee || 0)).toLocaleString("fr-DZ")} دج</strong>
+                    <strong>{(product.price + (deliveryFee || 0)).toLocaleString("fr-DZ")} دج</strong>
                   </div>
                 </div>
 
