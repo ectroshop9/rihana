@@ -11,9 +11,19 @@ const cairo = Cairo({ subsets: ["arabic", "latin"], weight: ["400", "600", "700"
 const cormorant = Cormorant_Garamond({ subsets: ["latin"], weight: ["700"], style: ["italic", "normal"], variable: "--font-cormorant" });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://www.rihana-beauty.store"),
   title: "ريحانة للصحة والجمال | Rihana Santé & Beauté",
   description: "متجر ريحانة للصحة والجمال - منتجات أصلية، توصيل سريع، الدفع عند الاستلام",
   manifest: "/manifest.json",
+  alternates: { canonical: "/" },
+  openGraph: {
+    title: "ريحانة للصحة والجمال | Rihana Santé & Beauté",
+    description: "متجر ريحانة للصحة والجمال - منتجات أصلية، توصيل سريع، الدفع عند الاستلام",
+    url: "https://www.rihana-beauty.store/",
+    siteName: "ريحانة للصحة والجمال",
+    locale: "ar_DZ",
+    type: "website",
+  },
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
