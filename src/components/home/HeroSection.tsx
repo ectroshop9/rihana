@@ -14,7 +14,7 @@ export default function HeroSection() {
     <section className="hero-section">
       <div className="container">
         <div className="hero-card">
-          <img src="/assets/images/hero-banner.jpg" alt="ريحانة للصحة والجمال" className="hero-bg-img"/>
+          <img src="/assets/images/hero-banner.jpg" alt="ريحانة للصحة والجمال" className="hero-bg-img" loading="eager" fetchPriority="high" decoding="async"/>
           <div className="hero-overlay"></div>
 
           <div className="hero-content">

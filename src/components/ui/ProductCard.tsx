@@ -44,6 +44,7 @@ export default function ProductCard({ product }: { product: Product }) {
               alt={product.arName}
               width={300}
               height={300}
+              loading="lazy"
               sizes="(max-width: 768px) 50vw, 25vw"
               style={{ width: "100%", height: "100%", objectFit: "cover" }}
             />

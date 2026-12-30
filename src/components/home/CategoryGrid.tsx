@@ -68,6 +68,7 @@ export default function CategoryGrid() {
                     alt={cat.label}
                     width={300}
                     height={225}
+                    loading="lazy"
                     sizes="(max-width: 768px) 50vw, 20vw"
                     style={{ width: "100%", height: "100%", objectFit: "cover" }}
                   />
