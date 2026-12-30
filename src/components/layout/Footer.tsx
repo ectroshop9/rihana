@@ -47,6 +47,16 @@ export default function Footer() {
               >
                 <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.6 3c.4 2 1.8 3.5 3.9 3.7v3c-1.5 0-2.9-.5-3.9-1.3v6.4c0 3.4-2.5 5.7-5.8 5.7A5.6 5.6 0 0 1 5 15a5.6 5.6 0 0 1 5.8-5.6c.3 0 .7 0 1 .1v3.2a2.6 2.6 0 0 0-1-.2 2.5 2.5 0 0 0-2.6 2.5 2.5 2.5 0 0 0 2.6 2.5c1.5 0 2.6-1.1 2.6-2.8V3h3.2Z" /></svg>
               </a>
+              <a
+                href="https://www.youtube.com/@rihana.beauty"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="يوتيوب ريحانة"
+                title="يوتيوب ريحانة"
+                style={{ width: "40px", height: "40px", borderRadius: "50%", display: "inline-flex", alignItems: "center", justifyContent: "center", background: "#ff0000", color: "#fff", textDecoration: "none" }}
+              >
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M23 12s0-3.3-.4-4.8a2.5 2.5 0 0 0-1.8-1.8C19.3 5 12 5 12 5s-7.3 0-8.8.4A2.5 2.5 0 0 0 1.4 7.2C1 8.7 1 12 1 12s0 3.3.4 4.8a2.5 2.5 0 0 0 1.8 1.8c1.5.4 8.8.4 8.8.4s7.3 0 8.8-.4a2.5 2.5 0 0 0 1.8-1.8c.4-1.5.4-4.8.4-4.8ZM9.8 15.5v-7l6 3.5-6 3.5Z" /></svg>
+              </a>
             </div>
           </div>
 
