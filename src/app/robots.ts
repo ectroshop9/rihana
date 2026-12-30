@@ -12,6 +12,6 @@ export default function robots(): MetadataRoute.Robots {
         "/login",
       ],
     },
-    sitemap: "https://rihana-iota.vercel.app/sitemap.xml",
+    sitemap: "https://www.rihana-beauty.store/sitemap.xml",
   };
 }
