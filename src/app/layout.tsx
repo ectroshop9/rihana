@@ -16,6 +16,7 @@ export const metadata: Metadata = {
   description: "متجر ريحانة للصحة والجمال - منتجات أصلية، توصيل سريع، الدفع عند الاستلام",
   manifest: "/manifest.json",
   alternates: { canonical: "/" },
+  verification: { google: "kkuF7c-NCAJC0BeL_Md_Qy8GQbtGQPnJtHhHlsu6qq4" },
   openGraph: {
     title: "ريحانة للصحة والجمال | Rihana Santé & Beauté",
     description: "متجر ريحانة للصحة والجمال - منتجات أصلية، توصيل سريع، الدفع عند الاستلام",
