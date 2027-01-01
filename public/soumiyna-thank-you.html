@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>شكراً لتسجيلك | سومينا للصحة والجمال</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --gold-deep: #5f4a10;
+      --gold-dark: #8a6d1f;
+      --gold: #c9a45c;
+      --gold-bright: #f4c84d;
+      --cream: #fbf6ea;
+      --cream-card: #fffaf0;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Cairo', -apple-system, BlinkMacSystemFont, sans-serif;
+      color: var(--gold-deep);
+      background:
+        radial-gradient(circle at 80% 15%, rgba(201, 164, 92, 0.20) 0%, transparent 40%),
+        radial-gradient(circle at 20% 85%, rgba(138, 109, 31, 0.12) 0%, transparent 40%),
+        var(--cream);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .brand { text-align: center; line-height: 1.15; margin-bottom: 18px; }
+    .brand-main { font-size: 2.1rem; font-weight: 900; color: var(--gold-deep); }
+    .brand-sub { font-size: 0.95rem; font-weight: 800; color: var(--gold-dark); }
+    .brand-ultimate {
+      direction: ltr; margin-top: 8px;
+      font-size: 0.72rem; font-weight: 800; letter-spacing: 0.22em; color: var(--gold-dark);
+    }
+    .card {
+      background: var(--cream-card);
+      border: 3.5px solid var(--gold);
+      border-radius: 26px;
+      max-width: 490px;
+      width: 100%;
+      padding: 36px 28px 32px;
+      text-align: center;
+      box-shadow: 0 22px 54px rgba(95, 74, 16, 0.18);
+    }
+    .check {
+      width: 76px; height: 76px; margin: 0 auto 18px; border-radius: 50%;
+      background: linear-gradient(180deg, var(--gold-bright) 0%, var(--gold-dark) 100%);
+      border: 4px solid #fae49a; color: #fff;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 2.3rem; box-shadow: 0 10px 24px rgba(95, 74, 16, 0.30);
+    }
+    h1 { font-size: 1.65rem; font-weight: 900; color: var(--gold-deep); margin-bottom: 10px; }
+    p { font-size: 0.98rem; font-weight: 600; color: #6b5718; line-height: 1.75; margin-bottom: 16px; }
+    .ref-box {
+      display: none; background: var(--cream);
+      border: 1.5px dashed var(--gold); border-radius: 14px;
+      padding: 10px 14px; margin: 14px 0 18px;
+      font-size: 0.85rem; font-weight: 800; color: var(--gold-deep); direction: ltr;
+    }
+    .note {
+      font-size: 0.85rem; font-weight: 800; color: var(--gold-deep);
+      background: linear-gradient(95deg, #f7df8a 0%, #fcebb0 100%);
+      padding: 10px 14px; border-radius: 12px; margin-top: 8px; line-height: 1.7;
+    }
+    .links { font-size: .85rem; margin-top: 14px; }
+    .links a { color: var(--gold-deep); font-weight: 700; }
+    @media (max-width: 480px) {
+      .card { padding: 28px 18px 24px; }
+      h1 { font-size: 1.4rem; }
+      .brand-main { font-size: 1.8rem; }
+    }
+  </style>
+  <!-- Meta Pixel -->
+  <script>
+    !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
+    fbq('init','491459063226086');
+    fbq('track','PageView');
+  </script>
+</head>
+<body>
+  <div class="brand">
+    <div class="brand-main">سومينا</div>
+    <div class="brand-sub">للصحة والجمال</div>
+    <div class="brand-ultimate">ULTIMATE HEALTH &amp; BEAUTY</div>
+  </div>
+
+  <main class="card">
+    <div class="check">&#10003;</div>
+    <h1>تم استلام تسجيلك بنجاح!</h1>
+    <p id="message">
+      شكراً لتواصلك مع سومينا للصحة والجمال. سيتواصل معك فريقنا قريباً لتأكيد البيانات وشرح كافة تفاصيل البرنامج والمنتجات.
+    </p>
+    <div class="ref-box" id="refBox"></div>
+    <div class="note">يُرجى إبقاء هاتفك متاحاً لتلقي مكالمة التأكيد من فريق سومينا للصحة والجمال، شريك/موزّع معتمد لشركة Ultimate Health &amp; Beauty.</div>
+    <p class="links"><a href="https://soumyna-beauty.vercel.app/">متجر سومينا</a> · <a href="https://www.facebook.com/Soumaynabio" target="_blank" rel="noopener">فيسبوك</a> · <a href="https://wa.me/213657027064" target="_blank" rel="noopener">واتساب</a> · <a href="https://www.rihana-beauty.store/privacy-policy" target="_blank" rel="noopener">سياسة الخصوصية</a></p>
+  </main>
+
+  <script>
+    (function () {
+      const params = new URLSearchParams(window.location.search);
+      const leadType = params.get("type") === "pharmacy" ? "PHARMACY" : "GENERAL";
+      const leadId = (params.get("id") || "").trim();
+
+      if (leadType === "PHARMACY") {
+        document.getElementById("message").textContent =
+          "شكراً لتسجيل صيدليتك مع سومينا للصحة والجمال. سيتواصل معك فريق الشراكات قريباً لتأكيد البيانات وإرسال الكتالوج وأسعار الجملة.";
+      }
+
+      if (leadId && window.fbq && !sessionStorage.getItem("soumiyna_lead_" + leadId)) {
+        fbq("track", "Lead", { content_name: leadType === "PHARMACY" ? "Parapharmacie Lead" : "Distributor Lead" }, { eventID: leadId });
+        sessionStorage.setItem("soumiyna_lead_" + leadId, "1");
+      }
+      if (leadId) {
+        const refBox = document.getElementById("refBox");
+        refBox.textContent = "ID: " + leadId;
+        refBox.style.display = "block";
+      }
+    })();
+  </script>
+</body>
+</html>
