@@ -368,7 +368,8 @@ export async function POST(req: NextRequest) {
           signal: AbortSignal.timeout(15000),
         });
         const gsData = await gsRes.json().catch(() => ({}));
-        sheetSynced = gsRes.ok && gsData.status === "ok";
+        sheetSynced =
+          gsRes.ok && (gsData.status === "ok" || gsData.status === "success");
         if (!sheetSynced) {
           console.error(
             "[/api/leads] Google Sheets sync failed:",
