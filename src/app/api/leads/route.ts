@@ -355,6 +355,7 @@ export async function POST(req: NextRequest) {
             commune,
             wilaya_address: wilayaAddress,
             shop_name: shopName,
+            activity: shopName,
             bot_note: "",
             fbp: fbp || "",
             fbc: fbc || "",
